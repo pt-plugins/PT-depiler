@@ -1,6 +1,7 @@
 import PQueue from "p-queue";
 import { format } from "date-fns";
 import { isEmpty, unset } from "es-toolkit/compat";
+import { pickBy, toMerged } from "es-toolkit";
 import type { IUserInfo } from "@ptd/site";
 import { EResultParseStatus } from "@ptd/site";
 
@@ -44,6 +45,26 @@ function normalizeUserInfoQueueCancellation<T>(task: Promise<T>): Promise<T> {
   });
 }
 
+/**
+ * 从 userInfo 历史存储中取某站点最近一次「成功」抓取的用户信息。
+ * 该存储仅在成功时写入（PTPP 导入的除外，故仍按 status 过滤），天然是最近成功快照。
+ */
+async function getLastSuccessUserInfo(siteId: string): Promise<IUserInfo | undefined> {
+  const userInfoStore = ((await sendMessage("getExtStorage", "userInfo")) ?? {}) as TUserInfoStorageSchema;
+  const userInfoSite = userInfoStore?.[siteId] ?? {};
+
+  let maxDate = null;
+  for (const date in userInfoSite) {
+    if (
+      userInfoSite[date].status === EResultParseStatus.success && // 如果是 PTPP 导入，可能存在 status 为 unknownError 的情况
+      (!maxDate || new Date(date) > new Date(maxDate))
+    ) {
+      maxDate = date;
+    }
+  }
+  return maxDate ? userInfoSite[maxDate] : undefined;
+}
+
 export async function getSiteUserInfoResult(siteId: string) {
   const task = flushQueue.add(async () => {
     logger({ msg: `getSiteUserInfoResult for ${siteId}` });
@@ -71,22 +92,7 @@ export async function getSiteUserInfoResult(siteId: string) {
       userInfo = await site.getUserInfoResult(lastUserInfo);
     } else if (site.metadata.type === "private" && !site.isOnline && isEmpty(userInfo)) {
       // 如果 private 站点不允许查询用户信息，则尝试从 userInfo 中获取最近一次的用户信息（回退），以避免 metadata.lastUserInfo 为 undefined 的情况
-      const userInfoStore = ((await sendMessage("getExtStorage", "userInfo")) ?? {}) as TUserInfoStorageSchema;
-      const userInfoSite = userInfoStore?.[siteId] ?? {};
-
-      let maxDate = null;
-      for (const date in userInfoSite) {
-        if (
-          userInfoSite[date].status === EResultParseStatus.success && // 如果是 PTPP 导入，可能存在 status 为 unknownError 的情况
-          (!maxDate || new Date(date) > new Date(maxDate))
-        ) {
-          maxDate = date;
-        }
-      }
-
-      if (maxDate) {
-        userInfo = userInfoSite[maxDate];
-      }
+      userInfo = (await getLastSuccessUserInfo(siteId)) ?? {};
     }
 
     if (isEmpty(userInfo)) {
@@ -115,6 +121,25 @@ export async function setSiteLastUserInfo(userData: IUserInfo) {
 
     // 存储用户信息到 metadata 中（ pinia/webExtPersistence 会自动同步该部分信息 ）
     const metadataStore = ((await sendMessage("getExtStorage", "metadata")) ?? {}) as IMetadataPiniaStorageSchema;
+
+    /**
+     * 刷新失败（CF 拦截、需要登录、解析错误等）时，保留最近一次成功刷新的数值字段（上传量、下载量、魔力值等），
+     * 仅用错误对象中「有值」的字段（status/updateAt 及部分解析成功的新鲜字段）覆盖，
+     * 避免临时性错误导致 MyData 表格数值消失。历史存储（userInfo）仍只在成功时写入，不受影响。
+     * refs: https://github.com/pt-plugins/PT-depiler/issues/769
+     */
+    if (userData.status !== EResultParseStatus.success) {
+      // 仅保留「有值」的字段参与覆盖：半解析出的 null / "" 不应当清掉旧数值
+      //（判定语义同 AbstractPrivateSite 的 hasUserInfoValue，该函数未导出，这里内联同款实现）
+      const fresh = pickBy(userData, (value) => value != null && (typeof value !== "string" || value.trim() !== ""));
+      // 合并基准取 userInfo 历史存储里最近一次成功记录，而不是 metadata.lastUserInfo（后者可能已是失败合并体），
+      // 连续失败时也能保住数值
+      const lastSuccess = await getLastSuccessUserInfo(site);
+      if (lastSuccess) {
+        userData = toMerged(lastSuccess, fresh) as IUserInfo;
+      }
+    }
+
     (metadataStore as IMetadataPiniaStorageSchema).lastUserInfo ??= {};
     (metadataStore as IMetadataPiniaStorageSchema).lastUserInfo[site] = userData;
     await sendMessage("setExtStorage", { key: "metadata", value: metadataStore });
