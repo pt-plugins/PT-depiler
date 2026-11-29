@@ -38,10 +38,10 @@ async function checkConnect() {
     <v-form v-model="formValid" v-if="clientConfig" fast-fail>
       <v-container class="pa-0">
         <v-row>
-          <v-col cols="12" md="4">
+          <v-col cols="12" md="3">
             <v-text-field v-model="clientConfig.type" :label="t('common.type')" disabled />
           </v-col>
-          <v-col cols="12" md="4">
+          <v-col cols="12" md="3">
             <v-text-field
               v-model="clientConfig.name"
               :label="t('SetDownloader.common.name')"
@@ -50,7 +50,17 @@ async function checkConnect() {
               required
             />
           </v-col>
-          <v-col cols="12" md="4">
+          <v-col cols="12" md="3">
+            <v-text-field
+              v-model="clientConfig.sortIndex"
+              :label="t('common.sortIndex')"
+              :placeholder="t('SetMediaServer.Editor.sortIndexTip')"
+              :rules="['required']"
+              hide-details
+              type="number"
+            />
+          </v-col>
+          <v-col cols="12" md="3">
             <v-text-field
               v-model="clientConfig.id"
               :label="t('SetDownloader.common.uid') + t('SetDownloader.editor.uidPlaceholder')"

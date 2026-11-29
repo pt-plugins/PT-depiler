@@ -1,6 +1,6 @@
 import { IMediaServerMetadata, IMediaServerSearchOptions } from "../types";
 import { AxiosRequestConfig } from "axios";
-import { IEmbyQueryItem, IMediaBrowserConfig, MediaBrowser } from "./emby.ts";
+import { IEmbyQueryItem, IEmbyViewItem, IMediaBrowserConfig, MediaBrowser } from "./emby.ts";
 import { toMerged } from "es-toolkit";
 import urlJoin from "url-join";
 
@@ -133,6 +133,44 @@ export default class Jellyfin extends MediaBrowser<IJellyfinConfig, IJellyfinQue
       url: "/Items",
       requestConfig: toMerged(requestConfig, this.config.defaultSearchExtraRequestConfig ?? {}),
     };
+  }
+
+  protected override buildUserListRequest(
+    kind: "resume" | "favorite" | "views",
+    userId: string,
+    limit: number,
+    fields: string[],
+  ): { url: string; requestConfig: AxiosRequestConfig } {
+    const params: Record<string, unknown> = { userId };
+    if (fields.length > 0) {
+      params["fields"] = fields.join(",");
+    }
+
+    switch (kind) {
+      // Jellyfin 的继续观看在 /UserItems/Resume（userId 是查询参数，不是路径段）
+      case "resume":
+        params["mediaTypes"] = "Video";
+        params["limit"] = limit;
+        params["enableTotalRecordCount"] = false;
+        return { url: "/UserItems/Resume", requestConfig: { params } };
+
+      case "favorite":
+        params["filters"] = "IsFavorite";
+        params["includeItemTypes"] = "Movie,Series";
+        params["recursive"] = true;
+        params["limit"] = limit;
+        params["enableTotalRecordCount"] = false;
+        return { url: "/Items", requestConfig: { params } };
+
+      case "views":
+        // Jellyfin 的媒体库列表入口是 /UserViews（不是 Emby 的 /Users/{id}/Views）
+        params["includeExternalContent"] = false;
+        return { url: "/UserViews", requestConfig: { params } };
+    }
+  }
+
+  protected override getLibraryWebUrl(view: IEmbyViewItem): string {
+    return urlJoin(this.baseUrl, `/web/#/list?serverId=${view.ServerId ?? ""}&parentId=${view.Id}`);
   }
 
   protected override getPersonWebUrl(personId: string, serverId?: string): string {

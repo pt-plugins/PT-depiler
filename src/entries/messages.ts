@@ -17,6 +17,7 @@ import type {
 import type {
   IMediaServerId,
   IMediaServerItem,
+  IMediaServerLibrary,
   IMediaServerOverview,
   IMediaServerSearchOptions,
   IMediaServerSearchResult,
@@ -130,6 +131,12 @@ interface ProtocolMap extends TMessageMap {
   getMediaServerItemDetail(data: { mediaServerId: IMediaServerId; itemId: string }): IMediaServerItem | null;
   /** 调研 C14 / C20：按需生成媒体库概览（整库遍历与聚合都在 offscreen 里完成，只回传统计结果） */
   getMediaServerOverview(data: { mediaServerId: IMediaServerId; maxItems?: number }): IMediaServerOverview | null;
+  /** 调研 C18：继续观看；null 表示该服务器（或该配置）不支持此视图 */
+  getMediaServerResumeItems(data: { mediaServerId: IMediaServerId; limit?: number }): IMediaServerItem[] | null;
+  /** 调研 C18：收藏（Emby / Jellyfin 的 IsFavorite 过滤，只取电影与剧集）；null 表示不支持 */
+  getMediaServerFavoriteItems(data: { mediaServerId: IMediaServerId; limit?: number }): IMediaServerItem[] | null;
+  /** 调研 C18：媒体库列表（Emby / Jellyfin 的 Views、Plex 的 library sections）；null 表示不支持 */
+  getMediaServerLibraries(data: { mediaServerId: IMediaServerId }): IMediaServerLibrary[] | null;
   getSearchResultSnapshotData(snapshotId: TSearchSnapshotKey): ISearchData;
   saveSearchResultSnapshotData(data: { snapshotId: TSearchSnapshotKey; data: ISearchData }): void;
   removeSearchResultSnapshotData(snapshotId: TSearchSnapshotKey): void;

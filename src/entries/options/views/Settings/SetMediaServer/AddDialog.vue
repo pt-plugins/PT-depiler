@@ -53,6 +53,7 @@ async function updateStoredMediaServerConfigByDefault(e: TDownloaderKey) {
   storedMediaServerConfig.value = {
     ...(await getMediaServerDefaultConfig(e)),
     enabled: true,
+    sortIndex: 100,
     id: nanoid(),
   };
   console.log("storedDownloaderConfig", storedMediaServerConfig.value);

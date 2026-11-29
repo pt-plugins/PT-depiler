@@ -116,7 +116,15 @@
       "details": "详细信息"
     }
   },
-  "MediaServerEntity": {
+  "MediaServer": {
+    "continueWatching": {
+      "empty": "暂无继续播放的内容"
+    },
+    "favorite": {
+      "empty": "暂无收藏内容",
+      "movies": "收藏的电影",
+      "series": "收藏的剧"
+    },
     "ItemInformationDialog": {
       "premiereDate": "首播：",
       "watched": "观看：",
@@ -152,12 +160,26 @@
     "detail": "详情",
     "embedded": "内封",
     "external": "外挂",
+    "library": {
+      "empty": "暂无媒体库"
+    },
+    "loadFailed": "获取失败：{message}",
     "loadMore": "加载更多",
+    "loading": "正在获取…",
     "noItems": "暂无内容，请使用搜索框或点击加载更多按钮",
+    "noServers": "尚未启用任何媒体服务器",
+    "refresh": "刷新该服务器",
     "searchPlaceholder": "搜索词",
     "serverFilter": {
       "all": "全部服务器"
     },
+    "tab": {
+      "continue-watching": "继续播放",
+      "favorite": "收藏",
+      "library": "媒体库",
+      "search-entity": "@:common.search"
+    },
+    "unsupported": "该服务器暂不支持此视图（Emby / Jellyfin 需在服务器设置中填写 userId）",
     "versions": "{count} 个版本"
   },
   "MyCollection": {
@@ -943,7 +965,8 @@
   },
   "SetMediaServer": {
     "Editor": {
-      "authInfo": "认证信息"
+      "authInfo": "认证信息",
+      "sortIndexTip": "数值越大越靠前，用于继续播放、收藏、媒体库的排序"
     },
     "Index": {
       "refreshStatus": "刷新状态",
@@ -1517,7 +1540,7 @@
     "Overview": {
       "DownloadHistory": "下载历史",
       "KeepUploadTask": "辅种任务",
-      "MediaServerEntity": "媒体库",
+      "MediaServer": "媒体中心",
       "MyClient": "我的下载器",
       "MyCollection": "收藏列表",
       "MyData": "我的数据",

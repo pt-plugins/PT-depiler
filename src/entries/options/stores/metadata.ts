@@ -359,6 +359,11 @@ export const useMetadataStore = defineStore("metadata", {
       return Object.values(state.mediaServers).filter((mediaServer) => mediaServer.enabled);
     },
 
+    getSortedEnabledMediaServers(state): Array<IMediaServerMetadata> {
+      // 与站点 / 下载器同口径：数值越大越靠前，未设置时按 100 计
+      return this.getEnabledMediaServers.toSorted((a, b) => (b.sortIndex ?? 100) - (a.sortIndex ?? 100));
+    },
+
     getBackupServerIds(state) {
       return Object.keys(state.backupServers);
     },
