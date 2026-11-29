@@ -28,6 +28,7 @@ const fullTableHeader = computed(
   () =>
     [
       { title: t("common.type"), key: "type", align: "center" },
+      { title: "№", key: "sortIndex", align: "center" }, // 排序索引（默认 100，越大越靠前）
       { title: t("SetDownloader.common.name"), key: "name", align: "start" },
       { title: t("SetDownloader.common.address"), key: "address", align: "start" },
       { title: t("SetMediaServer.Index.status"), key: "status", align: "center", sortable: false },
@@ -134,6 +135,10 @@ const { tableRef: fitTableRef, fittedHeaders, tableClass: fitTableClass } = useT
     >
       <template #item.type="{ item }">
         <v-avatar :image="getMediaServerIcon(item.type)" :alt="item.type" />
+      </template>
+
+      <template #item.sortIndex="{ item }">
+        {{ item.sortIndex ?? 100 }}
       </template>
 
       <template #item.address="{ item }">

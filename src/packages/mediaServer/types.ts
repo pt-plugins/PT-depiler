@@ -237,6 +237,26 @@ export interface IMediaServerOverview {
   recentlyAdded: Array<{ name: string; dateCreated?: string }>;
 }
 
+/**
+ * 媒体服务器上的一个「媒体库」（Emby / Jellyfin 的 View、Plex 的 library section）。
+ *
+ * 媒体库不是片单，列表/搜索接口拿不到，必须单独请求（`/Views`、`/library/sections`）。
+ * 「媒体库」窗口只展示它，点卡片直接打开服务器上的原始页面。
+ */
+export interface IMediaServerLibrary {
+  /** 所在的媒体服务器 id */
+  server: IMediaServerId;
+  /** 服务器侧的媒体库 id（拼封面与页面链接用） */
+  id: string;
+  name: string;
+  /** 该媒体库在服务器 Web UI 里的页面地址 */
+  url: string;
+  /** 服务器给的库类型：movies / tvshows / music / homevideos …，原样透出（UI 不翻译） */
+  collectionType?: string;
+  /** 库封面（服务器没设置封面时为空，UI 用名称占位） */
+  poster?: string;
+}
+
 export interface IMediaServerSearchResult<RAW = any> {
   status: EResultParseStatus; // 状态码
 
@@ -275,6 +295,32 @@ export abstract class AbstractMediaServer<T extends IMediaServerBaseConfig = IMe
    * 调用方据此不渲染额外区块。
    */
   public async getItemDetail(_itemId: string): Promise<IMediaServerItem | undefined> {
+    return undefined;
+  }
+
+  /**
+   * 调研 C18：继续观看（Emby / Jellyfin 的 `/Items/Resume`、Plex 的 `/library/onDeck`）。
+   *
+   * 返回 `undefined` 表示该服务器（或该配置，例如没填 userId）**不支持**此视图；
+   * 空数组表示支持但当前没有内容 —— 两者在 UI 上的文案不同，不要混用。
+   */
+  public async getResumeItems(_limit = 24): Promise<IMediaServerItem[] | undefined> {
+    return undefined;
+  }
+
+  /**
+   * 调研 C18：收藏（Emby / Jellyfin 的 `Filters=IsFavorite`）。
+   * 返回值语义同 {@link getResumeItems}。
+   */
+  public async getFavoriteItems(_limit = 48): Promise<IMediaServerItem[] | undefined> {
+    return undefined;
+  }
+
+  /**
+   * 调研 C18：媒体库列表（Emby / Jellyfin 的 Views、Plex 的 `/library/sections`）。
+   * 返回值语义同 {@link getResumeItems}。
+   */
+  public async getLibraries(): Promise<IMediaServerLibrary[] | undefined> {
     return undefined;
   }
 

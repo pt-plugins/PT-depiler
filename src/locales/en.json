@@ -116,7 +116,15 @@
       "details": "Details"
     }
   },
-  "MediaServerEntity": {
+  "MediaServer": {
+    "continueWatching": {
+      "empty": "Nothing to continue watching"
+    },
+    "favorite": {
+      "empty": "No favorites yet",
+      "movies": "Favorite Movies",
+      "series": "Favorite Series"
+    },
     "ItemInformationDialog": {
       "premiereDate": "Premiered: ",
       "watched": "Watched: ",
@@ -152,12 +160,26 @@
     "detail": "Details",
     "embedded": "Embedded",
     "external": "External",
+    "library": {
+      "empty": "No libraries"
+    },
+    "loadFailed": "Failed to load: {message}",
     "loadMore": "Load More",
+    "loading": "Loading…",
     "noItems": "No Items, use Search Input or Load More Button to Load",
+    "noServers": "No media servers enabled",
+    "refresh": "Refresh this server",
     "searchPlaceholder": "Search term",
     "serverFilter": {
       "all": "All Servers"
     },
+    "tab": {
+      "continue-watching": "Continue Watching",
+      "favorite": "Favorites",
+      "library": "Libraries",
+      "search-entity": "@:common.search"
+    },
+    "unsupported": "This server does not support this view (Emby / Jellyfin need a userId in the server settings)",
     "versions": "{count} version(s)"
   },
   "MyCollection": {
@@ -943,7 +965,8 @@
   },
   "SetMediaServer": {
     "Editor": {
-      "authInfo": "Authentication Info"
+      "authInfo": "Authentication Info",
+      "sortIndexTip": "Higher values come first; used to order Continue Watching, Favorites and Libraries"
     },
     "Index": {
       "refreshStatus": "Refresh Status",
@@ -1520,7 +1543,7 @@
     "Overview": {
       "DownloadHistory": "Download History",
       "KeepUploadTask": "Reseed Task",
-      "MediaServerEntity": "Media Library",
+      "MediaServer": "Media Center",
       "MyClient": "My BtClient",
       "MyCollection": "Collection",
       "MyData": "My Data",

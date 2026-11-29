@@ -6,6 +6,8 @@ import { formatBitrate, getPlayedIcon, IMediaServerItem } from "@ptd/mediaServer
 import { formatDate, formatSize } from "@/options/utils.ts";
 import { sendMessage } from "@/messages.ts";
 
+import { isSeriesItemType } from "./utils.ts";
+
 const { t } = useI18n();
 const router = useRouter();
 
@@ -70,7 +72,7 @@ function searchOnSite(field: "imdb" | "tmdb") {
 
   // TMDb 的裸数字 id 分不出电影还是剧集（social/entity/tmdb.ts 的 idMatch 要求 `movie/123` / `tv/123`），
   // 所以这里按条目类型补上媒体类型前缀；已经带前缀的（如服务器给了 movie/123）保持原样
-  const isTvLike = ["Series", "Season", "Episode", "show", "season", "episode"].includes(richItem.value.type ?? "");
+  const isTvLike = isSeriesItemType(richItem.value.type);
   const searchValue = field === "tmdb" && !value.includes("/") ? `${isTvLike ? "tv" : "movie"}/${value}` : value;
   showDialog.value = false;
   router.push({ path: "/search-entity", query: { search: `${field}|${searchValue}`, flush: 1 } });
@@ -95,7 +97,7 @@ const videoText = computed(() => {
 const watchText = computed(() => {
   const parts: string[] = [];
   if (richItem.value.user?.playCount) {
-    parts.push(t("MediaServerEntity.ItemInformationDialog.playCountText", { count: richItem.value.user.playCount }));
+    parts.push(t("MediaServer.ItemInformationDialog.playCountText", { count: richItem.value.user.playCount }));
   }
   if (typeof richItem.value.user?.playedPercentage === "number") {
     parts.push(`${richItem.value.user.playedPercentage}%`);
@@ -107,11 +109,11 @@ const watchText = computed(() => {
 });
 
 /** 进度图标与收藏图标的原生 title（鼠标悬停说明含义） */
-const playedTitle = computed(() => watchText.value || t("MediaServerEntity.ItemInformationDialog.notWatched"));
+const playedTitle = computed(() => watchText.value || t("MediaServer.ItemInformationDialog.notWatched"));
 const favoriteTitle = computed(() =>
   richItem.value.user?.IsFavorite
-    ? t("MediaServerEntity.ItemInformationDialog.favorite")
-    : t("MediaServerEntity.ItemInformationDialog.notFavorite"),
+    ? t("MediaServer.ItemInformationDialog.favorite")
+    : t("MediaServer.ItemInformationDialog.notFavorite"),
 );
 
 function secondsToISO8601(seconds: number) {
@@ -150,7 +152,7 @@ function secondsToISO8601(seconds: number) {
     <v-card>
       <v-card-title class="pa-0">
         <v-toolbar color="blue-grey-darken-2">
-          <v-toolbar-title>{{ t("MediaServerEntity.ItemInformationDialog.title") }}</v-toolbar-title>
+          <v-toolbar-title>{{ t("MediaServer.ItemInformationDialog.title") }}</v-toolbar-title>
           <template #append>
             <v-btn icon="mdi-close" :title="t('common.dialog.close')" @click="showDialog = false" />
           </template>
@@ -167,7 +169,7 @@ function secondsToISO8601(seconds: number) {
             <div class="mt-3 text-center">
               <template v-if="richItem.providerIds?.imdb || richItem.providerIds?.tmdb">
                 <div class="text-body-2 text-medium-emphasis mb-1">
-                  {{ t("MediaServerEntity.ItemInformationDialog.searchOnSite") }}
+                  {{ t("MediaServer.ItemInformationDialog.searchOnSite") }}
                 </div>
                 <div class="d-flex flex-column ga-1">
                   <v-btn
@@ -196,7 +198,7 @@ function secondsToISO8601(seconds: number) {
               </template>
               <template v-if="richItem.externalUrls?.length">
                 <div class="text-body-2 text-medium-emphasis mt-2 mb-1">
-                  {{ t("MediaServerEntity.ItemInformationDialog.externalUrls") }}
+                  {{ t("MediaServer.ItemInformationDialog.externalUrls") }}
                 </div>
                 <div class="d-flex flex-column ga-1">
                   <v-btn
@@ -236,7 +238,7 @@ function secondsToISO8601(seconds: number) {
             </a>
             <p class="text-body-small">{{ richItem.description ?? "" }}</p>
             <div v-if="richItem.tags && richItem.tags.length > 0" class="info-label">
-              <v-label class="pr-3">{{ t("MediaServerEntity.ItemInformationDialog.type") }}</v-label>
+              <v-label class="pr-3">{{ t("MediaServer.ItemInformationDialog.type") }}</v-label>
               <v-chip-group show-arrows>
                 <v-chip
                   v-for="tag in richItem.tags ?? []"
@@ -255,27 +257,27 @@ function secondsToISO8601(seconds: number) {
               </v-chip-group>
             </div>
             <div v-if="richItem.duration" class="info-label">
-              <v-label class="pr-3">{{ t("MediaServerEntity.ItemInformationDialog.duration") }}</v-label>
+              <v-label class="pr-3">{{ t("MediaServer.ItemInformationDialog.duration") }}</v-label>
               <v-chip base-color="green" class="mr-1" label prepend-icon="mdi-clock-time-four" size="small">
                 {{ secondsToISO8601(richItem.duration ?? 0) }}
               </v-chip>
             </div>
             <div v-if="richItem.size" class="info-label">
-              <v-label class="pr-3">{{ t("MediaServerEntity.ItemInformationDialog.size") }}</v-label>
+              <v-label class="pr-3">{{ t("MediaServer.ItemInformationDialog.size") }}</v-label>
               <v-chip base-color="deep-purple" class="mr-1" label prepend-icon="mdi-harddisk" size="small">
                 {{ formatSize(richItem.size ?? 0) }}
               </v-chip>
             </div>
             <!-- 评分（调研 A1） -->
             <div v-if="typeof richItem.rating === 'number'" class="info-label">
-              <v-label class="pr-3">{{ t("MediaServerEntity.ItemInformationDialog.rating") }}</v-label>
+              <v-label class="pr-3">{{ t("MediaServer.ItemInformationDialog.rating") }}</v-label>
               <v-chip base-color="amber" class="mr-1" label prepend-icon="mdi-star" size="small">
                 {{ richItem.rating.toFixed(1) }}
               </v-chip>
             </div>
             <!-- 画质（调研 A2） -->
             <div v-if="richItem.format || videoText" class="info-label">
-              <v-label class="pr-3">{{ t("MediaServerEntity.ItemInformationDialog.video") }}</v-label>
+              <v-label class="pr-3">{{ t("MediaServer.ItemInformationDialog.video") }}</v-label>
               <v-chip-group show-arrows>
                 <v-chip v-if="richItem.format" base-color="blue" label prepend-icon="mdi-aspect-ratio" size="small">
                   {{ richItem.format.toUpperCase() }}
@@ -288,7 +290,7 @@ function secondsToISO8601(seconds: number) {
             <!-- 音轨（调研 A2） -->
             <div v-if="richItem.mediaInfo?.audio?.length" class="info-label">
               <v-label class="pr-3">
-                {{ t("MediaServerEntity.ItemInformationDialog.audio") }} ({{ richItem.mediaInfo.audio.length }})
+                {{ t("MediaServer.ItemInformationDialog.audio") }} ({{ richItem.mediaInfo.audio.length }})
               </v-label>
               <v-chip-group show-arrows>
                 <v-chip
@@ -315,7 +317,7 @@ function secondsToISO8601(seconds: number) {
             <!-- 字幕（调研 A2） -->
             <div v-if="richItem.mediaInfo?.subtitle?.length" class="info-label">
               <v-label class="pr-3">
-                {{ t("MediaServerEntity.ItemInformationDialog.subtitle") }} ({{ richItem.mediaInfo.subtitle.length }})
+                {{ t("MediaServer.ItemInformationDialog.subtitle") }} ({{ richItem.mediaInfo.subtitle.length }})
               </v-label>
               <v-chip-group show-arrows>
                 <v-chip
@@ -330,7 +332,7 @@ function secondsToISO8601(seconds: number) {
                     [
                       subtitle.language,
                       subtitle.codec,
-                      subtitle.isExternal ? t("MediaServerEntity.external") : t("MediaServerEntity.embedded"),
+                      subtitle.isExternal ? t("MediaServer.external") : t("MediaServer.embedded"),
                     ]
                       .filter(Boolean)
                       .join(" · ")
@@ -340,14 +342,14 @@ function secondsToISO8601(seconds: number) {
             </div>
             <!-- 观看深度（调研 A6）：次数 · 进度 · 最近观看 -->
             <div v-if="watchText" class="info-label">
-              <v-label class="pr-3">{{ t("MediaServerEntity.ItemInformationDialog.watched") }}</v-label>
+              <v-label class="pr-3">{{ t("MediaServer.ItemInformationDialog.watched") }}</v-label>
               <v-chip base-color="green" class="mr-1" label prepend-icon="mdi-play-circle-outline" size="small">
                 {{ watchText }}
               </v-chip>
             </div>
             <!-- 文件路径（调研 A3） -->
             <div v-if="richItem.path" class="info-label info-path">
-              <v-label class="pr-3">{{ t("MediaServerEntity.ItemInformationDialog.path") }}</v-label>
+              <v-label class="pr-3">{{ t("MediaServer.ItemInformationDialog.path") }}</v-label>
               <span
                 class="text-body-small text-medium-emphasis"
                 style="flex: 1 1 auto; min-width: 0; word-break: break-all; overflow-wrap: anywhere"
@@ -357,7 +359,7 @@ function secondsToISO8601(seconds: number) {
             </div>
             <!-- 入库时间（调研 A4） -->
             <div v-if="richItem.dateCreated" class="info-label">
-              <v-label class="pr-3">{{ t("MediaServerEntity.ItemInformationDialog.dateCreated") }}</v-label>
+              <v-label class="pr-3">{{ t("MediaServer.ItemInformationDialog.dateCreated") }}</v-label>
               <v-chip base-color="blue-grey" class="mr-1" label prepend-icon="mdi-calendar-plus" size="small">
                 {{ formatDate(new Date(richItem.dateCreated).getTime()) }}
               </v-chip>
@@ -365,25 +367,25 @@ function secondsToISO8601(seconds: number) {
             <!-- 外部链接（调研 A5） -->
             <!-- 年份 / 首播 / 分级 / 影评人评分 / 制片公司（调研 B8） -->
             <div v-if="richItem.productionYear" class="info-label">
-              <v-label class="pr-3">{{ t("MediaServerEntity.ItemInformationDialog.year") }}</v-label>
+              <v-label class="pr-3">{{ t("MediaServer.ItemInformationDialog.year") }}</v-label>
               <v-chip base-color="blue-grey" label size="small">{{ richItem.productionYear }}</v-chip>
             </div>
             <div v-if="richItem.premiereDate" class="info-label">
-              <v-label class="pr-3">{{ t("MediaServerEntity.ItemInformationDialog.premiereDate") }}</v-label>
+              <v-label class="pr-3">{{ t("MediaServer.ItemInformationDialog.premiereDate") }}</v-label>
               <v-chip base-color="blue-grey" label size="small">{{ richItem.premiereDate.slice(0, 10) }}</v-chip>
             </div>
             <div v-if="richItem.officialRating || richItem.criticRating" class="info-label">
-              <v-label class="pr-3">{{ t("MediaServerEntity.ItemInformationDialog.officialRating") }}</v-label>
+              <v-label class="pr-3">{{ t("MediaServer.ItemInformationDialog.officialRating") }}</v-label>
               <v-chip v-if="richItem.officialRating" base-color="orange" class="mr-1" label size="small">
                 {{ richItem.officialRating }}
               </v-chip>
               <v-chip v-if="richItem.criticRating" base-color="amber" class="mr-1" label size="small">
-                {{ t("MediaServerEntity.ItemInformationDialog.criticRating") }} {{ richItem.criticRating.toFixed(1) }}
+                {{ t("MediaServer.ItemInformationDialog.criticRating") }} {{ richItem.criticRating.toFixed(1) }}
               </v-chip>
             </div>
             <!-- 剧集信息（调研 B10） -->
             <div v-if="richItem.seriesName || richItem.recursiveItemCount || richItem.childCount" class="info-label">
-              <v-label class="pr-3">{{ t("MediaServerEntity.ItemInformationDialog.series") }}</v-label>
+              <v-label class="pr-3">{{ t("MediaServer.ItemInformationDialog.series") }}</v-label>
               <span class="text-body-small text-medium-emphasis">
                 {{
                   [
@@ -395,7 +397,7 @@ function secondsToISO8601(seconds: number) {
                       ? `E${String(richItem.indexNumber).padStart(2, "0")}`
                       : undefined,
                     richItem.recursiveItemCount || richItem.childCount
-                      ? t("MediaServerEntity.ItemInformationDialog.episodeCount", {
+                      ? t("MediaServer.ItemInformationDialog.episodeCount", {
                           count: richItem.recursiveItemCount ?? richItem.childCount,
                         })
                       : undefined,
@@ -407,17 +409,17 @@ function secondsToISO8601(seconds: number) {
             </div>
             <!-- 同片多版本 / 制片公司 / 自定义标签 / 宣传语（调研 B9 / B8 / B12） -->
             <div v-if="(richItem.mediaSourceCount ?? 0) > 1" class="info-label">
-              <v-label class="pr-3">{{ t("MediaServerEntity.ItemInformationDialog.mediaSourceCount") }}</v-label>
+              <v-label class="pr-3">{{ t("MediaServer.ItemInformationDialog.mediaSourceCount") }}</v-label>
               <v-chip base-color="purple" class="mr-1" label size="small">
-                {{ t("MediaServerEntity.versions", { count: richItem.mediaSourceCount }) }}
+                {{ t("MediaServer.versions", { count: richItem.mediaSourceCount }) }}
               </v-chip>
             </div>
             <div v-if="richItem.studios?.length" class="info-label">
-              <v-label class="pr-3">{{ t("MediaServerEntity.ItemInformationDialog.studios") }}</v-label>
+              <v-label class="pr-3">{{ t("MediaServer.ItemInformationDialog.studios") }}</v-label>
               <span class="text-body-small text-medium-emphasis">{{ richItem.studios.join(" / ") }}</span>
             </div>
             <div v-if="richItem.labels?.length" class="info-label">
-              <v-label class="pr-3">{{ t("MediaServerEntity.ItemInformationDialog.labels") }}</v-label>
+              <v-label class="pr-3">{{ t("MediaServer.ItemInformationDialog.labels") }}</v-label>
               <v-chip-group show-arrows>
                 <v-chip v-for="label in richItem.labels" :key="label" base-color="cyan" label size="small">
                   {{ label }}
@@ -425,18 +427,18 @@ function secondsToISO8601(seconds: number) {
               </v-chip-group>
             </div>
             <div v-if="richItem.taglines?.length" class="info-label">
-              <v-label class="pr-3">{{ t("MediaServerEntity.ItemInformationDialog.taglines") }}</v-label>
+              <v-label class="pr-3">{{ t("MediaServer.ItemInformationDialog.taglines") }}</v-label>
               <span class="text-body-small text-medium-emphasis font-italic">{{ richItem.taglines.join(" / ") }}</span>
             </div>
             <!-- 演职人员（调研 B12，二次拉取才有） -->
             <div v-if="isLoadingDetail" class="info-label">
               <v-progress-circular indeterminate size="16" width="2" />
               <span class="ml-2 text-body-small text-medium-emphasis">
-                {{ t("MediaServerEntity.ItemInformationDialog.loadingDetail") }}
+                {{ t("MediaServer.ItemInformationDialog.loadingDetail") }}
               </span>
             </div>
             <div v-else-if="richItem.people?.length" class="info-label">
-              <v-label class="pr-3">{{ t("MediaServerEntity.ItemInformationDialog.people") }}</v-label>
+              <v-label class="pr-3">{{ t("MediaServer.ItemInformationDialog.people") }}</v-label>
               <v-chip-group show-arrows>
                 <v-tooltip v-for="person in richItem.people" :key="person.name + (person.role ?? '')" location="top">
                   <template #activator="{ props }">

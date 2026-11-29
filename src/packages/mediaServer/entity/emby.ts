@@ -2,6 +2,7 @@ import {
   AbstractMediaServer,
   IMediaServerBaseConfig,
   IMediaServerItem,
+  IMediaServerLibrary,
   IMediaServerMetadata,
   IMediaServerOverview,
   IMediaServerOverviewOptions,
@@ -108,7 +109,10 @@ export interface IEmbyQueryItem {
     Name: string;
     Id: number;
   }>;
-  MediaType: string;
+  /** 条目类型：Movie / Series / Episode / Season / BoxSet …（收藏分组、站点跳转都按它判断） */
+  Type?: string;
+  /** 媒体类型：Video / Audio / Photo …（这是「大类」，不能当条目类型用） */
+  MediaType?: string;
   /** 入库时间 */
   DateCreated?: string;
   /** 外部链接（IMDb / TMDb …） */
@@ -155,6 +159,19 @@ export interface IEmbyQueryItem {
 export interface IEmbyQueryResult<T extends any> {
   Items: T[];
   TotalRecordCount: number;
+}
+
+/** `/Users/{UserId}/Views`（Emby）与 `/UserViews`（Jellyfin）返回的媒体库条目 */
+export interface IEmbyViewItem {
+  Id: string;
+  Name: string;
+  /** 归属的服务器 id（拼媒体库页面链接用） */
+  ServerId?: string;
+  /** 库类型：movies / tvshows / music / homevideos … */
+  CollectionType?: string;
+  ImageTags?: {
+    Primary?: string;
+  };
 }
 
 /** MediaBrowser 家族的配置形状：apikey 必填，userId 可选（有的话能拿到「喜欢 / 已看」状态） */
@@ -290,6 +307,70 @@ export abstract class MediaBrowser<
   ): { url: string; requestConfig: AxiosRequestConfig };
 
   /**
+   * 用户维度的三个列表请求（调研 C18）：继续观看 / 收藏 / 媒体库。
+   *
+   * 三家（Emby / Jellyfin）路径与参数命名都不同（`/Users/{id}/Items/Resume` vs
+   * `/UserItems/Resume`、`Filters` vs `filters`），骨架留在基类，差异全部由子类在这里给出。
+   */
+  protected abstract buildUserListRequest(
+    kind: "resume" | "favorite" | "views",
+    userId: string,
+    limit: number,
+    fields: string[],
+  ): { url: string; requestConfig: AxiosRequestConfig };
+
+  /** 已配置的用户 id；没配置时用户维度视图（继续观看/收藏/媒体库）都取不到数据 */
+  protected get userId(): string | undefined {
+    const userId = this.config.auth.userId?.trim();
+    return userId ? userId : undefined;
+  }
+
+  /** 媒体库封面与海报同一个图片端点；服务器没给封面时 UI 用名称占位 */
+  protected getLibraryPosterUrl(view: IEmbyViewItem): string {
+    return urlJoin(this.apiBaseUrl, `/Items/${view.Id}/Images/Primary?api_key=${this.config.auth.apikey}`);
+  }
+
+  /** 媒体库在各自 Web UI 里的页面地址 */
+  protected abstract getLibraryWebUrl(view: IEmbyViewItem): string;
+
+  /** 调研 C18：继续观看（`/Items/Resume`，Emby 需要 userId） */
+  public override async getResumeItems(limit = 24): Promise<IMediaServerItem[] | undefined> {
+    const userId = this.userId;
+    if (!userId) return undefined;
+
+    const { url, requestConfig } = this.buildUserListRequest("resume", userId, limit, this.listExtraFields);
+    const response = await this.request<IEmbyQueryResult<TQueryItem>>(url, requestConfig);
+    return (response.data?.Items ?? []).map((item) => this.mapQueryItem(item));
+  }
+
+  /** 调研 C18：收藏（`Filters=IsFavorite`，只取电影与剧集，UI 再分「收藏的电影 / 收藏的剧」） */
+  public override async getFavoriteItems(limit = 48): Promise<IMediaServerItem[] | undefined> {
+    const userId = this.userId;
+    if (!userId) return undefined;
+
+    const { url, requestConfig } = this.buildUserListRequest("favorite", userId, limit, this.listExtraFields);
+    const response = await this.request<IEmbyQueryResult<TQueryItem>>(url, requestConfig);
+    return (response.data?.Items ?? []).map((item) => this.mapQueryItem(item));
+  }
+
+  /** 调研 C18：媒体库列表（Views）；条目的封面与页面链接在映射层补齐 */
+  public override async getLibraries(): Promise<IMediaServerLibrary[] | undefined> {
+    const userId = this.userId;
+    if (!userId) return undefined;
+
+    const { url, requestConfig } = this.buildUserListRequest("views", userId, 0, []);
+    const response = await this.request<IEmbyQueryResult<IEmbyViewItem>>(url, requestConfig);
+    return (response.data?.Items ?? []).map((view) => ({
+      server: this.config.id!,
+      id: view.Id,
+      name: view.Name,
+      url: this.getLibraryWebUrl(view),
+      collectionType: view.CollectionType,
+      poster: view.ImageTags?.Primary ? this.getLibraryPosterUrl(view) : undefined,
+    }));
+  }
+
+  /**
    * 调研 C14 / C20：分页遍历整库并**就地聚合**，只返回统计结果（不把条目搬给 UI）。
    * 达到 `maxItems` 提前结束并标记 `truncated`；一条都拿不到（未认证/不支持）返回 undefined。
    */
@@ -415,7 +496,9 @@ export abstract class MediaBrowser<
       id: item.Id,
       name: item.Name,
       url: this.getItemWebUrl(item),
-      type: item.MediaType,
+      // 条目类型优先取 `Type`（Movie / Series / Episode …）。`MediaType` 只是「Video / Audio」这类大类，
+      // 拿它当类型会让收藏分组、TMDb 搜索前缀全部判错（#下单条目的类型展示也只有 Video）。
+      type: item.Type ?? item.MediaType ?? "Unknown",
       description: item.Overview ?? "",
       format: item.Container,
       size: this.getItemSize(item),
@@ -626,6 +709,42 @@ export default class Emby extends MediaBrowser<IEmbyConfig, IEmbyQueryItem> {
       url: hasUserId ? `/Users/${this.config.auth.userId}/Items` : "/Items",
       requestConfig: toMerged(requestConfig, this.config.defaultSearchExtraRequestConfig ?? {}),
     };
+  }
+
+  protected override buildUserListRequest(
+    kind: "resume" | "favorite" | "views",
+    userId: string,
+    limit: number,
+    fields: string[],
+  ): { url: string; requestConfig: AxiosRequestConfig } {
+    const params: Record<string, unknown> = {};
+    if (fields.length > 0) {
+      params["Fields"] = fields.join(",");
+    }
+
+    switch (kind) {
+      case "resume":
+        // Emby 的继续观看是用户维度接口（没有 userId 时无法取数）
+        params["MediaTypes"] = "Video";
+        params["Limit"] = limit;
+        params["EnableTotalRecordCount"] = false;
+        return { url: `/Users/${userId}/Items/Resume`, requestConfig: { params } };
+
+      case "favorite":
+        params["Filters"] = "IsFavorite";
+        params["IncludeItemTypes"] = "Movie,Series";
+        params["Recursive"] = true;
+        params["Limit"] = limit;
+        params["EnableTotalRecordCount"] = false;
+        return { url: `/Users/${userId}/Items`, requestConfig: { params } };
+
+      case "views":
+        return { url: `/Users/${userId}/Views`, requestConfig: { params } };
+    }
+  }
+
+  protected override getLibraryWebUrl(view: IEmbyViewItem): string {
+    return `${this.webBaseUrl}#!/list/list.html?serverId=${view.ServerId ?? ""}&parentId=${view.Id}`;
   }
 
   protected override getPersonWebUrl(personId: string, serverId?: string): string {

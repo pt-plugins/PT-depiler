@@ -1,7 +1,7 @@
 import PQueue from "p-queue";
-import { markRaw, ref } from "vue";
+import { markRaw, onMounted, ref, shallowRef } from "vue";
 import { omit } from "es-toolkit";
-import { type IMediaServerSearchOptions } from "@ptd/mediaServer";
+import { type IMediaServerItem, type IMediaServerSearchOptions } from "@ptd/mediaServer";
 
 import { sendMessage } from "@/messages.ts";
 import { useRuntimeStore } from "@/options/stores/runtime.ts";
@@ -98,4 +98,81 @@ export async function doSearch(option: { searchKey?: string; loadMore?: boolean 
       }
     });
   }
+}
+
+/** 剧集编号：S01E05（季号缺失时只给 E05）；电影等非剧集条目返回 undefined */
+export function getEpisodeCode(item: IMediaServerItem): string | undefined {
+  if (typeof item.indexNumber !== "number") return undefined;
+  const season =
+    typeof item.parentIndexNumber === "number" ? `S${String(item.parentIndexNumber).padStart(2, "0")}` : "";
+  return `${season}E${String(item.indexNumber).padStart(2, "0")}`;
+}
+
+/** 剧集类条目：Emby / Jellyfin 是 Series / Season / Episode，Plex 是小写的 show / season / episode */
+const SERIES_ITEM_TYPES = new Set(["Series", "Season", "Episode", "show", "season", "episode"]);
+
+export function isSeriesItemType(type?: string): boolean {
+  return !!type && SERIES_ITEM_TYPES.has(type);
+}
+
+/** 播放类视图（继续播放 / 收藏 / 媒体库）里，一台媒体服务器的加载状态与数据 */
+export interface IMediaServerGroup<T> {
+  serverId: TMediaServerKey;
+  name: string;
+  /** 服务器类型（emby / jellyfin …），用于取图标 */
+  type: string;
+  loading: boolean;
+  error?: string;
+  /** null = 该服务器不支持此视图（与「支持但为空数组」区分，UI 文案不同） */
+  data: T | null;
+}
+
+/**
+ * 按启用的媒体服务器并发拉取播放类视图的数据，每台服务器各自 loading / error，
+ * 一台失败不影响其余服务器的展示。
+ *
+ * 服务器顺序直接取 `getSortedEnabledMediaServers`（设置页里的排序 id，默认 100，越大越靠前）。
+ */
+export function useMediaServerGroups<T>(loader: (serverId: TMediaServerKey) => Promise<T | null>) {
+  // shallowRef: 条目数组本身是不可变替换的，没必要把几百条媒体条目做深度响应式转换
+  const groups = shallowRef<IMediaServerGroup<T>[]>([]);
+
+  async function loadGroup(group: IMediaServerGroup<T>) {
+    group.loading = true;
+    group.error = undefined;
+    try {
+      // T 在调用方都是数组类型，这里的 Awaited<T> 只是泛型推断的噪音
+      group.data = (await loader(group.serverId)) as T | null;
+    } catch (e) {
+      group.error = e instanceof Error ? e.message : String(e);
+    } finally {
+      group.loading = false;
+      groups.value = [...groups.value]; // shallowRef 只跟踪数组引用，改完要整体替换一次
+    }
+  }
+
+  async function refresh() {
+    const pending: IMediaServerGroup<T>[] = metadataStore.getSortedEnabledMediaServers.map((mediaServer) => ({
+      serverId: mediaServer.id,
+      name: mediaServer.name,
+      type: mediaServer.type,
+      loading: true,
+      data: null,
+    }));
+    groups.value = pending;
+
+    await Promise.all(pending.map((group) => loadGroup(group)));
+  }
+
+  /** 单个服务器的强制刷新（页面里每台服务器标题后面的刷新按钮） */
+  async function refreshGroup(serverId: TMediaServerKey) {
+    const group = groups.value.find((g) => g.serverId === serverId);
+    if (group) {
+      await loadGroup(group);
+    }
+  }
+
+  onMounted(refresh);
+
+  return { groups, refreshGroup };
 }

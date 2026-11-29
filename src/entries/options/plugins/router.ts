@@ -46,6 +46,34 @@ export const setBaseChildren: RouteRecordRaw[] = [
   },
 ] as const;
 
+export const mediaServerChildren: RouteRecordRaw[] = [
+  {
+    path: "",
+    alias: "search-entity",
+    name: "MediaServerSearchEntity",
+    meta: { icon: "mdi-magnify" },
+    component: () => import("../views/Overview/MediaServer/SearchEntityWindow.vue"),
+  },
+  {
+    path: "continue-watching",
+    name: "MediaServerContinueWatching",
+    meta: { icon: "mdi-play-circle-outline" },
+    component: () => import("../views/Overview/MediaServer/ContinueWatchingWindow.vue"),
+  },
+  {
+    path: "favorite",
+    name: "MediaServerFavorite",
+    meta: { icon: "mdi-heart" },
+    component: () => import("../views/Overview/MediaServer/FavoriteWindow.vue"),
+  },
+  {
+    path: "library",
+    name: "MediaServerLibrary",
+    meta: { icon: "mdi-library-shelves" },
+    component: () => import("../views/Overview/MediaServer/LibraryWindow.vue"),
+  },
+] as const;
+
 export const routes: RouteRecordRaw[] = [
   {
     path: "/",
@@ -78,10 +106,12 @@ export const routes: RouteRecordRaw[] = [
         component: () => import("../views/Overview/MyCollection/Index.vue"),
       },
       {
-        path: "/media-server-entity",
-        name: "MediaServerEntity",
+        path: "/media-server",
+        alias: "/media-server-entity", // 旧地址：一并落到默认的搜索窗口
+        name: "MediaServer",
         meta: { icon: "mdi-play-network" },
-        component: () => import("../views/Overview/MediaServerEntity/Index.vue"),
+        component: () => import("../views/Overview/MediaServer/Index.vue"),
+        children: mediaServerChildren,
       },
       {
         path: "/my-client",

@@ -7,6 +7,7 @@ import {
   AbstractMediaServer,
   IMediaServerBaseConfig,
   IMediaServerItem,
+  IMediaServerLibrary,
   IMediaServerMetadata,
   IMediaServerOverview,
   IMediaServerOverviewOptions,
@@ -160,6 +161,16 @@ interface IPlexSearchItem {
 
 interface IPlexRecentlyAddedItem extends Omit<IPlexSearchItem, "Media"> {
   parentTitle?: string; // 父标题，可能是系列名称
+}
+
+/** `/library/sections` 返回的一个媒体库（Plex 叫 library section） */
+interface IPlexSection {
+  key: string;
+  title: string;
+  /** movie / show / artist / photo … */
+  type?: string;
+  /** 库封面：相对路径（`/library/sections/1/composite/…`） */
+  thumb?: string;
 }
 
 interface IPlexSearchData<T = IPlexSearchItem> {
@@ -398,6 +409,7 @@ export default class Plex extends AbstractMediaServer<IPlexConfig> {
   private buildPlexMediaItem(
     item: IPlexSearchItem | IPlexRecentlyAddedItem,
     serverIdentity: string | undefined,
+    options: { withParentTitle?: boolean } = {},
   ): IMediaServerItem<IPlexSearchItem | IPlexRecentlyAddedItem> {
     const media = (item as IPlexSearchItem).Media?.[0];
     const part = media?.Part?.[0];
@@ -406,11 +418,14 @@ export default class Plex extends AbstractMediaServer<IPlexConfig> {
     const hasStreams = streams.length > 0;
     const isPlayed = (item.viewCount ?? 0) > 0;
 
+    // 季/集条目的剧名在 parentTitle 上（只有 IPlexRecentlyAddedItem 声明了它）
+    const parentTitle = (item as IPlexRecentlyAddedItem).parentTitle;
+
     const mediaItem: IMediaServerItem<IPlexSearchItem | IPlexRecentlyAddedItem> = {
       server: this.config.id!,
       id: item.ratingKey ?? item.key.replace(/\/children$/, ""),
-      // @ts-ignore
-      name: item.parentTitle ? `${item.parentTitle} (${item.title})` : item.title,
+      // 搜索/概览里用「剧名 (集名)」避免季/集条目重名；继续观看是单集视图，只留集名（UI 自己拼 SxxExx）
+      name: (options.withParentTitle ?? true) && parentTitle ? `${parentTitle} (${item.title})` : item.title,
       url: `${this.webBaseUrl}#!/server/${serverIdentity}/details?key=${encodeURIComponent(item.key.replace(/\/children$/, ""))}`,
       type: item.type.charAt(0).toUpperCase() + item.type.slice(1),
       description: item.summary || (item as IPlexRecentlyAddedItem).parentSummary || "",
@@ -508,6 +523,59 @@ export default class Plex extends AbstractMediaServer<IPlexConfig> {
     };
 
     return mediaItem;
+  }
+
+  /**
+   * 调研 C18：继续观看。Plex 的对应接口是 `/library/onDeck`（按最近观看倒序，天然就是「继续观看」流）。
+   */
+  public override async getResumeItems(limit = 24): Promise<IMediaServerItem[] | undefined> {
+    try {
+      const serverIdentity = await this.getServerIdentity();
+      const response = await this.request<IPlexJsonResponse<IPlexSearchData>>("/library/onDeck", {
+        params: {
+          "X-Plex-Container-Start": 0,
+          "X-Plex-Container-Size": limit,
+          includeGuids: 1,
+        },
+      });
+
+      return (response.data?.MediaContainer?.Metadata ?? [])
+        .filter((item) => ["movie", "episode"].includes(item.type))
+        .map((item) => this.buildPlexMediaItem(item, serverIdentity, { withParentTitle: false }));
+    } catch (e) {
+      return [];
+    }
+  }
+
+  /**
+   * 调研 C18：收藏。Plex 的「收藏」是 Plex.tv 账号维度（Watchlist / 用户喜好），
+   * PMS 侧没有对应接口 → 明确返回 undefined，UI 显示「该服务器暂不支持」。
+   */
+  public override async getFavoriteItems(): Promise<IMediaServerItem[] | undefined> {
+    return undefined;
+  }
+
+  /**
+   * 调研 C18：媒体库列表（`/library/sections`）。Plex 的 section 与 Emby 的 View 同义，
+   * 封面用 `thumb`（库合成图），点卡片打开 `#!/server/{id}/library/sections/{key}/all`。
+   */
+  public override async getLibraries(): Promise<IMediaServerLibrary[] | undefined> {
+    try {
+      const serverIdentity = await this.getServerIdentity();
+      const response = await this.request<IPlexJsonResponse<{ Directory?: IPlexSection[] }>>("/library/sections");
+      if (!serverIdentity) return [];
+
+      return (response.data?.MediaContainer?.Directory ?? []).map((section) => ({
+        server: this.config.id!,
+        id: section.key,
+        name: section.title,
+        url: `${this.webBaseUrl}#!/server/${serverIdentity}/library/sections/${section.key}/all`,
+        collectionType: section.type,
+        poster: section.thumb ? this.getPlexImageUrl(section.thumb) : undefined,
+      }));
+    } catch (e) {
+      return [];
+    }
   }
 
   public override async getSearchResult(

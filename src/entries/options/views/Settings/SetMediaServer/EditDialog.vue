@@ -18,7 +18,9 @@ const metadataStore = useMetadataStore();
 
 function dialogEnter() {
   if (clientId) {
-    clientConfig.value = { ...metadataStore.mediaServers[clientId] }; // 防止直接修改父组件的数据
+    const mediaServer = metadataStore.mediaServers[clientId];
+    // 防止直接修改父组件的数据；老配置没有排序索引时补上默认值 100，避免编辑弹窗里是空值
+    clientConfig.value = { ...mediaServer, sortIndex: mediaServer.sortIndex ?? 100 };
   }
 }
 
