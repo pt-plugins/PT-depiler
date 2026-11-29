@@ -80,6 +80,21 @@ function videoRangeBadge(item: IMediaServerItem): string | undefined {
 function seriesText(item: IMediaServerItem): string | undefined {
   return getEpisodeCode(item);
 }
+
+/**
+ * 分集条目：单集本身的名字往往只是「第 6 集」这种，单独看不知道是哪部剧，
+ * 所以主标题改用剧名，集名作为第二行；电影 / 剧集本身不受影响。
+ */
+const isEpisodeItem = computed(() => !!props.item.seriesName && (props.item.type ?? "").toLowerCase() === "episode");
+const displayTitle = computed(() => (isEpisodeItem.value ? props.item.seriesName! : props.item.name));
+const displaySubtitle = computed(() => {
+  if (!isEpisodeItem.value) return undefined;
+  const episodeName = props.item.name?.trim();
+  return episodeName && episodeName !== displayTitle.value ? episodeName : undefined;
+});
+const fullTitle = computed(() =>
+  displaySubtitle.value ? `${displayTitle.value} · ${displaySubtitle.value}` : displayTitle.value,
+);
 </script>
 
 <template>
@@ -238,8 +253,15 @@ function seriesText(item: IMediaServerItem): string | undefined {
       class="text-center item-caption"
       :class="{ 'item-caption--fixed': clampTitle, 'item-caption--height': posterHeight !== undefined }"
     >
-      <a :href="item.url" :title="item.name" class="item-title font-weight-bold" target="_blank">
-        <span class="item-title__text">{{ item.name }}</span>
+      <a
+        :href="item.url"
+        :title="fullTitle"
+        class="item-title font-weight-bold"
+        :class="{ 'item-title--stacked': !!displaySubtitle }"
+        target="_blank"
+      >
+        <span class="item-title__text">{{ displayTitle }}</span>
+        <span v-if="displaySubtitle" class="item-subtitle">{{ displaySubtitle }}</span>
       </a>
 
       <div v-if="showServer && metadataStore.mediaServers[item.server]" class="d-flex justify-center align-center mt-1">
@@ -332,6 +354,28 @@ $item-caption-height: 3.2rem;
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+}
+
+// 分集：剧名 + 集名各一行，都收在固定高度里
+.item-title--stacked .item-title__text,
+.item-caption--fixed .item-title--stacked .item-title__text {
+  display: block;
+  overflow: hidden;
+  -webkit-line-clamp: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.item-subtitle {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 0.75rem;
+  font-weight: 400;
+  line-height: 1.2;
+  color: rgba(var(--v-theme-on-surface), 0.6);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .item-left-label {

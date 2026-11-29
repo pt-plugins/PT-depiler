@@ -108,8 +108,8 @@ export function getEpisodeCode(item: IMediaServerItem): string | undefined {
   return `${season}E${String(item.indexNumber).padStart(2, "0")}`;
 }
 
-/** 剧集类条目：Emby / Jellyfin 是 Series / Season / Episode，Plex 是小写的 show / season / episode */
-const SERIES_ITEM_TYPES = new Set(["Series", "Season", "Episode", "show", "season", "episode"]);
+/** 剧集类条目：Emby / Jellyfin 是 Series / Season / Episode，Plex 是 Show / show / season / episode */
+const SERIES_ITEM_TYPES = new Set(["Series", "Season", "Episode", "Show", "show", "season", "episode"]);
 
 export function isSeriesItemType(type?: string): boolean {
   return !!type && SERIES_ITEM_TYPES.has(type);

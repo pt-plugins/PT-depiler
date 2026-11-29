@@ -173,6 +173,32 @@ interface IPlexSection {
   thumb?: string;
 }
 
+/**
+ * Discover（Plex.tv 云端）观看列表条目。
+ *
+ * 注意：这份数据**不在 PMS 上**，是 `discover.provider.plex.tv` 返回的云端元数据，
+ * 字段与 PMS 的 `Metadata` 相似但更少（没有 Media/MediaPart，thumb 是绝对地址）。
+ */
+interface IPlexWatchlistItem {
+  ratingKey?: string;
+  key?: string;
+  guid?: string;
+  /** movie / show … */
+  type?: string;
+  title?: string;
+  originalTitle?: string;
+  summary?: string;
+  year?: number;
+  thumb?: string;
+  art?: string;
+  duration?: number;
+  audienceRating?: number;
+  /** Plex 公共页（`https://watch.plex.tv/movie/…`） */
+  publicPagesURL?: string;
+  watchlistedAt?: number;
+  Genre?: Array<{ tag: string }>;
+}
+
 interface IPlexSearchData<T = IPlexSearchItem> {
   Metadata: T[];
   identifier: string;
@@ -183,6 +209,9 @@ interface IPlexSearchData<T = IPlexSearchItem> {
 }
 
 export default class Plex extends AbstractMediaServer<IPlexConfig> {
+  /** Discover（Plex.tv 云端）基址：观看列表等账号维度的数据只能从这里取 */
+  private static readonly DISCOVER_BASE = "https://discover.provider.plex.tv";
+
   /**
    * 服务器根地址。
    *
@@ -548,11 +577,62 @@ export default class Plex extends AbstractMediaServer<IPlexConfig> {
   }
 
   /**
-   * 调研 C18：收藏。Plex 的「收藏」是 Plex.tv 账号维度（Watchlist / 用户喜好），
-   * PMS 侧没有对应接口 → 明确返回 undefined，UI 显示「该服务器暂不支持」。
+   * 调研 C18：收藏 = Plex 的「观看列表（Watchlist）」。
+   *
+   * 这个列表属于 **Plex.tv 账号**而不是 PMS，直接打 `discover.provider.plex.tv`，
+   * 同一个 X-Plex-Token 即可；条目是云端元数据（`metadata-static.plex.tv` 的绝对封面地址）。
+   * 没外网 / token 过期时返回空数组，不影响其它视图。
    */
-  public override async getFavoriteItems(): Promise<IMediaServerItem[] | undefined> {
-    return undefined;
+  public override async getFavoriteItems(limit = 48): Promise<IMediaServerItem[] | undefined> {
+    try {
+      const response = await axios.request<IPlexJsonResponse<{ Metadata?: IPlexWatchlistItem[] }>>({
+        baseURL: Plex.DISCOVER_BASE,
+        url: "/library/sections/watchlist/all",
+        method: "GET",
+        timeout: this.config.timeout,
+        params: {
+          "X-Plex-Container-Start": 0,
+          "X-Plex-Container-Size": Math.max(1, limit),
+        },
+        headers: {
+          Accept: "application/json",
+          "X-Plex-Token": this.config.auth.apikey,
+          "X-Plex-Client-Identifier": "pt-depiler-media-server",
+        },
+      });
+
+      const items = response.data?.MediaContainer?.Metadata ?? [];
+      return items.map((item) => this.buildWatchlistItem(item));
+    } catch (e) {
+      return [];
+    }
+  }
+
+  private buildWatchlistItem(item: IPlexWatchlistItem): IMediaServerItem {
+    const discoverKey = item.key ?? "";
+    return {
+      server: this.config.id!,
+      id: item.ratingKey ?? discoverKey,
+      name: item.title ?? item.originalTitle ?? "",
+      // 优先落 Plex 公共页（不登录也能看），没有再退回本地 Web 的 Discover 详情路由
+      url:
+        item.publicPagesURL ||
+        `${this.webBaseUrl}#!/provider/tv.plex.provider.discover/details?key=${encodeURIComponent(discoverKey)}`,
+      type: item.type === "movie" ? "Movie" : item.type === "show" ? "Series" : (item.type ?? "Video"),
+      description: item.summary ?? "",
+      duration: item.duration ?? 0,
+      // 观看列表的封面是 metadata-static.plex.tv 的绝对地址，浏览器直连打不开 → 走 PMS 代理
+      poster: this.getPlexImageUrl(item.thumb),
+      tags: (item.Genre ?? []).map((genre) => ({ name: genre.tag, url: "" })),
+      rating: typeof item.audienceRating === "number" ? item.audienceRating : undefined,
+      productionYear: item.year,
+      user: {
+        IsFavorite: true,
+        IsPlayed: false,
+        playbackPosition: 0,
+      },
+      raw: item,
+    } as IMediaServerItem;
   }
 
   /**
