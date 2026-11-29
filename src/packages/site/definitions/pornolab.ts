@@ -141,6 +141,8 @@ const categoryMap: Record<number, string> = {
   1777: "Gay Clips (HD Video)",
   1691: "Clips & Movie Scenes (Gay)",
   1692: "Magazines, Photo, Rest (Gay)",
+  // 2026-11-29 按 Jackett pornolab.yml（ac62c47e）补：VR / 3D 成人视频分类
+  1881: "Virtual Reality & 3D Adult Video",
 };
 
 export const siteMetadata: ISiteMetadata = {

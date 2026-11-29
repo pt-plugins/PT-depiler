@@ -29,10 +29,13 @@ export const siteMetadata: ISiteMetadata = {
 
   type: "public",
 
-  // 只用站点域名；API 走 https://yts.gg/api/v2/list_movies.json
+  // 只用站点域名；API 走 https://yts.pw/api/v2/list_movies.json
   //（官网公告的 API 新域名 movies-api.accel.li 提供同一接口，如需可自行替换 baseURL）
-  urls: ["https://yts.gg/"],
+  // 2026-11-29 按 Jackett 556cffe5 迁移主域：yts.gg → yts.pw（gg/bz/am/ag 均改为重定向到 .pw）；
+  // 实测 yts.pw 200、yts.gg 200 但 final URL 已是 yts.pw，故 gg 降为 legacyUrls。
+  urls: ["https://yts.pw/"],
   legacyUrls: [
+    "https://yts.gg/",
     "https://yts.mx/",
     "https://yts.bz/",
     "https://yts.am/",
@@ -50,7 +53,7 @@ export const siteMetadata: ISiteMetadata = {
   search: {
     keywordPath: "params.query_term",
     requestConfig: {
-      // yts.gg 与 movies-api.accel.li 均提供该接口（后者是官网公告的新 API 域名），可用 urls 切换
+      // yts.pw 与 movies-api.accel.li 均提供该接口（后者是官网公告的新 API 域名），可用 urls 切换
       url: "/api/v2/list_movies.json",
       responseType: "json",
       params: {

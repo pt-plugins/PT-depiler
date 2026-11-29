@@ -6,18 +6,15 @@ import { type ISiteMetadata } from "../types";
 /**
  * 分类 id 直接用站点 `?category=<数字id>` 的口径。
  *
- * 全量同步：站点 `/torrents/` 页面自带的分类 `<select>` 共 **352 个选项**
+ * 全量同步：站点 `/torrents/` 页面自带的分类 `<select>` 共 **361 个选项**
  * （id + 名称），是权威清单。本表按其 **DOM 顺序**（字母序，`Other distros` 尾部收尾）原样收录。
  *
- * 2026-11-20 再同步（338 → 352）：站点新增 14 个发行版分类
- * （34 ENux、35 Genuen、36 CarotOS、37 Vitalinux、38 Valtux OS、40 Shanios、41 Lyra OS、
- * 42 Unraid OS、43 Basalt Linux、44 CloudLinux OS、45 InstantOS、46 PelandukOS、
- * 47 GNU/Linux KDu、48 Neko-Void），另有 2 项改名
- * （2311 AlmaLinux → AlmaLinux OS、346 Zenwalk Linux → Zenwalk GNU Linux）；0 删除。
- *
- * 注意：Jackett 的 linuxtracker.yml 在本轮只报了其中 6 项新增与 1 项改名，
- * 其余 8 项（含 Genuen、Neko-Void、CloudLinux OS、InstantOS、GNU/Linux KDu、
- * PelandukOS、AlmaLinux OS 改名）Jackett 漏报 —— 本表以**站点实际**为准。
+ * 2026-11-29 再同步（352 → 361）：
+ * 新增 9 项（51 AxOS、50 Circle Linux、52 FUSS、53 LajtLinux、57 Omarchy、54 PH4NTXM、58 Quarkos、55 Sloth OS、49 Super Lite Linux）；
+ * 改名 1 项（2222 Univention Corporate Server）；0 删除。
+ * 注：Jackett 本轮只报了 52 FUSS；站点实际还多出 49 Super Lite Linux、50 Circle Linux、
+ * 51 AxOS（Jackett 前两轮陆续补报）以及 53 LajtLinux、54 PH4NTXM、55 Sloth OS、57 Omarchy、
+ * 58 Quarkos（Jackett 尚未收录），本表以**站点实际**为准。
  */
 const categories: Array<{ name: string; value: number }> = [
   { name: "4MLinux", value: 2002 },
@@ -46,6 +43,7 @@ const categories: Array<{ name: string; value: number }> = [
   { name: "Audiophile Linux", value: 2288 },
   { name: "Austrumi", value: 56 },
   { name: "AV Linux", value: 2012 },
+  { name: "AxOS", value: 51 },
   { name: "Backbox", value: 1231 },
   { name: "BackSlash Linux", value: 2219 },
   { name: "Basalt Linux", value: 43 },
@@ -77,6 +75,7 @@ const categories: Array<{ name: string; value: number }> = [
   { name: "CentOS", value: 102 },
   { name: "Chakra", value: 1216 },
   { name: "Chapeau", value: 2033 },
+  { name: "Circle Linux", value: 50 },
   { name: "Clear Linux", value: 2253 },
   { name: "ClearOS", value: 2264 },
   { name: "Clonezilla", value: 107 },
@@ -132,6 +131,7 @@ const categories: Array<{ name: string; value: number }> = [
   { name: "Fuduntu", value: 1210 },
   { name: "FuguIta", value: 2046 },
   { name: "FuryBSD", value: 2290 },
+  { name: "FUSS", value: 52 },
   { name: "G4L", value: 2256 },
   { name: "Galactic Mandate Linux", value: 15 },
   { name: "GALPon MiniNo", value: 2235 },
@@ -176,6 +176,7 @@ const categories: Array<{ name: string; value: number }> = [
   { name: "Kubuntu", value: 287 },
   { name: "Kwort Linux", value: 2057 },
   { name: "Kxstudio", value: 2058 },
+  { name: "LajtLinux", value: 53 },
   { name: "Lakka", value: 2258 },
   { name: "LibreELEC", value: 2176 },
   { name: "LinHES", value: 2061 },
@@ -223,6 +224,7 @@ const categories: Array<{ name: string; value: number }> = [
   { name: "Nst", value: 391 },
   { name: "Nutyx", value: 2086 },
   { name: "Obarun", value: 2240 },
+  { name: "Omarchy", value: 57 },
   { name: "Omarine", value: 2211 },
   { name: "OpenBSD", value: 401 },
   { name: "Openelec", value: 2089 },
@@ -249,6 +251,7 @@ const categories: Array<{ name: string; value: number }> = [
   { name: "Pentoo", value: 429 },
   { name: "Peppermint", value: 430 },
   { name: "Pfsense", value: 432 },
+  { name: "PH4NTXM", value: 54 },
   { name: "PI MusicBox", value: 2233 },
   { name: "Pinguy OS", value: 2101 },
   { name: "Pisi Linux", value: 2102 },
@@ -264,6 +267,7 @@ const categories: Array<{ name: string; value: number }> = [
   { name: "Puppy", value: 452 },
   { name: "PureOS", value: 2221 },
   { name: "Q4OS", value: 2108 },
+  { name: "Quarkos", value: 58 },
   { name: "Qubes", value: 2109 },
   { name: "Quirky", value: 455 },
   { name: "RancherOS", value: 2180 },
@@ -301,6 +305,7 @@ const categories: Array<{ name: string; value: number }> = [
   { name: "Slackware", value: 495 },
   { name: "Slax", value: 499 },
   { name: "Slimbook OS", value: 2303 },
+  { name: "Sloth OS", value: 55 },
   { name: "SmartOS", value: 2124 },
   { name: "Smeserver", value: 2125 },
   { name: "Smoothwall Express", value: 505 },
@@ -314,6 +319,7 @@ const categories: Array<{ name: string; value: number }> = [
   { name: "StartOS", value: 18 },
   { name: "Steamos", value: 2132 },
   { name: "Super Grub2 Disk", value: 2174 },
+  { name: "Super Lite Linux", value: 49 },
   { name: "SuperX", value: 2134 },
   { name: "SwagArch", value: 2189 },
   { name: "Symphony OS", value: 2267 },
@@ -343,7 +349,7 @@ const categories: Array<{ name: string; value: number }> = [
   { name: "Ubuntu Unity", value: 1 },
   { name: "Ultimate Boot CD", value: 2277 },
   { name: "Ultimate Edition", value: 569 },
-  { name: "Univention Corporate", value: 2222 },
+  { name: "Univention Corporate Server", value: 2222 },
   { name: "Unraid OS", value: 42 },
   { name: "Untangle NG Firewall", value: 2149 },
   { name: "Uruk GNU/Linux", value: 2173 },

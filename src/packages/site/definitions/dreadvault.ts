@@ -45,6 +45,8 @@ const categoryMap: Record<number, string> = {
   2: "TV",
   3: "eBook",
   4: "SoundTrack",
+  // 2026-11-29 按 Jackett dreadvault-api.yml（8bffaa03）补：站点新增分类 5
+  5: "Audiobook",
 };
 
 /**

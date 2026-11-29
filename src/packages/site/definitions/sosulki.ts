@@ -18,9 +18,17 @@ export const siteMetadata: ISiteMetadata = {
 
   type: "public",
 
-  urls: ["uggcf://fbfhyxv.obfx.pp/"],
+  // 2026-11-29 按 Jackett sosulki.yml（7e095a9e，issue 7559）迁移主域：
+  // sosulki.bosk.cc 实测 ECONNRESET，sosulka.bosk.cc 返回 200（俄语站），故旧域降为 legacyUrls。
+  urls: ["uggcf://fbfhyxn.obfx.pp/"],
 
-  legacyUrls: ["uggc://fbfhyxv.arg/", "uggc://fbfhyxv.pbz/", "uggcf://fbfhyxv.pbz/", "uggcf://fbfhyxv.uybz.eh/"],
+  legacyUrls: [
+    "uggcf://fbfhyxv.obfx.pp/",
+    "uggc://fbfhyxv.arg/",
+    "uggc://fbfhyxv.pbz/",
+    "uggcf://fbfhyxv.pbz/",
+    "uggcf://fbfhyxv.uybz.eh/",
+  ],
 
   timezoneOffset: "+0300",
 
