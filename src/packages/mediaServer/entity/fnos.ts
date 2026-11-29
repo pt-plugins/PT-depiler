@@ -2,6 +2,7 @@ import {
   AbstractMediaServer,
   IMediaServerBaseConfig,
   IMediaServerItem,
+  IMediaServerLibrary,
   IMediaServerMetadata,
   IMediaServerOverview,
   IMediaServerOverviewOptions,
@@ -134,6 +135,21 @@ interface IFnOSNativeItem {
 interface IFnOSItemList {
   total?: number;
   list?: IFnOSNativeItem[];
+}
+
+/** `GET /mdb/list` 返回的媒体库（飞牛影视的「媒体库」= mdb） */
+interface IFnOSLibrary {
+  guid: string;
+  name: string;
+  /** 媒体库类型：Movie / TV …（飞牛的分类名，原样透出） */
+  category?: string;
+  /** 自定义封面（少用，通常是空串） */
+  poster?: string;
+  /** 刮削到的封面图路径，取第一张 */
+  posters?: string[];
+  dir_list?: string[];
+  sort_num?: number;
+  last_update_time?: number;
 }
 
 /** 飞牛接口的业务错误（HTTP 200 但 code != 0） */
@@ -519,12 +535,22 @@ export default class FnOS extends AbstractMediaServer<IFnOSConfig> {
   }
 
   private async getPoster(item: IFnOSNativeItem): Promise<string> {
-    const posterPath = item.poster || item.posters;
+    return await this.getImageUrl(item.poster || item.posters);
+  }
+
+  /**
+   * 把飞牛的图片路径（`/62/19/xxx.webp`）取成可直接放进 `<img>` 的 blob URL。
+   * 图片接口要求与业务接口同样的签名头，浏览器 `<img>` 没法补，所以只能先取回再转 blob。
+   */
+  private async getImageUrl(posterPath?: string, width = 256): Promise<string> {
     if (!posterPath) {
       return "";
     }
+    if (/^https?:\/\//i.test(posterPath)) {
+      return posterPath;
+    }
 
-    const cacheKey = [this.cacheKey, posterPath].join("|");
+    const cacheKey = [this.cacheKey, posterPath, width].join("|");
     const cachedPosterUrl = FnOS.posterUrlCache.get(cacheKey);
     if (cachedPosterUrl) {
       return cachedPosterUrl;
@@ -535,7 +561,7 @@ export default class FnOS extends AbstractMediaServer<IFnOSConfig> {
       const imagePath = `${FNOS_API_PATH}/sys/img${posterPath}`;
       const response = await axios.request<ArrayBuffer>({
         baseURL: this.origin,
-        url: `${imagePath}?w=256`,
+        url: `${imagePath}?w=${width}`,
         method: "GET",
         responseType: "arraybuffer",
         timeout: this.config.timeout,
@@ -572,7 +598,9 @@ export default class FnOS extends AbstractMediaServer<IFnOSConfig> {
   }
 
   private isPlayed(item: IFnOSNativeItem): boolean {
-    return item.watched === 1 || item.is_watched === 1 || (item.ts ?? 0) > 0 || (item.watched_ts ?? 0) > 0;
+    // `ts` / `watched_ts` 是「看到第几秒」而不是「已看完」——继续观看的条目一定 ts > 0，
+    // 以前把它们算作已看完会让进度不明的卡片错误地显示对勾
+    return item.watched === 1 || item.is_watched === 1;
   }
 
   private async buildMediaItem(
@@ -651,6 +679,40 @@ export default class FnOS extends AbstractMediaServer<IFnOSConfig> {
       // 详情拿不到就只展示列表已有的信息
     }
     return undefined;
+  }
+
+  /**
+   * 继续观看：`GET /play/list` 返回的播放记录（含已播放秒数 `ts` 与总时长 `duration`），
+   * 与 Web 端首页「继续观看」用的是同一份数据。
+   */
+  public override async getResumeItems(limit = 24): Promise<IMediaServerItem[] | undefined> {
+    const items = await this.request<IFnOSNativeItem[]>("/play/list");
+    const list = (Array.isArray(items) ? items : []).slice(0, Math.max(1, limit));
+    return await Promise.all(list.map((item) => this.buildMediaItem(item)));
+  }
+
+  /** 收藏：`POST /favorite/list`（Web 端「我的收藏」页） */
+  public override async getFavoriteItems(limit = 48): Promise<IMediaServerItem[] | undefined> {
+    const data = await this.request<IFnOSItemList>("/favorite/list", {
+      method: "POST",
+      data: { page: 1, page_size: Math.max(1, limit) },
+    });
+    return await Promise.all((data?.list ?? []).map((item) => this.buildMediaItem(item)));
+  }
+
+  /** 媒体库：`GET /mdb/list`；Web 端媒体库页地址是 `/v/library/{guid}` */
+  public override async getLibraries(): Promise<IMediaServerLibrary[] | undefined> {
+    const libraries = await this.request<IFnOSLibrary[]>("/mdb/list");
+    return await Promise.all(
+      (Array.isArray(libraries) ? libraries : []).map(async (library) => ({
+        server: this.config.id!,
+        id: library.guid,
+        name: library.name,
+        url: this.webBaseUrl ? `${this.webBaseUrl}/library/${library.guid}` : "",
+        collectionType: library.category,
+        poster: await this.getImageUrl(library.posters?.[0] || library.poster, 320),
+      })),
+    );
   }
 
   /**
