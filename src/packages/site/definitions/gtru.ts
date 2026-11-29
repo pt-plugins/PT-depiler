@@ -158,7 +158,11 @@ export const siteMetadata: ISiteMetadata = {
             filters: [{ name: "parseNumber" }],
           },
           bonus: {
-            selector: ".ud-stat-row:contains('Total Seed Bonus') .ud-stat-value",
+            selector: [
+              ".ud-stat-value a[href='getbonus.php']",
+              ".ud-stat-row:contains('Total Seed Bonus') .ud-stat-value",
+              ".ud-stat-label:contains('总种子奖励') + .ud-stat-value",
+            ],
             filters: [{ name: "parseNumber" }],
           },
           name: {
@@ -166,15 +170,27 @@ export const siteMetadata: ISiteMetadata = {
             elementProcess: (element: HTMLElement) => (element.textContent || "").replace(/\s+/g, " ").trim(),
           },
           uploaded: {
-            selector: ".ud-stat-row:contains('Uploaded') .ud-stat-value",
+            selector: [
+              ".ud-stat-label:contains('Uploaded') + .ud-stat-value",
+              ".ud-stat-label:contains('已上传') + .ud-stat-value",
+              ".ud-stat-row:contains('Uploaded') .ud-stat-value",
+            ],
             filters: [(q: string) => q.split(/\s*\[/)[0].trim(), { name: "parseSize" }],
           },
           downloaded: {
-            selector: ".ud-stat-row:contains('Downloaded') .ud-stat-value",
+            selector: [
+              ".ud-stat-label:contains('Downloaded') + .ud-stat-value",
+              ".ud-stat-label:contains('已下载') + .ud-stat-value",
+              ".ud-stat-row:contains('Downloaded') .ud-stat-value",
+            ],
             filters: [(q: string) => q.split(/\s*\[/)[0].trim(), { name: "parseSize" }],
           },
           ratio: {
-            selector: ".ud-stat-row:contains('Share ratio') .ud-stat-value",
+            selector: [
+              ".ud-stat-label:contains('Share ratio') + .ud-stat-value",
+              ".ud-stat-label:contains('份额Ratio') + .ud-stat-value",
+              ".ud-stat-row:contains('Share ratio') .ud-stat-value",
+            ],
             filters: [{ name: "parseNumber" }],
           },
           levelName: {
@@ -211,9 +227,19 @@ export const siteMetadata: ISiteMetadata = {
             ],
           },
           uploads: {
-            selector: "#uploaded table.dc-torrent-table",
+            selector: [
+              ".ud-stat-label:contains('权限') + .ud-stat-value",
+              "#uploaded table.dc-torrent-table",
+            ],
             elementProcess: (element: HTMLElement) => {
-              return element.querySelectorAll("tbody tr").length;
+              if (element.matches("table")) {
+                return element.querySelectorAll("tbody tr").length;
+              }
+
+              // The permissions text includes the total number of uploaded torrents, even when it is zero.
+              const text = element.textContent || "";
+              const match = text.match(/您上传的\s*([\d,]+)\s*个\s*Torrent/i);
+              return match ? Number(match[1].replace(/,/g, "")) : undefined;
             },
           },
           seedingSize: {
@@ -260,3 +286,4 @@ export default class Gtru extends PrivateSite {
     return `${this.url}download.php?id=${torrent.id}&rss=1&n=${name}`;
   }
 }
+        
