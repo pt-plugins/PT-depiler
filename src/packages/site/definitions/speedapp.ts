@@ -17,14 +17,14 @@ import { NoTorrentsError } from "../types.ts";
 
 const ignoredSearchTerms = new Set(["the", "and", "for", "with", "from", "into", "onto", "in", "of", "on"]);
 
+// /profile/menu-stats 片段会根据站点语言翻译 title 属性，这里同时保留中英文，
+// 并在其后附加按片段内顺序定位的兜底选择器（见下方 userInfo.process）。
 const bonusTrans: string[] = ["Bonus points", "奖励积分"];
 const seedingTrans: string[] = ["Currently seeding torrents", "目前正在播种种子"];
-const joinTimeTrans: string[] = ["Signup date", "注册日期"];
+const leechingTrans: string[] = ["Currently leeching torrents", "目前正在窃取种子"];
 const averageSeedingTimeTrans: string[] = ["Average seed time", "平均种子时间"];
 const uploadedTrans: string[] = ["Uploaded", "已上传"];
 const downloadedTrans: string[] = ["Downloaded", "已下载"];
-const ratioTrans: string[] = ["Ratio", "分享率", "比率"];
-const lastAccessAtTrans: string[] = ["Last access", "上次访问"];
 
 const categoryMapXXX: Record<number, string> = {
   15: "XXX Movies",
@@ -396,67 +396,89 @@ export const siteMetadata: ISiteMetadata = {
     pickLast: ["name", "joinTime"],
     process: [
       {
+        // 2026-11 站点改版：个人资料页正文改为 Vue 单页应用（`/profile` 只下发挂载壳，
+        // 上传量 / 下载量等由前端再请求接口渲染），服务端仅保留顶栏用户菜单。
+        // 因此这里只取顶栏仍由服务端渲染的用户名与等级。
         requestConfig: {
           url: "/profile",
           responseType: "document",
         },
         selectors: {
-          name: { selector: "#kt_profile_aside a[href*='/profile/']" },
-          messageCount: { selector: "#notifications-oc-toggle > div.btn > .label-danger" },
+          name: { selector: ".app-user-menu .fw-bold a[href='/profile']" },
+          // 未读通知数改由 Vue 组件下发，但计数仍由服务端写进组件的 props 属性里
+          messageCount: {
+            selector: "[data-symfony--ux-vue--vue-component-value='Base/TopBarNotifications']",
+            attr: "data-symfony--ux-vue--vue-props-value",
+            filters: [{ name: "replace", args: [/^.*?"count":(\d+).*$/s, "$1"] }, { name: "parseNumber" }],
+          },
+          levelName: {
+            selector: ".app-user-menu .d-flex.flex-column > .text-muted",
+            filters: [{ name: "trim" }],
+          },
           // 上传权限需要申请
           uploads: {
             text: 0,
           },
-          uploaded: {
-            selector: uploadedTrans.map((x) => `dt:contains('${x}') + dd`),
-            filters: [{ name: "parseSize" }],
-          },
-          downloaded: {
-            selector: downloadedTrans.map((x) => `dt:contains('${x}') + dd`),
-            filters: [{ name: "parseSize" }],
-          },
-          ratio: {
-            selector: ratioTrans.map((x) => `dt:contains('${x}') + dd`),
-            filters: [{ name: "replace", args: [/[,|\s]/g, ""] }, { name: "parseNumber" }],
-          },
-          levelName: {
-            selector: "div.card-body.pt-4 >div.align-items-center div.text-muted",
-            filters: [{ name: "trim" }],
-          },
-          joinTime: {
-            selector: joinTimeTrans.map((x) => `dt:contains('${x}') + dd`),
-            filters: [{ name: "parseTime", args: ["yyyy年M月d日 HH:mm:ss"] }],
-          },
-          lastAccessAt: {
-            selector: lastAccessAtTrans.map((x) => `dt:contains('${x}') + dd`),
-            filters: [{ name: "parseTime", args: ["yyyy年M月d日 HH:mm:ss"] }],
-          },
-          seedingSize: {
-            selector: bonusTrans.map((x) => `dt:contains('${x}') + dd > b:nth-of-type(2)`),
-            filters: [{ name: "replace", args: [/[,|\s]/g, ""] }, { name: "parseSize" }],
-          },
-          bonusPerHour: {
-            selector: bonusTrans.map((x) => `dt:contains('${x}') + dd > b:eq(0)`),
-            filters: [{ name: "parseNumber" }],
-          },
         },
       },
       {
+        // 顶栏用户统计仍由 /profile/menu-stats 以服务端片段下发（改版后前端打开菜单时才拉取），
+        // 上传 / 下载 / 积分 / 做种数等数值统一从这里取。
+        // 各统计块无稳定 id，故先按 title（站点语言）定位，再以片段内顺序兜底；
+        // 顺序见 https://speedapp.io/profile/menu-stats：上传(1) 下载(2) 比率(3) 积分(4)
+        // 时魔(5) 邀请(6) 做种(7) 下载中(8) 可连接(9) 平均做种(10) 待做种(11) H&R(12)
+        // 免费令牌(13) 双倍令牌(14)。比率不取（下载量为 0 时站点显示 `Inf.`，交由前端用
+        // uploaded/downloaded 计算即可）。
         requestConfig: {
           url: "/profile/menu-stats",
           responseType: "document",
         },
         selectors: {
+          uploaded: {
+            selector: [
+              ...uploadedTrans.map((x) => `a[href='/snatch/seeding'][title='${x}']`),
+              "div.col-4:nth-child(1) a",
+            ],
+            filters: [{ name: "parseSize" }],
+          },
+          downloaded: {
+            selector: [
+              ...downloadedTrans.map((x) => `a[href='/snatch/leeching'][title='${x}']`),
+              "div.col-4:nth-child(2) a",
+            ],
+            filters: [{ name: "parseSize" }],
+          },
           bonus: {
-            selector: bonusTrans.map((x) => `a[href='/shop'][title='${x}']`),
+            selector: [...bonusTrans.map((x) => `a[href='/shop'][title='${x}']`), "div.col-4:nth-child(4) a"],
             filters: [{ name: "replace", args: [/[,|\s]/g, ""] }, { name: "parseNumber" }],
           },
+          bonusPerHour: {
+            selector: "a[href='/points']",
+            filters: [{ name: "parseNumber" }],
+          },
+          invites: {
+            selector: "a[href='/invite']",
+            filters: [{ name: "parseNumber" }],
+          },
           seeding: {
-            selector: seedingTrans.map((x) => `a[href='/snatch/seeding'][title='${x}']`),
+            selector: [
+              ...seedingTrans.map((x) => `a[href='/snatch/seeding'][title='${x}']`),
+              "div.col-4:nth-child(7) a",
+            ],
+            filters: [{ name: "parseNumber" }],
+          },
+          leeching: {
+            selector: [
+              ...leechingTrans.map((x) => `a[href='/snatch/leeching'][title='${x}']`),
+              "div.col-4:nth-child(8) a",
+            ],
             filters: [{ name: "parseNumber" }],
           },
           averageSeedingTime: {
-            selector: averageSeedingTimeTrans.map((x) => `a[href='/snatch/seeding'][title='${x}']`),
+            selector: [
+              ...averageSeedingTimeTrans.map((x) => `a[href='/snatch/seeding'][title='${x}']`),
+              "div.col-4:nth-child(10) a",
+            ],
             filters: [{ name: "replace", args: ["个", ""] }, { name: "parseDuration" }],
           },
           hnrUnsatisfied: {
