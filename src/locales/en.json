@@ -773,6 +773,8 @@
         "tags": "Tags only"
       },
       "quickSiteFilter": "Quick Site Filter In Search Page",
+      "reuseSearchTab": "Reuse the same tab for search results",
+      "reuseSearchTabMessage": "When a search is triggered from webpages, context menus or the omnibox, reuse the already opened search tab instead of opening a new one each time. Only affects externally triggered searches; an existing tab on another page will be navigated to the search results.",
       "saveLastSearchFilter": "Save last used search filter",
       "searchPlanLabel": "Search Plan",
       "showHotRecommendations": "Show hot recommendations button in the search box",

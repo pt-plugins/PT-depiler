@@ -321,6 +321,8 @@ export const useConfigStore = defineStore("config", {
 
       quickSiteFilter: true,
       showHotRecommendations: true,
+
+      reuseSearchTab: false, // 外部触发搜索时复用搜索结果标签页，默认关闭
     },
 
     mediaServerEntity: {
