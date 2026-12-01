@@ -15,7 +15,7 @@ const optionsPageUrlPattern = chrome.runtime.getURL(optionsPagePath) + "*";
  */
 async function getTrackedOptionsTabId(): Promise<number | undefined> {
   try {
-    const { optionsTabId } = await chrome.storage.session.get("optionsTabId");
+    const { optionsTabId } = (await chrome.storage.session.get("optionsTabId")) as { optionsTabId?: number };
     return optionsTabId;
   } catch {
     return undefined;
