@@ -9,9 +9,9 @@ import { useRuntimeStore } from "@/options/stores/runtime.ts";
 import { useMetadataStore } from "@/options/stores/metadata.ts";
 import { useConfigStore } from "@/options/stores/config.ts";
 
-export const siteInstance = shallowRef<BittorrentSite>();
+import type { TPageType } from "./page.ts";
 
-export type TPageType = "unknown" | "social" | "list" | "detail";
+export const siteInstance = shallowRef<BittorrentSite>();
 
 export interface IPtdData {
   siteId?: string;

@@ -3,7 +3,9 @@ import { computed } from "vue";
 import SocialSitePage from "./pages/SocialSitePage.vue";
 import SiteListPage from "./pages/SiteListPage.vue";
 import SiteDetailPage from "./pages/SiteDetailPage.vue";
-import { pageType, type TPageType } from "./utils.ts";
+import { pageType } from "./utils.ts";
+
+export type TPageType = "unknown" | "social" | "list" | "detail";
 
 /**
  * 使用 动态组件 的方式来为 content-script 实现一个简单的路由系统
