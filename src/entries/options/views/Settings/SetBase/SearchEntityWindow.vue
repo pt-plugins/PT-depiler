@@ -89,6 +89,22 @@ const titleDisplayModeOptions = computed(() => [
             hide-details
           />
 
+          <v-switch
+            v-model="configStore.searchEntity.reuseSearchTab"
+            :label="t('SetBase.searchEntity.reuseSearchTab')"
+            color="success"
+            hide-details
+          >
+            <template #append>
+              <v-tooltip location="bottom" max-width="400">
+                <template v-slot:activator="{ props }">
+                  <v-icon color="info" icon="mdi-help-circle" v-bind="props" />
+                </template>
+                {{ t("SetBase.searchEntity.reuseSearchTabMessage") }}
+              </v-tooltip>
+            </template>
+          </v-switch>
+
           <v-divider />
         </v-col>
       </v-row>

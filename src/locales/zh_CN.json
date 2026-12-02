@@ -773,6 +773,8 @@
         "tags": "仅标签"
       },
       "quickSiteFilter": "直接显示站点筛选栏",
+      "reuseSearchTab": "复用同一个标签页展示搜索结果",
+      "reuseSearchTabMessage": "从网页侧边栏、右键菜单或地址栏触发搜索时，复用已打开的搜索页标签页展示结果，而不是每次都新开一个标签页。仅对外部触发的搜索生效；如已有标签页在其他页面，会将其导航到搜索结果。",
       "saveLastSearchFilter": "保存上一次使用的搜索筛选词",
       "searchPlanLabel": "搜索方案",
       "showHotRecommendations": "在搜索框中显示热门推荐按钮",

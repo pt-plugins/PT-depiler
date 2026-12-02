@@ -241,6 +241,9 @@ export interface IConfigPiniaStorageSchema {
     quickSiteFilter: boolean;
     // 是否在搜索框中展示热门推荐按钮
     showHotRecommendations: boolean;
+
+    // 外部（网页侧边栏、右键菜单、omnibox）触发搜索时，是否复用已打开的搜索结果标签页，而不是每次新开一个
+    reuseSearchTab: boolean;
   };
 
   // 配置同样在 searchEntity 页面（偷懒下）
