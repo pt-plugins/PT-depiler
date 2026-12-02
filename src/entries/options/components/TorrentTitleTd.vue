@@ -87,9 +87,11 @@ function tagTooltip(tag: ITorrentTag): string | undefined {
 function loadSocialInformation(site: TSupportSocialSite) {
   if (item[`ext_${site}`] && !socialInformation[site]) {
     socialInformation[site] = { loading: true } as ISocialInformationData;
-    sendMessage("getSocialInformation", { site, sid: item[`ext_${site}`] as unknown as string }).then((info) => {
-      socialInformation[site] = info;
-    });
+    sendMessage("getSocialInformation", { site, sid: item[`ext_${site}`] as unknown as string })
+      .then((info) => {
+        socialInformation[site] = info;
+      })
+      .catch(() => {});
   }
 }
 

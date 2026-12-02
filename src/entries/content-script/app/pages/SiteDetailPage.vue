@@ -40,28 +40,34 @@ async function parseDetailPage() {
 const remoteDownloadDialogData = useRemoteDownloadDialogData();
 
 function handleLinkCopy() {
-  parseDetailPage().then(async (torrent) => {
-    const downloadUrl = await sendMessage("getTorrentDownloadLink", torrent);
+  parseDetailPage()
+    .then(async (torrent) => {
+      const downloadUrl = await sendMessage("getTorrentDownloadLink", torrent);
 
-    const copied = await copyTextToClipboard(downloadUrl);
-    runtimeStore.showSnackbar(copied ? t("contentScript.copyLinkSuccess") : t("contentScript.copyLinkFailed"), {
-      color: copied ? "success" : "error",
-    });
-  });
+      const copied = await copyTextToClipboard(downloadUrl);
+      runtimeStore.showSnackbar(copied ? t("contentScript.copyLinkSuccess") : t("contentScript.copyLinkFailed"), {
+        color: copied ? "success" : "error",
+      });
+    })
+    .catch(() => {});
 }
 
 function handleRemoteDownload(isDefaultSend = false) {
-  parseDetailPage().then((torrent) => {
-    remoteDownloadDialogData.torrents = [torrent];
-    remoteDownloadDialogData.isDefaultSend = isDefaultSend;
-    remoteDownloadDialogData.show = true;
-  });
+  parseDetailPage()
+    .then((torrent) => {
+      remoteDownloadDialogData.torrents = [torrent];
+      remoteDownloadDialogData.isDefaultSend = isDefaultSend;
+      remoteDownloadDialogData.show = true;
+    })
+    .catch(() => {});
 }
 
 function handleSearch() {
-  parseDetailPage().then((torrent) => {
-    doKeywordSearch(torrent.title || "");
-  });
+  parseDetailPage()
+    .then((torrent) => {
+      doKeywordSearch(torrent.title || "");
+    })
+    .catch(() => {});
 }
 
 // 收藏当前详情页种子
@@ -69,10 +75,12 @@ const favoriteTorrents = shallowRef<ITorrent[]>([]);
 const showFavoriteDialog = ref<boolean>(false);
 
 function handleFavorite() {
-  parseDetailPage().then((torrent) => {
-    favoriteTorrents.value = [torrent];
-    showFavoriteDialog.value = true;
-  });
+  parseDetailPage()
+    .then((torrent) => {
+      favoriteTorrents.value = [torrent];
+      showFavoriteDialog.value = true;
+    })
+    .catch(() => {});
 }
 </script>
 

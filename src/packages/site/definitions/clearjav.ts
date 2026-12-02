@@ -3,7 +3,7 @@
  * @PDSDefinitions https://github.com/mantou568/pre-dessert-sites/blob/main/site_config/sites/clearjav.json
  */
 import { type ISiteMetadata } from "../types";
-import { CategoryFree, SchemaMetadata } from "../schemas/Unit3D";
+import { SchemaMetadata } from "../schemas/Unit3D";
 
 export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,

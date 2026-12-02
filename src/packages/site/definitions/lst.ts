@@ -173,29 +173,27 @@ export const siteMetadata: ISiteMetadata = {
         selector: "span.profile-hero__account-item > i.fa-hashtag ~ span.profile-hero__account-value",
       },
       uploads: {
-        selector: [...uploadsTrans.map((x) => `div.profile-mini-stat__label:contains('${x}') + div`)],
+        selector: uploadsTrans.map((x) => `div.profile-mini-stat__label:contains('${x}') + div`),
         filters: [{ name: "parseNumber" }],
       },
       joinTime: {
         ...SchemaMetadata.userInfo.selectors!.joinTime!,
-        selector: [...userInfoTrans.joinTime.map((x) => `span.profile-hero__meta-item:contains('${x}')`)],
+        selector: userInfoTrans.joinTime.map((x) => `span.profile-hero__meta-item:contains('${x}')`),
       },
       lastAccessAt: {
-        selector: [...userInfoTrans.lastAccessAt.map((x) => `span.profile-hero__meta-item:contains('${x}')`)],
+        selector: userInfoTrans.lastAccessAt.map((x) => `span.profile-hero__meta-item:contains('${x}')`),
         filters: [{ name: "split", args: [":", 1] }, { name: "trim" }, { name: "parseTTL" }],
       },
       seedingSize: {
-        selector: [...userInfoTrans.seedingSize.map((x) => `div.profile-mini-stat__label:contains('${x}') + div`)],
+        selector: userInfoTrans.seedingSize.map((x) => `div.profile-mini-stat__label:contains('${x}') + div`),
         filters: [{ name: "parseSize" }],
       },
       averageSeedingTime: {
-        selector: [
-          ...userInfoTrans.averageSeedingTime.map((x) => `div.profile-mini-stat__label:contains('${x}') + div`),
-        ],
+        selector: userInfoTrans.averageSeedingTime.map((x) => `div.profile-mini-stat__label:contains('${x}') + div`),
         filters: [{ name: "parseDuration" }],
       },
       bonusPerHour: {
-        selector: [...bonusPerHourTrans.map((x) => `span.sidebar-stat__label:contains('${x}') + span`)],
+        selector: bonusPerHourTrans.map((x) => `span.sidebar-stat__label:contains('${x}') + span`),
         filters: [{ name: "parseNumber" }],
       },
     },

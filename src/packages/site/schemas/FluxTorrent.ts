@@ -228,7 +228,7 @@ export default class FluxTorrent extends PrivateSite {
     checkLogin: boolean = true,
   ): Promise<AxiosResponse<T>> {
     axiosConfig.headers = {
-      ...(axiosConfig.headers ?? {}),
+      ...axiosConfig.headers,
       Authorization: `Token ${this.apiToken}`,
     };
 

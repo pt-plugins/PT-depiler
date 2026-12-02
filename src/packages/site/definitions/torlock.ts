@@ -71,7 +71,7 @@ export const siteMetadata: ISiteMetadata = {
     },
     requestConfigTransformer: ({ requestConfig, keywords }) => {
       const config = requestConfig ?? {};
-      const params = { ...(config.params ?? {}) } as Record<string, string>;
+      const params = { ...config.params } as Record<string, string>;
       const sort = params.sort ?? "added";
       const order = params.o ?? "desc";
       // q 不是查询参数，它已经变成路径里的一段（首页 /?q=… 等效，但路径形式更稳定）

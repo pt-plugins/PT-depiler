@@ -126,7 +126,7 @@ const baseTimeSelector = {
         }
         time = parseTimeToLiveToDate(time);
       }
-    } catch (e) {}
+    } catch {}
     return time;
   },
 };

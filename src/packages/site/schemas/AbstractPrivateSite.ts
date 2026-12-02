@@ -13,7 +13,6 @@ import {
   NeedLoginError,
   NoUserInputError,
   type IElementQuery,
-  type ISiteMetadata,
   type IUserInfo,
   type TLevelId,
   type TPatterns,

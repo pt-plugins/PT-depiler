@@ -10,7 +10,7 @@ import { useRuntimeStore } from "@/options/stores/runtime.ts";
 
 import { REMOTE_DOWNLOAD_DIALOG_DATA_KEY, usePtdData } from "./injectionKeys.ts";
 import type { IRemoteDownloadDialogData } from "./types.ts";
-import { currentView, pageType, updatePageType } from "./utils.ts";
+import { currentView, pageType, updatePageType } from "./page.ts";
 
 import SpeedDialBtn from "./components/SpeedDialBtn.vue";
 import SentToDownloaderDialog from "@/options/components/SentToDownloaderDialog/Index.vue";
@@ -63,7 +63,7 @@ configStore.$onReady(() => {
   openSpeedDial.value = configStore.contentScript?.defaultOpenSpeedDial ?? false;
 
   if (openSpeedDial.value) {
-    updatePageType(ptdData).catch();
+    updatePageType(ptdData).catch(() => {});
   }
 
   let { x: storeX = -100, y: storeY = -100 } = configStore.contentScript?.position ?? {};

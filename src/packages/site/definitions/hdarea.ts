@@ -486,7 +486,7 @@ export default class HDArea extends NexusPHP {
       if (!apikey) {
         throw new NoUserInputError("API Key");
       }
-      axiosConfig.headers = { ...(axiosConfig.headers ?? {}), "X-API-Key": apikey };
+      axiosConfig.headers = { ...axiosConfig.headers, "X-API-Key": apikey };
     }
 
     return super.request<T>(axiosConfig, checkLogin);

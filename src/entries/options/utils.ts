@@ -33,8 +33,8 @@ export function deepToRaw<T extends Record<string, any>>(sourceObj: T): T {
 
 export const formatSize = (size: number | string, options?: FilesizeOptions) => {
   try {
-    return filesize(size, { base: 2, round: 2, pad: true, ...(options ?? {}) });
-  } catch (e) {
+    return filesize(size, { base: 2, round: 2, pad: true, ...options });
+  } catch {
     return size;
   }
 };
@@ -42,7 +42,7 @@ export const formatSize = (size: number | string, options?: FilesizeOptions) => 
 export const formatDate = (date: Date | number | string, format: string = "yyyy-MM-dd HH:mm:ss") => {
   try {
     return dateFormat(date, format);
-  } catch (e) {
+  } catch {
     return date as string;
   }
 };

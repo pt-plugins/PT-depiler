@@ -57,7 +57,7 @@ export function getHostFromUrl(url: string): TSiteHost {
   try {
     const urlObj = new URL(url);
     host = urlObj.host;
-  } catch (e) {}
+  } catch {}
 
   return host;
 }

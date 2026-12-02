@@ -13,7 +13,6 @@ import {
   TorrentClientConfig,
   TorrentClientMetaData,
   CTorrentState,
-  TorrentClientStatus,
   CAddTorrentResult,
   CTorrentFile,
   CTorrentFileSelection,
@@ -192,7 +191,7 @@ export default class Flood extends AbstractBittorrentClient {
       );
 
       return req.data.success;
-    } catch (e) {
+    } catch {
       return false;
     }
   }
@@ -203,7 +202,7 @@ export default class Flood extends AbstractBittorrentClient {
       // jesec 现为 { isConnected }（早期为 { isConnect }），两者兼容读取
       const data = req.data as { isConnected?: boolean; isConnect?: boolean };
       return data.isConnected ?? data.isConnect ?? false;
-    } catch (e) {
+    } catch {
       return false;
     }
   }
@@ -244,7 +243,7 @@ export default class Flood extends AbstractBittorrentClient {
       } else {
         const torrent = await getRemoteTorrentFile({
           url,
-          ...(options.localDownloadOption || {}),
+          ...options.localDownloadOption,
         });
 
         postData.files = [torrent.metadata.base64()];

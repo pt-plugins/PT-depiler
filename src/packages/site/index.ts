@@ -3,7 +3,7 @@ import { cloneDeep } from "es-toolkit";
 export * from "./types";
 export * from "./utils";
 
-import { getHostFromUrl, restoreSecureLink } from "./utils/html.ts";
+import { restoreSecureLink } from "./utils/html.ts";
 import { checkSiteMetadataAllow } from "./utils/helper.ts";
 import type { ISiteMetadata, ISiteUserConfig, TSiteID } from "./types";
 import type BittorrentSite from "./schemas/AbstractBittorrentSite";

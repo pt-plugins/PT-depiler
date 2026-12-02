@@ -73,7 +73,9 @@ function restoreAddTorrentOptions(downloader?: IDownloaderMetadata) {
 
 watch(selectedDownloader, (value) => {
   if (value?.type) {
-    getDownloaderMetaData(value.type).then((v) => (selectedDownloaderMetadata.value = v));
+    getDownloaderMetaData(value.type)
+      .then((v) => (selectedDownloaderMetadata.value = v))
+      .catch(() => {});
   } else {
     selectedDownloaderMetadata.value = null;
   }
@@ -96,11 +98,13 @@ async function sendToDownloader() {
 
   isSending.value = true;
 
-  sendTorrentToDownloader(torrentItems, selectedDownloader.value.id, addTorrentOptions.value).finally(() => {
-    isSending.value = false;
-    showDialog.value = false;
-    emit("done");
-  });
+  sendTorrentToDownloader(torrentItems, selectedDownloader.value.id, addTorrentOptions.value)
+    .finally(() => {
+      isSending.value = false;
+      showDialog.value = false;
+      emit("done");
+    })
+    .catch(() => {});
 }
 
 function quickSendToDownloader(downloader: IDownloaderMetadata, path: string = "", label?: string) {

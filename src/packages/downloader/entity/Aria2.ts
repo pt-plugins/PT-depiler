@@ -353,7 +353,7 @@ export default class Aria2 extends AbstractBittorrentClient {
         enabledFeatures: string[];
       }>("aria2.getVersion");
       return pingData.version.includes(".");
-    } catch (e) {
+    } catch {
       return false;
     }
   }
@@ -399,7 +399,7 @@ export default class Aria2 extends AbstractBittorrentClient {
 
       const torrent = await getRemoteTorrentFile({
         url,
-        ...(options.localDownloadOption ?? {}),
+        ...options.localDownloadOption,
       });
 
       params = [torrent.metadata.base64(), [], addOption];
@@ -472,7 +472,7 @@ export default class Aria2 extends AbstractBittorrentClient {
     return true;
   }
 
-  async removeTorrent(id: string, removeData?: boolean): Promise<boolean> {
+  async removeTorrent(id: string, _removeData?: boolean): Promise<boolean> {
     // aria2.remove 只对 active/waiting/paused 的任务有效，对已完成/出错（stopped）的任务会返回错误，
     // 此处忽略其失败，统一交由 removeDownloadResult 清理（stopped 状态的任务只能用后者移出列表）
     await this.methodSend<string>("aria2.remove", [id]).catch(() => undefined);

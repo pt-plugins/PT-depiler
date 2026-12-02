@@ -87,13 +87,13 @@ export default class CookieCloud extends AbstractBackupServer<CookieCloudConfig>
 
   private async request<T>(url: string, config: AxiosRequestConfig = {}) {
     const headers = {
-      ...(config.headers ?? {}),
+      ...config.headers,
       "Content-Type": "application/json",
     };
 
     if (this.userConfig.headers?.trim().length > 0) {
       let extraHeaderPairs = this.userConfig.headers?.trim().split("\n");
-      extraHeaderPairs.forEach((extraHeaderPair, index) => {
+      extraHeaderPairs.forEach((extraHeaderPair, _index) => {
         let extraHeaderPairKV = String(extraHeaderPair).split(":");
         if (extraHeaderPairKV?.length > 1) {
           // @ts-ignore
@@ -122,7 +122,7 @@ export default class CookieCloud extends AbstractBackupServer<CookieCloudConfig>
 
   public async addFile(fileName: string, file: IBackupData): Promise<boolean> {
     const manifest = {
-      ...(file.manifest ?? {}),
+      ...file.manifest,
       encryption: true,
       fileName,
       path: "",
@@ -155,16 +155,16 @@ export default class CookieCloud extends AbstractBackupServer<CookieCloudConfig>
         data: { uuid: this.userConfig.uuid, encrypted: encryptedFileData },
       });
       return updateResp.data.action === "done";
-    } catch (e) {}
+    } catch {}
 
     return false;
   }
 
-  public async deleteFile(path: string): Promise<boolean> {
+  public async deleteFile(_path: string): Promise<boolean> {
     return await this.addFile("", { cookie: {} }); // 直接更新数据为 { cookie_data: {} }
   }
 
-  public async getFile(path: string): Promise<IBackupData> {
+  public async getFile(_path: string): Promise<IBackupData> {
     const fileResp = await this.request<{ encrypted: string }>(`/get/${this.userConfig.uuid}`);
     if (fileResp.data?.encrypted) {
       const theKey = md5Hex(`${this.userConfig.uuid}-${this.userConfig.password}`).substring(0, 16);
@@ -194,7 +194,7 @@ export default class CookieCloud extends AbstractBackupServer<CookieCloudConfig>
     throw new Error("No data found");
   }
 
-  public async list(options: IBackupFileListOption = {}): Promise<IBackupFileInfo[]> {
+  public async list(_options: IBackupFileListOption = {}): Promise<IBackupFileInfo[]> {
     const list = [] as IBackupFileInfo[];
 
     const file = await this.getFile("");

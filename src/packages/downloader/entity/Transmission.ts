@@ -362,7 +362,7 @@ export default class Transmission extends AbstractBittorrentClient<TorrentClient
     try {
       const { data } = await this.request<TransmissionBaseResponse>("session-get");
       return data.result === "success";
-    } catch (e) {
+    } catch {
       return false;
     }
   }
@@ -435,7 +435,7 @@ export default class Transmission extends AbstractBittorrentClient<TorrentClient
     } else {
       const torrent = await getRemoteTorrentFile({
         url,
-        ...(options.localDownloadOption || {}),
+        ...options.localDownloadOption,
       });
 
       addTorrentOptions.metainfo = torrent.metadata.base64();
@@ -475,7 +475,7 @@ export default class Transmission extends AbstractBittorrentClient<TorrentClient
             ids: torrentId,
             labels: labels,
           });
-        } catch (e) {}
+        } catch {}
       }
 
       // 设置上传速度限制 - 必须在添加后使用 torrent-set（重复添加的种子跳过）
@@ -486,14 +486,14 @@ export default class Transmission extends AbstractBittorrentClient<TorrentClient
             uploadLimit: options.uploadSpeedLimit * 1024, // KB/s
             uploadLimited: true,
           });
-        } catch (e) {}
+        } catch {}
       }
 
       addResult.success = data.result === "success";
       if (!addResult.success) {
         addResult.message = data;
       }
-    } catch (e) {}
+    } catch {}
 
     return addResult;
   }

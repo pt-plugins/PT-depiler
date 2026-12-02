@@ -54,7 +54,8 @@ function handleLocalDownloadMulti() {
     })
     .finally(() => {
       localDownloadMultiStatus.value = false;
-    });
+    })
+    .catch(() => {});
 }
 
 const linkCopyMultiStatus = ref<boolean>(false);
@@ -80,31 +81,36 @@ function handleLinkCopyMulti() {
     })
     .finally(() => {
       linkCopyMultiStatus.value = false;
-    });
+    })
+    .catch(() => {});
 }
 
 const remoteDownloadDialogData = useRemoteDownloadDialogData();
 
 function handleRemoteDownloadMulti(isDefaultSend = false) {
-  parseListPage().then(({ torrents }) => {
-    if (torrents.length > 0) {
-      remoteDownloadDialogData.torrents = torrents;
-      remoteDownloadDialogData.isDefaultSend = isDefaultSend;
-      remoteDownloadDialogData.show = true;
-    }
-  });
+  parseListPage()
+    .then(({ torrents }) => {
+      if (torrents.length > 0) {
+        remoteDownloadDialogData.torrents = torrents;
+        remoteDownloadDialogData.isDefaultSend = isDefaultSend;
+        remoteDownloadDialogData.show = true;
+      }
+    })
+    .catch(() => {});
 }
 
 const parsedTorrents = shallowRef<ITorrent[]>([]);
 const showAdvanceListModuleDialog = ref<boolean>(false);
 
 function handleAdvanceListModule() {
-  parseListPage().then(({ torrents }) => {
-    if (torrents.length > 0) {
-      parsedTorrents.value = torrents;
-      showAdvanceListModuleDialog.value = true;
-    }
-  });
+  parseListPage()
+    .then(({ torrents }) => {
+      if (torrents.length > 0) {
+        parsedTorrents.value = torrents;
+        showAdvanceListModuleDialog.value = true;
+      }
+    })
+    .catch(() => {});
 }
 
 async function handleSearch() {
@@ -126,7 +132,9 @@ function openFavoriteDialog(torrents: ITorrent[]) {
 }
 
 function handleFavoriteMulti() {
-  parseListPage().then(({ torrents }) => openFavoriteDialog(torrents));
+  parseListPage()
+    .then(({ torrents }) => openFavoriteDialog(torrents))
+    .catch(() => {});
 }
 
 function handleFavoriteSelected(torrents: ITorrent[]) {

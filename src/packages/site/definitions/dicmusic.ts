@@ -5,12 +5,7 @@
  */
 import { buildCategoryOptionsFromList } from "../utils";
 import { type IUserInfo, type ITorrent, type ISiteMetadata } from "../types";
-import GazelleJSONAPI, {
-  SchemaMetadata,
-  userJsonResponse,
-  groupBrowseResult,
-  groupTorrent,
-} from "../schemas/GazelleJSONAPI.ts";
+import GazelleJSONAPI, { SchemaMetadata, groupBrowseResult, groupTorrent } from "../schemas/GazelleJSONAPI.ts";
 
 export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,

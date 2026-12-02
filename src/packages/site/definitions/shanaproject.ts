@@ -70,24 +70,38 @@ export const siteMetadata: ISiteMetadata = {
       params: { title: "", subber: "", sort: "date", dir: "Descending" },
     },
     selectors: {
-      rows: { selector: 'div.grid_12 > div[id^="rel"]' },
-      // 结果块自身的 id 形如 rel353073，即是该发布在站内的编号
-      id: { selector: ":self", attr: "id", filters: [(q: string) => q.replace(/^rel/, "")] },
-      // 完整发布名，如 "Kanojo Okarishimasu [56][WebRip][1080p][繁日內嵌]"
+      // 2026-12-02 实测改版后 DOM（经 HTTP 代理抓 /search/?title=Kanata 确认）：
+      // 每条结果是一个 <div id="rel357360" class="release_block">，列表首个
+      // <div class="release_block release_head"> 是表头，需排除。
+      // 旧类名 div.grid_12 / release_leftover / release_last 在现页面出现次数均为 0，故不再保留旧选择器。
+      rows: { selector: "div.release_block:not(.release_head)" },
+      // 发布编号：结果块自身 id 形如 rel357360；折叠按钮上的 data-id 是同一编号，作为兜底
+      id: {
+        selector: ":self",
+        elementProcess: (row: Element): string => {
+          const relId = row.getAttribute("id");
+          if (relId) {
+            return relId.replace(/^rel/, "");
+          }
+          return row.querySelector("[data-id]")?.getAttribute("data-id") ?? "";
+        },
+      },
+      // 完整原始发布名，位于默认折叠的 release_details 区内（仍存在于 HTML）：
+      // "[SubsPlease] Kanata kara - 09v2 (1080p) [591FA0AE].mkv"
       title: {
-        selector: "div.release_leftover > div.release_text_contents",
+        selector: "div.release_original_text",
         filters: [
           (q: string) =>
             String(q)
-              .replace(/^(\[.*\]) (.*)$/, "$2 $1")
+              .replace(/^(\[.*?\]) (.*)$/, "$2 $1")
               .replace(/\.mkv/gi, ""),
         ],
       },
-      // 站点没有单条发布的详情页，Jackett 的 details 也取行内第一个链接（系列页）
-      url: { selector: "a", attr: "href" },
-      link: { selector: 'a[href^="/download/"]', attr: "href" },
-      // 日期固定是第一个 release_row 的最后一格；取不到时回落到 0，避免空串进入 parseTimeWithZone
-      time: { selector: "div.release_20.release_last", text: 0, filters: [parseReleaseDate] },
+      // 站点没有单条发布的详情页，行内的系列页链接即 Jackett 的 details
+      url: { selector: 'a[href^="/series/"]', attr: "href" },
+      link: { selector: "a.release_download", attr: "href" },
+      // 发布日期在折叠区的 release_20 列表里：<dt>Released</dt><dd>Dec. 1, 2026, 7:27 p.m.</dd>
+      time: { selector: "div.release_20:contains('Released') dd", text: 0, filters: [parseReleaseDate] },
       size: { selector: "div.release_size", filters: [{ name: "parseSize" }] },
       // 站点不提供做种/下载人数（Jackett 在此硬编码 1/1），故留空
       category: { text: "Anime" },

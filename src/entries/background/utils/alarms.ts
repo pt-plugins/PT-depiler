@@ -47,7 +47,7 @@ function autoFlushUserInfo(retryIndex: number = 0) {
       if (curDate.getHours() < afterHour || (curDate.getHours() === afterHour && curDate.getMinutes() < afterMinute)) {
         sendMessage("logger", {
           msg: `Auto-refreshing user information paused since current time is before the allowed refresh time.`,
-        }).catch();
+        }).catch(() => {});
         return;
       }
 
@@ -61,7 +61,7 @@ function autoFlushUserInfo(retryIndex: number = 0) {
         if (curDate.getTime() < nextFlushTime) {
           sendMessage("logger", {
             msg: `Auto-refreshing user information paused since refresh interval not reached.`,
-          }).catch();
+          }).catch(() => {});
           return;
         }
       }
@@ -69,7 +69,7 @@ function autoFlushUserInfo(retryIndex: number = 0) {
 
     sendMessage("logger", {
       msg: `Auto-refreshing user information at ${curDateFormat}${retryIndex > 0 ? `(Retry #${retryIndex})` : ""}`,
-    }).catch();
+    }).catch(() => {});
 
     let processedSiteCount = 0;
     const failFlushSites: TSiteID[] = [];
@@ -105,7 +105,7 @@ function autoFlushUserInfo(retryIndex: number = 0) {
     sendMessage("logger", {
       msg: `Auto-refreshing user information finished, ${processedSiteCount} sites processed, ${failFlushSites.length} failed.`,
       data: { failFlushSites },
-    }).catch();
+    }).catch(() => {});
 
     // 将刷新时间存入 metadataStore
     metadataStore = (await extStorage.getItem("metadata"))!;
@@ -116,7 +116,7 @@ function autoFlushUserInfo(retryIndex: number = 0) {
     if (failFlushSites.length > 0 && retryIndex < retryMax) {
       sendMessage("logger", {
         msg: `Retrying auto-refresh for ${failFlushSites.length} failed sites in ${retryInterval} minutes (Retry #${retryIndex + 1})`,
-      }).catch();
+      }).catch(() => {});
       await jobs.scheduleJob({
         id: EJobType.FlushUserInfo + "-Retry-" + retryIndex,
         type: "once",
@@ -162,7 +162,7 @@ function autoBackup() {
       if (now - lastBackup >= intervalMs) {
         sendMessage("logger", {
           msg: `Auto-backup triggered for [${serverConfig.name}] (interval: ${serverConfig.backupInterval}h)`,
-        }).catch();
+        }).catch(() => {});
 
         try {
           const backupFields = serverConfig.backupFields ?? [];
@@ -174,13 +174,13 @@ function autoBackup() {
           if (!ok) {
             sendMessage("logger", {
               msg: `Auto-backup failed for [${serverConfig.name}] (returned false)`,
-            }).catch();
+            }).catch(() => {});
           }
         } catch (e) {
           const errMsg = e instanceof Error ? e.message : String(e);
           sendMessage("logger", {
             msg: `Auto-backup failed for [${serverConfig.name}]: ${errMsg}`,
-          }).catch();
+          }).catch(() => {});
         }
       }
     }
@@ -209,7 +209,7 @@ onMessage("reDownloadTorrent", async ({ data }) => {
   if (data.leftInterval < 30 * 1000) {
     await sleep(data.leftInterval);
     doReDownloadTorrent(data)().catch(() => {
-      sendMessage("setDownloadHistoryStatus", { downloadId: data.downloadId, status: "failed" }).catch();
+      sendMessage("setDownloadHistoryStatus", { downloadId: data.downloadId, status: "failed" }).catch(() => {});
     });
   } else {
     jobs
@@ -220,7 +220,7 @@ onMessage("reDownloadTorrent", async ({ data }) => {
         execute: doReDownloadTorrent(data),
       })
       .catch(() => {
-        sendMessage("setDownloadHistoryStatus", { downloadId: data.downloadId, status: "failed" }).catch();
+        sendMessage("setDownloadHistoryStatus", { downloadId: data.downloadId, status: "failed" }).catch(() => {});
       });
   }
 });

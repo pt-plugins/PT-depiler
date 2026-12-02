@@ -284,10 +284,10 @@ export default class C411 extends PrivateSite {
     if (apikey) {
       if (url.includes("/api/torznab")) {
         // Torznab 用 query 里的 apikey（与 Jackett 的 login/search 一致）
-        axiosConfig.params = { ...(axiosConfig.params ?? {}), apikey };
+        axiosConfig.params = { ...axiosConfig.params, apikey };
       } else if (url.includes("/api/user/profile")) {
         // 用户信息用 Bearer（站点文档约定的 API Key 用法，token 不进 URL）
-        axiosConfig.headers = { ...(axiosConfig.headers ?? {}), Authorization: `Bearer ${apikey}` };
+        axiosConfig.headers = { ...axiosConfig.headers, Authorization: `Bearer ${apikey}` };
       }
     }
 

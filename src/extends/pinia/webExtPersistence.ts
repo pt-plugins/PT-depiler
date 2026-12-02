@@ -178,7 +178,8 @@ export function piniaWebExtPersistencePlugin(context: PiniaPluginContext) {
 
   const $onReady = async (callback?: () => void) => {
     if (callback) {
-      restorePromise.then(callback);
+      // oxlint-disable-next-line promise/no-callback-in-promise — callback 是可选的“就绪”观察者，这里只是转交而非 Node 风格回调
+      restorePromise.then(callback).catch(() => {});
     }
     return restorePromise;
   };

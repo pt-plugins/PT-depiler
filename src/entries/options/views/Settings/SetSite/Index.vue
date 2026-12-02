@@ -84,9 +84,7 @@ const {
     keywords: ["id", ...booleanUserConfigKeywords.map((x) => `userConfig.${x}`), "userConfig.groups"],
   },
   titleFields: ["metadata.name", "metadata.urls", "userConfig.merge.name", "userConfig.url"],
-  format: {
-    ...Object.fromEntries(booleanUserConfigKeywords.map((x) => [`userConfig.${x}`, "boolean"])),
-  },
+  format: Object.fromEntries(booleanUserConfigKeywords.map((x) => [`userConfig.${x}`, "boolean"])),
 });
 
 const tableSelected = ref<TSiteID[]>([]);

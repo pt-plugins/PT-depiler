@@ -27,9 +27,11 @@ function showLogDataDialogHandler(item: ILoggerItem) {
 }
 
 function loadLogger() {
-  sendMessage("getLogger", undefined).then((res) => {
-    logger.value = res;
-  });
+  sendMessage("getLogger", undefined)
+    .then((res) => {
+      logger.value = res;
+    })
+    .catch(() => {});
 }
 
 // 轮询日志的定时器句柄：必须在组件卸载时清掉。

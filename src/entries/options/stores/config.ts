@@ -7,6 +7,7 @@ import { usePreferredDark } from "@vueuse/core";
 
 import type { IConfigPiniaStorageSchema, supportThemeType } from "@/shared/types.ts";
 
+// oxlint-disable-next-line import/no-cycle — Pinia 跨 store getter 是官方推荐用法，实际访问发生在调用期，静态成环但运行时安全
 import { useMetadataStore } from "./metadata.ts";
 
 const deprecatedConfigKeys = [
@@ -378,7 +379,7 @@ export const useConfigStore = defineStore("config", {
       }
     },
 
-    getUserNames(state) {
+    getUserNames(_state) {
       const metadataStore = useMetadataStore();
 
       const userNames = {

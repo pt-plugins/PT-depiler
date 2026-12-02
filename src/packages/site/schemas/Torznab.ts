@@ -256,7 +256,7 @@ export default class TorznabSite extends BittorrentSite {
     // 标准 torznab 的 key 走 query 参数（?apikey=，与 Jackett 一致）；
     // 需要 Bearer 等特殊形式的站点（如 c411 的 userInfo）自行覆写本方法
     if (apikey) {
-      axiosConfig.params = { ...(axiosConfig.params ?? {}), apikey };
+      axiosConfig.params = { ...axiosConfig.params, apikey };
     }
 
     return super.request<T>(axiosConfig, checkLogin);

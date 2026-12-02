@@ -56,7 +56,8 @@ Object.entries({ ...dependencies, ...devDependencies }).forEach((value) => {
       })
       .finally(() => {
         technologyData.value[name].version = version;
-      });
+      })
+      .catch(() => {});
   }
 });
 
@@ -92,8 +93,7 @@ const {
             {{ history.time }}
           </template>
           <template v-if="$vuetify.display.smAndUp">
-            <strong>{{ history.name }}</strong
-            ><br />
+            <strong>{{ history.name }}</strong><br />
             <a :href="history.link" target="_blank">{{ history.link }}</a>
           </template>
           <template v-else>

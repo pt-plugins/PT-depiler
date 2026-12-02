@@ -162,7 +162,7 @@ async function getFaviconFromUrl(url: string): Promise<Blob> {
         blob: faviconIco.data,
       } as IParsedFavicon);
     }
-  } catch (e) {}
+  } catch {}
 
   // 如果前面获取到足够的 favicons，我们需要比较下哪个更合适，并排序
   if (favicons.length > 0) {

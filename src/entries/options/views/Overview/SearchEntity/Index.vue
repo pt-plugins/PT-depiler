@@ -150,17 +150,20 @@ watch(
   () => route.query,
   (newParams, oldParams) => {
     if (newParams.snapshot) {
-      metadataStore.getSearchSnapshotData(newParams.snapshot as string).then((data) => {
-        if (data) {
-          // 在进入 Pinia store 之前对普通对象做一次归一，避免逐条 mutation 触发 sessionStorage 全量写入
-          normalizeSnapshotPromotions(data.searchResult);
-          runtimeStore.search = { ...data, snapshot: newParams.snapshot as string };
-        }
-        // 如果启用了快速站点筛选，则重置一下筛选器，以防止快速站点筛选中无站点数据
-        if (configStore.searchEntity.quickSiteFilter) {
-          buildAdvanceItemPropsFn();
-        }
-      });
+      metadataStore
+        .getSearchSnapshotData(newParams.snapshot as string)
+        .then((data) => {
+          if (data) {
+            // 在进入 Pinia store 之前对普通对象做一次归一，避免逐条 mutation 触发 sessionStorage 全量写入
+            normalizeSnapshotPromotions(data.searchResult);
+            runtimeStore.search = { ...data, snapshot: newParams.snapshot as string };
+          }
+          // 如果启用了快速站点筛选，则重置一下筛选器，以防止快速站点筛选中无站点数据
+          if (configStore.searchEntity.quickSiteFilter) {
+            buildAdvanceItemPropsFn();
+          }
+        })
+        .catch(() => {});
     } else {
       if (
         newParams.flush ||

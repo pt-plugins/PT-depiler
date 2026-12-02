@@ -410,9 +410,9 @@ export const siteMetadata: ISiteMetadata = {
   ],
 
   detail: {
-    ...(SchemaMetadata.detail ?? {}),
+    ...SchemaMetadata.detail,
     selectors: {
-      ...(SchemaMetadata.detail?.selectors ?? {}),
+      ...SchemaMetadata.detail?.selectors,
       title: {
         // 详情页标题为 h2#top，其中可能混入优惠状态占位 span
         selector: ["h2#top"],
@@ -582,7 +582,7 @@ export default class HDChina extends NexusPHP {
     const { data } = await this.request<any>({
       url: detailUrl,
       responseType: "document",
-      ...(this.metadata.detail?.requestConfig ?? {}),
+      ...this.metadata.detail?.requestConfig,
     });
     const signedLink = this.getFieldData(data, linkSelector) as string | undefined;
     if (signedLink) {

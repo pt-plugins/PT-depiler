@@ -18,8 +18,12 @@ import {
   buildCategoryOptionsFromDict,
 } from "../utils.ts";
 import urlJoin from "url-join";
-import GazelleJSONAPI from "../schemas/GazelleJSONAPI.ts";
-import { SchemaMetadata, jsonResponse, infoJsonResponse, userJsonResponse } from "../schemas/GazelleJSONAPI.ts";
+import GazelleJSONAPI, {
+  SchemaMetadata,
+  jsonResponse,
+  infoJsonResponse,
+  userJsonResponse,
+} from "../schemas/GazelleJSONAPI.ts";
 
 interface groupResult {
   Artists: {
@@ -247,7 +251,7 @@ export default class GazelleGames extends GazelleJSONAPI {
 
     // 在请求的 headers 中添加 存取令牌
     axiosConfig.headers = {
-      ...(axiosConfig.headers ?? {}),
+      ...axiosConfig.headers,
       "X-API-Key": this.userConfig.inputSetting!.token ?? "",
     };
 

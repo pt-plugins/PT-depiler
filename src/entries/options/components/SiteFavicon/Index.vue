@@ -31,9 +31,11 @@ onMounted(async () => {
 
 function doFlush() {
   if (!flushOnClick) return;
-  getSiteFavicon(siteId, true).then((favicon) => {
-    siteFavicon.value = favicon;
-  });
+  getSiteFavicon(siteId, true)
+    .then((favicon) => {
+      siteFavicon.value = favicon;
+    })
+    .catch(() => {});
 }
 
 const binds = {

@@ -140,9 +140,11 @@ function dialogEnter() {
         siteName: await metadataStore.getSiteName(siteId),
         siteUrl: await metadataStore.getSiteUrl(siteId),
       })),
-  ).then((siteInfos) => {
-    addedSiteInfo.value = siteInfos.filter((site) => !site.isDead);
-  });
+  )
+    .then((siteInfos) => {
+      addedSiteInfo.value = siteInfos.filter((site) => !site.isDead);
+    })
+    .catch(() => {});
 
   let storedSolution = metadataStore.solutions[solutionId.value!];
   if (!storedSolution) {

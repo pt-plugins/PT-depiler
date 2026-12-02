@@ -2,13 +2,7 @@
  * @JackettDefinitions https://github.com/Jackett/Jackett/blob/master/src/Jackett.Common/Indexers/Definitions/SecretCinema.cs
  */
 import type { ISiteMetadata, ITorrent, IUserInfo, ISearchInput } from "../types";
-import {
-  parseTimeWithZone,
-  parseSizeString,
-  definedFilters,
-  extractContent,
-  buildCategoryOptionsFromList,
-} from "../utils";
+import { parseTimeWithZone, definedFilters, extractContent, buildCategoryOptionsFromList } from "../utils";
 import Sizzle from "sizzle";
 import GazelleJSONAPI, {
   SchemaMetadata,
@@ -199,7 +193,7 @@ export default class SecretCinema extends GazelleJSONAPI {
       category:
         group.releaseType === "Music"
           ? group.releaseType
-          : (Object.entries(mediaCategorySets).find(([_, v]) => v.has(torrent.media))?.[0] ?? "E-Books"),
+          : (Object.entries(mediaCategorySets).find(([, v]) => v.has(torrent.media))?.[0] ?? "E-Books"),
     } as ITorrent;
   }
 

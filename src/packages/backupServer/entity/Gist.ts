@@ -76,7 +76,7 @@ export default class Gist extends AbstractBackupServer<GistConfig> {
 
   protected async request<T>(url: string, config: AxiosRequestConfig = {}) {
     const headers = {
-      ...(config.headers ?? {}),
+      ...config.headers,
       Authorization: `Bearer ${this.userConfig.access_token}`,
       Accept: "application/vnd.github+json",
       "X-GitHub-Api-Version": "2022-11-28",
@@ -125,7 +125,7 @@ export default class Gist extends AbstractBackupServer<GistConfig> {
     const manifest = {
       version: `${this.config.type} (${this.version})`,
       time: new Date().getTime(),
-      ...(file.manifest ?? {}),
+      ...file.manifest,
 
       encryption: true, // 为 Gist 开启默认加密
       fileName,
@@ -162,7 +162,7 @@ export default class Gist extends AbstractBackupServer<GistConfig> {
         },
       });
       return true;
-    } catch (e) {
+    } catch {
       return false;
     }
   }
@@ -199,7 +199,7 @@ export default class Gist extends AbstractBackupServer<GistConfig> {
 
         try {
           result[key] = this.decryptData(fileRawContent);
-        } catch (e) {
+        } catch {
           throw new Error(`Failed to decrypt file.`);
         }
       }
@@ -210,7 +210,7 @@ export default class Gist extends AbstractBackupServer<GistConfig> {
   }
 
   // Gist 不支持删除历史记录！我们直接返回 false 表示删除失败即可！
-  async deleteFile(path: string): Promise<boolean> {
+  async deleteFile(_path: string): Promise<boolean> {
     return false;
   }
 
@@ -226,7 +226,7 @@ export default class Gist extends AbstractBackupServer<GistConfig> {
     for (const key of decryptKeys) {
       try {
         return decryptData(data, key) as T;
-      } catch (e) {}
+      } catch {}
     }
 
     throw new Error("Failed to decrypt data with provided keys.");

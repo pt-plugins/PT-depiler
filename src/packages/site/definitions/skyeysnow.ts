@@ -340,7 +340,7 @@ export default class Skyeysnow extends PrivateSite {
           seedAndUploadsStatus.seedingSize += thisPageTorrents.reduce((acc, torrent) => {
             return acc + (torrent.size ?? 0);
           }, 0);
-        } catch (e) {
+        } catch {
           break; // 这里常见的报错为 NoTorrentsError， 这种情况可以直接跳出循环
         }
       }

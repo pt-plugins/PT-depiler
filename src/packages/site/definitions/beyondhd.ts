@@ -594,7 +594,7 @@ export default class BeyondHD extends PrivateSite {
   protected async getUserBaseInfoFromSite(): Promise<Partial<IUserInfo>> {
     const { data: dataDocument } = await this.request<Document>({ url: "/", responseType: "document" }, true);
 
-    return this.getFieldsData(dataDocument, this.metadata.userInfo?.selectors!, ["id", "name"]) as Partial<IUserInfo>;
+    return this.getFieldsData(dataDocument, this.metadata.userInfo!.selectors!, ["id", "name"]) as Partial<IUserInfo>;
   }
 
   protected async getUserExtendInfoFromDetails(userName: string, userId: string): Promise<Partial<IUserInfo>> {
@@ -605,15 +605,15 @@ export default class BeyondHD extends PrivateSite {
 
     return this.getFieldsData(
       dataDocument,
-      this.metadata.userInfo?.selectors!,
-      Object.keys(omit(this.metadata.userInfo?.selectors!, ["id", "name"])),
+      this.metadata.userInfo!.selectors!,
+      Object.keys(omit(this.metadata.userInfo!.selectors!, ["id", "name"])),
     ) as Partial<IUserInfo>;
   }
 
   protected async getBonusPerHourFromBonus(): Promise<Partial<IUserInfo>> {
     const { data: dataDocument } = await this.request<Document>({ url: "/bp", responseType: "document" });
 
-    return this.getFieldsData(dataDocument, this.metadata.userInfo?.selectors!, ["bonusPerHour"]) as Partial<IUserInfo>;
+    return this.getFieldsData(dataDocument, this.metadata.userInfo!.selectors!, ["bonusPerHour"]) as Partial<IUserInfo>;
   }
 
   public override async request<T>(axiosConfig: AxiosRequestConfig, checkLogin = true): Promise<AxiosResponse<T>> {

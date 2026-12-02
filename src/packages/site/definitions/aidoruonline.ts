@@ -376,7 +376,7 @@ export default class AidoruOnline extends PrivateSite {
       throw new NeedLoginError("检测到包含action=login的链接，需要重新登录");
     }
 
-    return this.getFieldData(indexDocument, this.metadata.userInfo?.selectors?.id!);
+    return this.getFieldData(indexDocument, this.metadata.userInfo!.selectors!.id!);
   }
 
   protected async getUserInfoFromDetailsPage(): Promise<Partial<IUserInfo>> {
@@ -393,8 +393,8 @@ export default class AidoruOnline extends PrivateSite {
 
     return this.getFieldsData(
       userDetailDocument,
-      this.metadata.userInfo?.selectors!,
-      Object.keys(omit(this.metadata.userInfo?.selectors!, ["id", "seedingSize"])),
+      this.metadata.userInfo!.selectors!,
+      Object.keys(omit(this.metadata.userInfo!.selectors!, ["id", "seedingSize"])),
     ) as Partial<IUserInfo>;
   }
 
@@ -416,7 +416,7 @@ export default class AidoruOnline extends PrivateSite {
 
         flushUserInfo.seedingSize += this.getFieldData(
           userDetailDocument,
-          this.metadata.userInfo?.selectors?.seedingSize!,
+          this.metadata.userInfo!.selectors!.seedingSize!,
         );
       }
     }
@@ -431,7 +431,7 @@ export default class AidoruOnline extends PrivateSite {
         url: downloadLink,
         responseType: "document",
       });
-      return this.getFieldData(detailDocument, this.metadata.search?.selectors?.link!);
+      return this.getFieldData(detailDocument, this.metadata.search!.selectors!.link!);
     }
 
     return downloadLink;
