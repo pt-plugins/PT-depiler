@@ -2,8 +2,6 @@
  * @JackettDefinitions https://github.com/Jackett/Jackett/blob/master/src/Jackett.Common/Definitions/torrenting.yml
  * @JackettIssue https://github.com/Jackett/Jackett/pull/16904
  */
-import Sizzle from "sizzle";
-
 import type { ISiteMetadata } from "../types";
 import { parseTimeToLiveToDate } from "../utils";
 
@@ -117,9 +115,9 @@ export const siteMetadata: ISiteMetadata = {
     },
     selectors: {
       rows: {
-        selector: "table.t1 > tbody > tr",
-        filter: (rows: HTMLElement[] | null): HTMLElement[] | null =>
-          Array.isArray(rows) ? rows.filter((row) => Sizzle('a[href^="/t/"]', row).length > 0) : rows,
+        // 2026-12-02 按 Jackett torrenting.yml（c80e1ab6 / issue 17300）：无结果时会渲染一行
+        // 不含链接的提示行 → 直接在选择器里用 :has 过滤掉，省去逐行 Sizzle 判断。
+        selector: 'table.t1 > tbody > tr:has(a[href^="/t/"])',
       },
       id: {
         selector: 'a[href^="/t/"]',
