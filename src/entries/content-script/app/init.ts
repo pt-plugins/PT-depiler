@@ -8,7 +8,8 @@ import { createApp } from "vue";
 
 import App from "./App.vue";
 import { PTD_DATA_KEY } from "./injectionKeys.ts";
-import { updatePageType, type IPtdData } from "./utils.ts";
+import { updatePageType } from "./page.ts";
+import type { IPtdData } from "./utils.ts";
 import { piniaInstance as pinia } from "@/options/plugins/pinia.ts";
 import { i18nInstance as i18n } from "@/options/plugins/i18n.ts";
 import { vuetifyInstance as vuetify } from "@/options/plugins/vuetify.ts";

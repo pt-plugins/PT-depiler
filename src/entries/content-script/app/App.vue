@@ -10,8 +10,7 @@ import { useRuntimeStore } from "@/options/stores/runtime.ts";
 
 import { REMOTE_DOWNLOAD_DIALOG_DATA_KEY, usePtdData } from "./injectionKeys.ts";
 import type { IRemoteDownloadDialogData } from "./types.ts";
-import { currentView } from "./page.ts";
-import { pageType, updatePageType } from "./utils.ts";
+import { currentView, pageType, updatePageType } from "./page.ts";
 
 import SpeedDialBtn from "./components/SpeedDialBtn.vue";
 import SentToDownloaderDialog from "@/options/components/SentToDownloaderDialog/Index.vue";
