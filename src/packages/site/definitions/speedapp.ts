@@ -26,6 +26,17 @@ const averageSeedingTimeTrans: string[] = ["Average seed time", "平均种子时
 const uploadedTrans: string[] = ["Uploaded", "已上传"];
 const downloadedTrans: string[] = ["Downloaded", "已下载"];
 
+/**
+ * 顶栏 `data-app-user-value` 属性里是服务端下发的整串用户 JSON（含入站时间、最近访问时间等），
+ * 无法再用 CSS 选择器取子字段，这里按 key 用正则抠出时间并转成时间戳。
+ */
+const parseUserJsonTime =
+  (key: string) =>
+  (value: string): number | undefined => {
+    const matched = new RegExp(`"${key}":"([^"]+)"`).exec(String(value ?? ""));
+    return matched ? Date.parse(matched[1]) : undefined;
+  };
+
 const categoryMapXXX: Record<number, string> = {
   15: "XXX Movies",
   47: "XXX DVD",
@@ -414,6 +425,17 @@ export const siteMetadata: ISiteMetadata = {
           levelName: {
             selector: ".app-user-menu .d-flex.flex-column > .text-muted",
             filters: [{ name: "trim" }],
+          },
+          // 入站时间 / 最近访问时间在页面服务端下发的用户 JSON 里（`createdAt` / `lastAccess`）
+          joinTime: {
+            selector: "[data-app-user-value]",
+            attr: "data-app-user-value",
+            filters: [parseUserJsonTime("createdAt")],
+          },
+          lastAccessAt: {
+            selector: "[data-app-user-value]",
+            attr: "data-app-user-value",
+            filters: [parseUserJsonTime("lastAccess")],
           },
           // 上传权限需要申请
           uploads: {
