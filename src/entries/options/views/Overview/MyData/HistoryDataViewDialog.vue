@@ -49,12 +49,16 @@ function deleteSiteUserInfo(date: string[]) {
     sendMessage("removeSiteUserInfo", {
       siteId: siteId!,
       date: date.filter((d) => d != currentDate), // 不允许移除当天的数据
-    }).then(() => {
-      loadSiteHistoryData(siteId!).then((data) => {
-        siteHistoryData.value = data;
-        tableSelected.value = [];
-      });
-    });
+    })
+      .then(() => {
+        loadSiteHistoryData(siteId!)
+          .then((data) => {
+            siteHistoryData.value = data;
+            tableSelected.value = [];
+          })
+          .catch(() => {});
+      })
+      .catch(() => {});
   }
 }
 
@@ -76,10 +80,12 @@ function exportSiteHistoryData() {
 
 function afterEnter() {
   if (siteId) {
-    loadSiteHistoryData(siteId!).then((data) => {
-      siteHistoryData.value = data;
-      tableSelected.value = [];
-    });
+    loadSiteHistoryData(siteId!)
+      .then((data) => {
+        siteHistoryData.value = data;
+        tableSelected.value = [];
+      })
+      .catch(() => {});
   }
 }
 

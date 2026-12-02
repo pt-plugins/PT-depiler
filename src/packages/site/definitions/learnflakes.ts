@@ -143,7 +143,7 @@ export const siteMetadata: ISiteMetadata = {
         requestConfig: { url: "/" },
         assertion: { id: "params.memberid" },
         requestConfigTransformer: (config, lastUserInfo: any) => {
-          config.params = { ...(config.params ?? {}), p: "profile", pid: 18, memberid: lastUserInfo.id };
+          config.params = { ...config.params, p: "profile", pid: 18, memberid: lastUserInfo.id };
           return config;
         },
         selectors: {

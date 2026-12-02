@@ -461,15 +461,6 @@ export default class Huno extends Unit3D {
       .filter(({ path }) => /audio|dub|language|media_language/i.test(path))
       .map(({ value }) => value)
       .join(" ");
-    const combinedText = [
-      titleText,
-      releaseTagText,
-      mediaLanguageText,
-      audioText,
-      subtitleText,
-      subtitleFieldText,
-      audioFieldText,
-    ].join(" ");
     const chineseLanguageRegex = /Chinese|Mandarin|Cantonese|中文|中字|简体|繁体|国语|国配|粤语|粤配/i;
 
     if (
@@ -530,7 +521,7 @@ export default class Huno extends Unit3D {
 
     // add token to headers
     axiosConfig.headers = {
-      ...(axiosConfig.headers ?? {}),
+      ...axiosConfig.headers,
       "X-Api-Token": token,
       origin: this.url,
     };

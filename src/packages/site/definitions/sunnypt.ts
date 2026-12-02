@@ -323,7 +323,7 @@ export default class SunnyPT extends PrivateSite {
     axiosConfig.baseURL ??= this.apiBaseUrl;
     axiosConfig.responseType ??= "json";
     axiosConfig.headers = {
-      ...(axiosConfig.headers ?? {}),
+      ...axiosConfig.headers,
       "X-API-Key": this.userConfig.inputSetting?.apiKey ?? "",
     };
     return super.request<T>(axiosConfig, checkLogin);

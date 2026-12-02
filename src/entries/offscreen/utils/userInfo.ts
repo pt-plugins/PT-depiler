@@ -54,7 +54,7 @@ export async function getSiteUserInfoResult(siteId: string) {
     // 尝试延长cookies
     try {
       await sendMessage("checkAndExtendCookies", site.url);
-    } catch (error) {
+    } catch {
       // 静默处理错误，不影响用户信息获取流程
       logger({ msg: `Failed to extend cookies for site ${siteId}`, level: "debug" });
     }

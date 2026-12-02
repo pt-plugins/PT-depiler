@@ -381,7 +381,7 @@ export default class Plex extends AbstractMediaServer<IPlexConfig> {
       if (response.status === 200 && item) {
         return this.buildPlexMediaItem(item, await this.getServerIdentity());
       }
-    } catch (e) {
+    } catch {
       // 忽略：详情拿不到就只展示列表已有的信息
     }
     return undefined;
@@ -571,7 +571,7 @@ export default class Plex extends AbstractMediaServer<IPlexConfig> {
       return (response.data?.MediaContainer?.Metadata ?? [])
         .filter((item) => ["movie", "episode"].includes(item.type))
         .map((item) => this.buildPlexMediaItem(item, serverIdentity, { withParentTitle: false }));
-    } catch (e) {
+    } catch {
       return [];
     }
   }
@@ -603,7 +603,7 @@ export default class Plex extends AbstractMediaServer<IPlexConfig> {
 
       const items = response.data?.MediaContainer?.Metadata ?? [];
       return items.map((item) => this.buildWatchlistItem(item));
-    } catch (e) {
+    } catch {
       return [];
     }
   }
@@ -653,7 +653,7 @@ export default class Plex extends AbstractMediaServer<IPlexConfig> {
         collectionType: section.type,
         poster: section.thumb ? this.getPlexImageUrl(section.thumb) : undefined,
       }));
-    } catch (e) {
+    } catch {
       return [];
     }
   }

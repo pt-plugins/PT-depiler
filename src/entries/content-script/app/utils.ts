@@ -1,4 +1,4 @@
-import { computed, shallowRef, ref, toValue } from "vue";
+import { shallowRef, ref, toValue } from "vue";
 import { uniq } from "es-toolkit";
 import type { TSupportSocialSite } from "@ptd/social";
 import { getSite as createSiteInstance } from "@ptd/site";
@@ -7,15 +7,11 @@ import type BittorrentSite from "@ptd/site/schemas/AbstractBittorrentSite.ts";
 import { sendMessage } from "@/messages.ts";
 import { useRuntimeStore } from "@/options/stores/runtime.ts";
 import { useMetadataStore } from "@/options/stores/metadata.ts";
-
-import SocialSitePage from "./pages/SocialSitePage.vue";
-import SiteListPage from "./pages/SiteListPage.vue";
-import SiteDetailPage from "./pages/SiteDetailPage.vue";
 import { useConfigStore } from "@/options/stores/config.ts";
 
 export const siteInstance = shallowRef<BittorrentSite>();
 
-type TPageType = "unknown" | "social" | "list" | "detail";
+export type TPageType = "unknown" | "social" | "list" | "detail";
 
 export interface IPtdData {
   siteId?: string;
@@ -89,7 +85,7 @@ export function doKeywordSearch(keywords: string, plan = "default") {
     sendMessage("openOptionsPage", {
       path: "/search-entity",
       query: { search: toValue(keywords), plan, flush: 1 },
-    }).catch();
+    }).catch(() => {});
   } else {
     const runtimeStore = useRuntimeStore();
     runtimeStore.showSnackbar("搜索关键词不能为空", { color: "error" });
@@ -106,7 +102,7 @@ export async function copyTextToClipboard(text: string): Promise<boolean> {
       await navigator.clipboard.writeText(text);
       return true;
     }
-  } catch (err) {
+  } catch {
     // ignore and fallback
   }
 
@@ -127,23 +123,7 @@ export async function copyTextToClipboard(text: string): Promise<boolean> {
     const successful = document.execCommand("copy");
     document.body.removeChild(textarea);
     return successful;
-  } catch (err) {
+  } catch {
     return false;
   }
 }
-
-/**
- * 使用 动态组件 的方式来为 content-script 实现一个简单的路由系统
- *
- * refs: https://cn.vuejs.org/guide/scaling-up/routing.html#simple-routing-from-scratch
- */
-const routes: Record<TPageType, any> = {
-  unknown: "div",
-  social: SocialSitePage,
-  list: SiteListPage,
-  detail: SiteDetailPage,
-};
-
-export const currentView = computed(() => {
-  return routes[pageType.value ?? "unknown"];
-});

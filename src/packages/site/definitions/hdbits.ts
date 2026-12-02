@@ -179,8 +179,8 @@ export const siteMetadata: ISiteMetadata = {
         switchFilters: {
           h1: [
             (title: string) => {
-              // ^(.+?)   .+$
-              let titleMatch = title.match(/^(.+?) +.+$/);
+              // ^(.+?)\u00A0\u00A0\u00A0.+$
+              let titleMatch = title.match(/^(.+?)\u00A0+.+$/);
               if (titleMatch && titleMatch.length >= 2) {
                 return titleMatch[1].trim();
               }
@@ -348,7 +348,7 @@ export default class HDBits extends PrivateSite {
   protected parseTorrentRowForLink(
     torrent: Partial<ITorrent>,
     row: IHDBitsRawTorrent,
-    searchConfig: ISearchInput,
+    _searchConfig: ISearchInput,
   ): Partial<ITorrent> {
     torrent.link = `/download.php/${row.filename}?id=${row.id}&passkey=${this.userConfig.inputSetting!.passkey}`;
     return torrent;

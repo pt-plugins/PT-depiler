@@ -21,7 +21,7 @@ onMessage("updateDNRSessionRules", async ({ data: { rule, extOnly = true } }) =>
   sendMessage("logger", {
     msg: `Update DNR session rules ${rule.id} for url: ${rule.condition?.urlFilter}`,
     data: rule,
-  }).catch();
+  }).catch(() => {});
 
   return await chrome.declarativeNetRequest.updateSessionRules({
     removeRuleIds: [rule.id],
@@ -30,7 +30,7 @@ onMessage("updateDNRSessionRules", async ({ data: { rule, extOnly = true } }) =>
 });
 
 onMessage("removeDNRSessionRuleById", async ({ data: ruleId }) => {
-  sendMessage("logger", { msg: `Remove DNR session rule by ID: ${ruleId}` }).catch();
+  sendMessage("logger", { msg: `Remove DNR session rule by ID: ${ruleId}` }).catch(() => {});
   return await chrome.declarativeNetRequest.updateSessionRules({
     removeRuleIds: [ruleId],
   });

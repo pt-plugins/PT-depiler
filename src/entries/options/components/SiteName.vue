@@ -28,9 +28,12 @@ if (tagIs === "a") {
   renderProp.target = "_blank";
   renderProp.rel = "noopener noreferrer nofollow";
 
-  metadataStore.getSiteUrl(props.siteId).then((url) => {
-    renderProp.href = url;
-  });
+  metadataStore
+    .getSiteUrl(props.siteId)
+    .then((url) => {
+      renderProp.href = url;
+    })
+    .catch(() => {});
 }
 
 function updateSiteName(siteId: TSiteID) {
@@ -42,9 +45,12 @@ function updateSiteName(siteId: TSiteID) {
     siteName.value = metadataStore.siteNameMap[siteId];
   } else {
     // 如果缓存中没有/或者没有生成缓存，则按之前的逻辑读取
-    metadataStore.getSiteName(siteId).then((name) => {
-      siteName.value = name;
-    });
+    metadataStore
+      .getSiteName(siteId)
+      .then((name) => {
+        siteName.value = name;
+      })
+      .catch(() => {});
   }
 }
 

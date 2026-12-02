@@ -54,7 +54,8 @@ export function mountApp(document: Document, data: IPtdData = {}) {
       mdiCssElement.rel = "stylesheet";
       mdiCssElement.href = chrome.runtime.getURL("lib/mdi/icons.css");
       shadowRoot.appendChild(mdiCssElement);
-    });
+    })
+    .catch(() => {});
 
   // 将构造过程中产生的样式 pt-depiler.css 添加到 shadow DOM 中
   // （cssCodeSplit=false 后全量样式合并为该单一文件——动态 import 不会自动加载
@@ -105,7 +106,7 @@ export function mountApp(document: Document, data: IPtdData = {}) {
   const mutationObserver = new MutationObserver(() => {
     if (document.location.href !== lastHref) {
       lastHref = document.location.href;
-      updatePageType(data).catch();
+      updatePageType(data).catch(() => {});
     }
 
     if (!document.body.contains(contentRoot)) {

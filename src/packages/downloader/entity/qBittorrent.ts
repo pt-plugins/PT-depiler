@@ -10,7 +10,6 @@ import {
   CTorrent,
   TorrentClientConfig,
   TorrentClientMetaData,
-  CTorrentFilterRules,
   CTorrentState,
   TorrentClientStatus,
   CAddTorrentResult,
@@ -114,8 +113,6 @@ const QBittorrentAdvanceAddTorrentOptionsBooleanKey = clientMetaData
 type TQBittorrentAdvanceAddTorrentOptionsBooleanKey = (typeof QBittorrentAdvanceAddTorrentOptionsBooleanKey)[number];
 type TQBittorrentAdvanceAddTorrentOptionsKey = TQBittorrentAdvanceAddTorrentOptionsBooleanKey | string;
 
-type TrueFalseStr = "true" | "false";
-
 enum QbittorrentTorrentState {
   Error = "error", // Some error occurred, applies to paused torrents
   PausedUP = "pausedUP", // Torrent is paused and has finished downloading
@@ -218,27 +215,6 @@ function extractTrackerUrls(rawTorrent: rawTorrent): string[] | undefined {
 function extractIsPrivate(rawTorrent: rawTorrent): boolean | undefined {
   const isPrivate = rawTorrent.isPrivate ?? rawTorrent.private;
   return typeof isPrivate === "boolean" ? isPrivate : undefined;
-}
-
-type QbittorrentTorrentFilters =
-  | "all"
-  | "downloading"
-  | "completed"
-  | "paused"
-  | "active"
-  | "inactive"
-  | "resumed"
-  | "stalled"
-  | "stalled_uploading"
-  | "stalled_downloading";
-
-interface QbittorrentTorrentFilterRules extends CTorrentFilterRules {
-  hashes?: string | string[];
-  filter?: QbittorrentTorrentFilters;
-  category?: string;
-  sort?: string;
-  offset?: number;
-  reverse?: boolean | TrueFalseStr;
 }
 
 // refs: https://github.com/qbittorrent/qBittorrent/pull/23202/changes
@@ -356,7 +332,7 @@ export default class QBittorrent extends AbstractBittorrentClient<TorrentClientC
       }
 
       return this.isLogin;
-    } catch (e) {
+    } catch {
       return false;
     }
   }
@@ -422,21 +398,21 @@ export default class QBittorrent extends AbstractBittorrentClient<TorrentClientC
 
     if (config.method?.toLowerCase() === "post") {
       config.headers = {
-        ...(config.headers ?? {}),
+        ...config.headers,
         "content-type": "application/x-www-form-urlencoded",
       };
     }
 
     if (this.isApiKeyAuth) {
       config.headers = {
-        ...(config.headers ?? {}),
+        ...config.headers,
         Authorization: `Bearer ${this.config.password}`,
       };
     }
 
     if (this.bypassCSRF) {
       config.headers = {
-        ...(config.headers ?? {}),
+        ...config.headers,
         origin: "", // 空字符串哨兵：replaceUnsafeHeader 拦截器会将其转为移除 Origin 头
       };
     }
@@ -499,7 +475,7 @@ export default class QBittorrent extends AbstractBittorrentClient<TorrentClientC
     } else {
       const torrent = await getRemoteTorrentFile({
         url,
-        ...(options.localDownloadOption || {}),
+        ...options.localDownloadOption,
       });
 
       formData.append("torrents", torrent.metadata.blob(), torrent.name);

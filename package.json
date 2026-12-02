@@ -28,6 +28,8 @@
   "scripts": {
     "dev": "vite dev",
     "format": "prettier --list-different -w ./",
+    "lint": "oxlint",
+    "lint:fix": "oxlint --fix",
     "check": "vue-tsc --noEmit && tsx vite/scripts/checkSiteDefinition.ts && tsx vite/scripts/checkMdiIcons.ts",
     "check:site-definition": "tsx vite/scripts/checkSiteDefinition.ts",
     "check:mdi-icons": "tsx vite/scripts/checkMdiIcons.ts",
@@ -86,6 +88,7 @@
     "fontverter": "^2.1.0",
     "husky": "^9.1.7",
     "lint-staged": "^17.6.1",
+    "oxlint": "^1.95.0",
     "prettier": "^3.10.1",
     "sass": "^1.108.2",
     "subset-font": "^2.9.0",

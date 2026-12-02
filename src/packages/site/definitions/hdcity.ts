@@ -24,7 +24,7 @@ const cleanUsername = (element: Element): string => {
 
   // 清理文本
   let result = clone.textContent?.replace(/\b(starbig|star)\b/gi, "") || "";
-  result = result.replace(/\s+/g, " ").replace(/^[\s\-_\.=]+|[\s\-_\.=]+$/g, "");
+  result = result.replace(/\s+/g, " ").replace(/^[\s\-_.=]+|[\s\-_.=]+$/g, "");
 
   return result || element.textContent?.trim() || "";
 };

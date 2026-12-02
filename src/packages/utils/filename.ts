@@ -12,6 +12,7 @@
 export function sanitizeFilename(filename: string): string {
   return (
     filename
+      // oxlint-disable-next-line eslint/no-control-regex — 文件名清洗需要显式匹配控制字符
       .replace(/[<>:"/\\|?*\u0000-\u001f]/g, "_")
       .replace(/[. ]+$/, "")
       .trim() || "download"

@@ -150,7 +150,7 @@ export const siteMetadata: ISiteMetadata = {
             if (time) {
               time = parseValidTimeString(time as string);
             }
-          } catch (e) {}
+          } catch {}
           return time;
         },
       },

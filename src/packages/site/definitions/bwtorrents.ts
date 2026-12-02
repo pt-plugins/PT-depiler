@@ -4,7 +4,6 @@
  * @Issue https://github.com/pt-plugins/PT-depiler/issues/143
  */
 import type { ISiteMetadata } from "../types";
-import PrivateSite from "../schemas/AbstractPrivateSite";
 
 // 站点分类非常多（U-232/AEON 系），此处只列出常用的影视主分类；其余分类可由用户在站点内筛选
 const categoryMap: Record<number, string> = {

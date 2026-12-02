@@ -262,7 +262,7 @@ export default class Concertos extends Unit3D {
         throw new NoUserInputError("API Key");
       }
       axiosConfig.headers = {
-        ...(axiosConfig.headers ?? {}),
+        ...axiosConfig.headers,
         Authorization: `Bearer ${apiKey}`,
         Accept: "application/json",
       };

@@ -46,16 +46,18 @@ function loadDownloadHistory() {
   // 首先清除所有的下载状态监听
   clearWatchingMap();
 
-  sendMessage("getDownloadHistory", undefined).then((history: ITorrentDownloadMetadata[]) => {
-    downloadHistory.value = {}; // 清空目前的下载记录
-    history.forEach((item) => {
-      downloadHistory.value[item.id!] = item;
-      if (item.downloadStatus == "downloading" || item.downloadStatus == "pending") {
-        watchDownloadHistory(item.id!);
-      }
-    });
-    tableCustomFilter.buildAdvanceItemPropsFn();
-  });
+  sendMessage("getDownloadHistory", undefined)
+    .then((history: ITorrentDownloadMetadata[]) => {
+      downloadHistory.value = {}; // 清空目前的下载记录
+      history.forEach((item) => {
+        downloadHistory.value[item.id!] = item;
+        if (item.downloadStatus == "downloading" || item.downloadStatus == "pending") {
+          watchDownloadHistory(item.id!);
+        }
+      });
+      tableCustomFilter.buildAdvanceItemPropsFn();
+    })
+    .catch(() => {});
 }
 
 export const throttleLoadDownloadHistory = throttle(loadDownloadHistory, 1e3);

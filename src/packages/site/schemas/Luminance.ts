@@ -1,12 +1,5 @@
 import { toMerged } from "es-toolkit";
-import {
-  type TSchemaMetadata,
-  ETorrentStatus,
-  type ISiteMetadata,
-  type IUserInfo,
-  type ITorrent,
-  type ISearchInput,
-} from "../types";
+import { type TSchemaMetadata, ETorrentStatus, type IUserInfo, type ITorrent, type ISearchInput } from "../types";
 import { GazelleBase } from "./Gazelle";
 import { parseSizeString, definedFilters } from "../utils";
 import Sizzle from "sizzle";

@@ -7,7 +7,6 @@ import {
   type TSchemaMetadata,
   ETorrentStatus,
   EResultParseStatus,
-  type ISiteMetadata,
   type IUserInfo,
   NeedLoginError,
   NoUserInputError,
@@ -367,7 +366,7 @@ export const SchemaMetadata: TSchemaMetadata<TMetadataKeys> = {
 
   list: [
     {
-      urlPattern: ["/torrents(?:/?$|\\?\[\^/\]*$)"],
+      urlPattern: ["/torrents(?:/?$|\\?[^/]*$)"],
       excludeUrlPattern: ["/torrents?view=card", "/torrents?view=grouped", "/torrents?view=poster"],
     },
     {
@@ -465,7 +464,7 @@ export const SchemaMetadata: TSchemaMetadata<TMetadataKeys> = {
         filters: [
           (query: string) => {
             // match '/users/{name}' where {name} can be followed by a '/' or end of string
-            const queryMatch = query.match(/users\/([^\/]+)(?:\/|$)/);
+            const queryMatch = query.match(/users\/([^/]+)(?:\/|$)/);
             return queryMatch && queryMatch.length >= 2 ? queryMatch[1] : "";
           },
         ],
@@ -718,8 +717,8 @@ export default class Unit3D extends PrivateSite {
 
     return this.getFieldsData(
       userDetailDocument,
-      this.metadata.userInfo?.selectors!,
-      Object.keys(omit(this.metadata.userInfo?.selectors!, ["name"])),
+      this.metadata.userInfo!.selectors!,
+      Object.keys(omit(this.metadata.userInfo!.selectors!, ["name"])),
     ) as Partial<IUserInfo>;
   }
 
@@ -731,7 +730,7 @@ export default class Unit3D extends PrivateSite {
       },
       true,
     );
-    return this.getFieldData(document, this.metadata.userInfo?.selectors?.bonusPerHour!);
+    return this.getFieldData(document, this.metadata.userInfo!.selectors!.bonusPerHour!);
   }
 
   public override async getTorrentDownloadLink(torrent: ITorrent): Promise<string> {

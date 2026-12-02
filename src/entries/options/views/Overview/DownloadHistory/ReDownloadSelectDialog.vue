@@ -75,9 +75,11 @@ function reDownload(reDownloadType: TReDownloadType) {
       }
     }
 
-    Promise.all(promises).finally(() => {
-      submitDownloadFinish(reDownloadType);
-    });
+    Promise.all(promises)
+      .finally(() => {
+        submitDownloadFinish(reDownloadType);
+      })
+      .catch(() => {});
   }
 }
 

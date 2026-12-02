@@ -151,7 +151,7 @@ export function decryptData<T = any>(data: string, encryptionKey?: string): T {
 
 export async function backupDataToZipBlob(data: IBackupData, encryptionKey?: string): Promise<Blob> {
   const manifest = {
-    ...(data.manifest ?? {}),
+    ...data.manifest,
     encryption: typeof encryptionKey === "string" && encryptionKey !== "",
     time: new Date().getTime(),
     files: {},
@@ -204,7 +204,7 @@ export async function zipBlobToBackupData(blob: Blob, encryptionKey?: string): P
 
         try {
           data[fileKey] = decryptData(fileContent, encryptionKey);
-        } catch (e) {
+        } catch {
           throw new Error(`Failed to decrypt file: ${fileName}`);
         }
       }

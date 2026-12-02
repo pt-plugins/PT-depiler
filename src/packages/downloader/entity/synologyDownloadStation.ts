@@ -475,7 +475,7 @@ export default class SynologyDownloadStation extends AbstractBittorrentClient<To
       }
 
       return req.success;
-    } catch (e) {
+    } catch {
       return false;
     }
   }
@@ -564,7 +564,7 @@ export default class SynologyDownloadStation extends AbstractBittorrentClient<To
       // 获得本地请求的种子内容
       const torrent = await getRemoteTorrentFile({
         url,
-        ...(options.localDownloadOption || {}),
+        ...options.localDownloadOption,
       });
 
       postData.append("torrent", torrent.metadata.blob(), torrent.name);
@@ -749,7 +749,7 @@ export default class SynologyDownloadStation extends AbstractBittorrentClient<To
    * @param id
    * @param removeData
    */
-  async removeTorrent(id: any, removeData: boolean | undefined): Promise<boolean> {
+  async removeTorrent(id: any, _removeData: boolean | undefined): Promise<boolean> {
     return (
       await this.requestEntryCGI({
         id: id,

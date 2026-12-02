@@ -1,4 +1,4 @@
-import type { TSchemaMetadata, ISiteMetadata } from "../types.ts";
+import type { TSchemaMetadata } from "../types.ts";
 import { definedFilters } from "../utils.ts";
 import PrivateSite from "./AbstractPrivateSite.ts";
 

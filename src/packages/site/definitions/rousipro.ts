@@ -265,7 +265,7 @@ export default class RousiPro extends PrivateSite {
 
     // 在请求的 headers 中添加 Bearer Token
     axiosConfig.headers = {
-      ...(axiosConfig.headers ?? {}),
+      ...axiosConfig.headers,
       Authorization: `Bearer ${this.userPasskey}`,
     };
 

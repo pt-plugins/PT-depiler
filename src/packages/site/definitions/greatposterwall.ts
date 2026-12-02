@@ -405,6 +405,6 @@ export default class GreatPosterWall extends GazelleJSONAPI {
       true,
     );
 
-    return this.getFieldData(document, this.metadata.userInfo?.selectors?.trueDownloaded!) || 0;
+    return this.getFieldData(document, this.metadata.userInfo?.selectors?.trueDownloaded ?? {}) || 0;
   }
 }

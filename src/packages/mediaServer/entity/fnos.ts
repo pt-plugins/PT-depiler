@@ -172,7 +172,7 @@ function normalizeAddress(address?: string): string {
   try {
     // 统一去掉用户可能带上的 /v、/v/xxx、/web/...、/emby/... 等路径，只保留服务根地址
     return new URL(raw).origin;
-  } catch (e) {
+  } catch {
     return raw.replace(/\/+$/, "").replace(/\/(?:web|v|emby|jellyfin)(?:\/.*)?$/i, "");
   }
 }
@@ -481,7 +481,7 @@ export default class FnOS extends AbstractMediaServer<IFnOSConfig> {
       }
       const userInfo = await this.request<IFnOSUserInfo>("/user/info");
       return !!userInfo?.guid;
-    } catch (e) {
+    } catch {
       return false;
     }
   }
@@ -577,7 +577,7 @@ export default class FnOS extends AbstractMediaServer<IFnOSConfig> {
       const posterUrl = URL.createObjectURL(new Blob([response.data], { type: contentType }));
       this.setPosterCache(cacheKey, posterUrl);
       return posterUrl;
-    } catch (e) {
+    } catch {
       return "";
     }
   }
@@ -675,7 +675,7 @@ export default class FnOS extends AbstractMediaServer<IFnOSConfig> {
       if (item?.guid) {
         return await this.buildMediaItem(item);
       }
-    } catch (e) {
+    } catch {
       // 详情拿不到就只展示列表已有的信息
     }
     return undefined;

@@ -11,7 +11,6 @@ import {
   type ILevelRequirement,
   type ISearchCategories,
   type ISearchInput,
-  type ISiteMetadata,
   type ITorrent,
   type ITorrentTag,
   type IUserInfo,
@@ -465,7 +464,7 @@ export const SchemaMetadata: TSchemaMetadata<TMetadataKeys> = {
             } else {
               time = parseValidTimeString(time);
             }
-          } catch (e) {}
+          } catch {}
           return time as number;
         },
       },
@@ -525,8 +524,8 @@ export const SchemaMetadata: TSchemaMetadata<TMetadataKeys> = {
         switchFilters: {
           "h1#top": [
             (title: string) => {
-              // ^(.+?)   .+$
-              let titleMatch = title.match(/^(.+?) +.+$/);
+              // ^(.+?)\u00A0\u00A0\u00A0.+$
+              let titleMatch = title.match(/^(.+?)\u00A0+.+$/);
               if (titleMatch && titleMatch.length >= 2) {
                 return titleMatch[1].trim();
               }

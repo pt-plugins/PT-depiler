@@ -38,7 +38,7 @@ const runtimeStore = useRuntimeStore();
 
 function buildBackupOptions() {
   restoreOptions.value = {
-    fields: [...Object.keys(restoreData.value?.manifest?.files ?? {})] as TBackupFields[],
+    fields: Object.keys(restoreData.value?.manifest?.files ?? {}) as TBackupFields[],
     expandCookieMinutes: 0,
     keepExistUserInfo: true,
   };
@@ -85,7 +85,8 @@ function loadRemoteBackupFile() {
       })
       .finally(() => {
         isLoadingRemoteBackupFile.value = false;
-      });
+      })
+      .catch(() => {});
   }
 }
 
@@ -149,7 +150,8 @@ function doRestore() {
       })
       .finally(() => {
         isDoingRestore.value = false;
-      });
+      })
+      .catch(() => {});
   }
 }
 

@@ -5,8 +5,8 @@ import type {
   IUserInfo,
   TSiteHost,
   TSiteID as TSiteKey,
+  TSelectSearchCategoryValue,
 } from "@ptd/site";
-import type { TSelectSearchCategoryValue } from "@ptd/site";
 import type { CAddTorrentOptions, DownloaderBaseConfig } from "@ptd/downloader";
 import type { IMediaServerBaseConfig } from "@ptd/mediaServer";
 import type { IBackupConfig, IBackupRetention } from "@ptd/backupServer";

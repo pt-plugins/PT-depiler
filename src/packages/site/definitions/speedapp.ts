@@ -598,7 +598,7 @@ export default class SpeedApp extends PrivateSite {
       // 整合自定义 key 的值到同一数组中
       const merged = Object.entries(params)
         .filter(([k, v]) => k !== "categories" && Array.isArray(v))
-        .flatMap(([_, v]) => v);
+        .flatMap(([, v]) => v);
 
       // 删除自定义 key
       Object.keys(params).forEach((k) => {
@@ -621,7 +621,7 @@ export default class SpeedApp extends PrivateSite {
         url: downloadLink,
         responseType: "document",
       });
-      return this.getFieldData(detailDocument, this.metadata.search?.selectors?.link!);
+      return this.getFieldData(detailDocument, this.metadata.search!.selectors!.link!);
     }
 
     return downloadLink;

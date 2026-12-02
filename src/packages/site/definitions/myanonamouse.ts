@@ -110,38 +110,6 @@ const commonDocumentSelectors = {
   link: { selector: "a.directDownload", attr: "href" },
 } satisfies Record<string, IElementQuery>;
 
-interface IMyAnonamouseLoadItem {
-  count: number;
-  red: boolean;
-  size: number | null;
-}
-
-interface INotifs {
-  pms: number;
-  aboutToDropClient: number;
-  tickets: number;
-  waiting_tickets: number;
-  requests: number;
-  topics: number;
-  unseededUploads: number;
-}
-
-type IMyAnonamouseSnatchSummary = Partial<
-  Record<
-    | "inactHnr"
-    | "inactSat"
-    | "inactUnsat"
-    | "leeching"
-    | "sSat"
-    | "seedHnr"
-    | "seedUnsat"
-    | "unsat"
-    | "upAct"
-    | "upInact",
-    IMyAnonamouseLoadItem
-  >
->;
-
 // 做种中种子的所有类型
 const seedingKeys = ["seedUnsat", "seedHnr", "sSat", "upAct"] as const;
 

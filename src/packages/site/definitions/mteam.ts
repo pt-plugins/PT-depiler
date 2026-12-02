@@ -653,7 +653,7 @@ export default class MTeam extends PrivateSite {
       siteUrl.search = "";
       siteUrl.pathname = "/";
       return siteUrl.toString();
-    } catch (error) {
+    } catch {
       return this.url;
     }
   }
@@ -668,7 +668,7 @@ export default class MTeam extends PrivateSite {
       }
       apiUrl.hostname = hostParts.join(".");
       return apiUrl.toString();
-    } catch (error) {
+    } catch {
       return this.normalizedSiteUrl.replace(/(.+?)\./, "https://api.");
     }
   }
@@ -690,7 +690,7 @@ export default class MTeam extends PrivateSite {
 
     // 在请求的 headers 中添加 存取令牌
     axiosConfig.headers = {
-      ...(axiosConfig.headers ?? {}),
+      ...axiosConfig.headers,
       "x-api-key": this.userConfig.inputSetting!.token ?? "", // FIXME 是否允许我们设置一个空字符？
       origin: this.normalizedSiteUrl, // MTeam site requires Origin header for CORS validation (added 2025-10-28)
     };

@@ -3,8 +3,7 @@
  * @JackettDefinitions https://github.com/Jackett/Jackett/blob/master/src/Jackett.Common/Definitions/superbits.yml
  */
 import type { ISiteMetadata, ITorrent, ISearchInput, ITorrentTag } from "../types";
-import Rartracker from "../schemas/Rartracker";
-import { SchemaMetadata } from "../schemas/Rartracker";
+import Rartracker, { SchemaMetadata } from "../schemas/Rartracker";
 
 // rartracker API 返回的种子数据结构（Superbits 特有字段）
 interface ISuperbitsTorrent {

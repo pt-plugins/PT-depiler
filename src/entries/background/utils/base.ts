@@ -9,7 +9,7 @@ export function openOptionsPage(url?: string | { path: string; query?: Record<st
   }
   url ??= "/";
 
-  chrome.tabs.create({ url: "/src/entries/options/index.html#" + url }).catch();
+  chrome.tabs.create({ url: "/src/entries/options/index.html#" + url }).catch(() => {});
 }
 
 onMessage("openOptionsPage", async ({ data: url }) => {

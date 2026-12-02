@@ -163,7 +163,7 @@ export default class GenerationFree extends Unit3D {
     checkLogin: boolean = true,
   ): Promise<AxiosResponse<T>> {
     axiosConfig.headers = {
-      ...(axiosConfig.headers ?? {}),
+      ...axiosConfig.headers,
       Authorization: `Bearer ${this.userConfig.inputSetting!.token ?? ""}`,
       Accept: "application/json",
     };

@@ -45,7 +45,7 @@ export const pageParserMatches: TSupportSocialSitePageParserMatches = [
         if (page_json && page_json.name) {
           titles.push(page_json.name);
         }
-      } catch (e) {}
+      } catch {}
 
       return {
         site: "imdb",

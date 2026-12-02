@@ -419,7 +419,7 @@ export abstract class MediaBrowser<
 
     // 处理认证方式
     config.headers = {
-      ...(config.headers ?? {}),
+      ...config.headers,
       ...this.authHeaders,
     };
 
@@ -435,7 +435,7 @@ export abstract class MediaBrowser<
       if (response.status === 200 && response.data?.Id) {
         return true;
       }
-    } catch (e) {
+    } catch {
       return false;
     }
     return false;
