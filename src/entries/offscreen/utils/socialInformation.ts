@@ -56,8 +56,8 @@ export async function getSocialInformation(
 
 onMessage("getSocialInformation", async ({ data: { site, sid } }) => await getSocialInformation(site, sid));
 
-// content-script 引导的轻量预筛：social 包的正则聚合在本上下文已有完整依赖，
-// 由这里判断后回传命中的社交站点名，引导无需携带 social 包（见 issue #1467）
+// 内部消息（SW 的 matchContentScriptPage → 本上下文）：social 包的正则聚合在这里已有完整依赖，
+// 由这里判断后回传命中的社交站点名，避免把 social 包带进 SW 或 content-script 引导（见 issue #1467）
 onMessage("matchSocialPage", async ({ data: url }) => {
   for (const [socialSite, patternMatches] of Object.entries(socialPageParserMatchesMap)) {
     for (const [pattern] of patternMatches) {

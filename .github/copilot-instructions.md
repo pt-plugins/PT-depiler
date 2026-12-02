@@ -12,7 +12,7 @@ PT-depiler is a browser extension (Manifest v3) for enhancing Private Tracker (P
 ### Web Extension Structure (`src/entries/`)
 
 - **Background service worker** — `background/main.ts`: owns `chrome.*` side effects (context menus, downloads, cookies, DNR rules, alarms) and the `extStorage` message handlers.
-- **Content script** — `content-script/index.ts`: deliberately tiny. It only decides _whether the current page belongs to an added site_, then dynamically imports the real app (`assets/cs-app.js`, a separate multi-page ESM entry, see the `cs-app-entry` plugin in `vite.config.ts`). Keep this bootstrap free of heavy imports (Vue / Vuetify / `@ptd/site`), otherwise every visited page pays for them.
+- **Content script** — `content-script/index.ts`: deliberately tiny. It only asks the background for the page decision (`matchContentScriptPage`: added site / social site / no injection), then dynamically imports the real app (`assets/cs-app.js`, a separate multi-page ESM entry, see the `cs-app-entry` plugin in `vite.config.ts`). Keep this bootstrap free of heavy imports (Vue / Vuetify / `@ptd/site`), otherwise every visited page pays for them.
 - **Options page** — `options/`: the Vue 3 SPA.
 - **Offscreen document** — `offscreen/`: owns IndexedDB and the scanning / social helpers; background and options reach it over messages.
 - **Shared** — `shared/`: types and helpers used by several entries.
@@ -48,7 +48,7 @@ PT-depiler is a browser extension (Manifest v3) for enhancing Private Tracker (P
 
 - Declare every message in the `ProtocolMap` in `src/entries/messages.ts`, and register exactly one `onMessage(...)` handler for it — a declared message without a handler fails silently at runtime. Handlers live in `background/utils/*` or `offscreen/utils/*`.
 - Pattern: `onMessage("messageType", handler)` / `sendMessage("messageType", data)`.
-- Prefer letting the handler answer the question instead of shipping data to the caller: `matchSocialPage` / `matchSitePage` exist so that neither the social package nor the (large) metadata store ever reaches the content-script bootstrap.
+- Prefer letting the handler answer the question instead of shipping data to the caller: `matchContentScriptPage` answers "which page type, and should the content script inject?" in one round trip, so that neither the social package nor the (large) metadata store ever reaches the content-script bootstrap. The social regex lookup stays inside the offscreen document (`matchSocialPage`, called by the background handler) because the social package must not be bundled into the service worker.
 
 ### Site Integration
 
