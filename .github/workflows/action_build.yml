@@ -9,6 +9,10 @@ on:
     outputs:
       version:
         value: ${{ jobs.build.outputs.version }}
+    # 由调用方（action_publish.yml）按名传入，不用 secrets: inherit 以免把无关密钥一并下发
+    secrets:
+      CHROME_SELF_SIGN_CRX_PRIVATE_KEY:
+        required: false
 
 jobs:
   build:
@@ -81,20 +85,35 @@ jobs:
           name: build-zip-${{ steps.zip_chrome.outputs.extensionVersion }}
           path: build/*.zip
 
-      - name: Build Self-Sign Crx For Chrome
-        uses: cardinalby/webext-buildtools-chrome-crx-action@v2
+      # 密钥是否存在必须单独用一步判断：step 自身的 env 在该 step 的 if 求值时还没注入，
+      # 原先的 `if: env.CHROME_SELF_SIGN_CRX_PRIVATE_KEY != ''` 恒为 false，自签 crx 从未产出过。
+      # 另外本工作流被 action_publish.yml 以 workflow_call 复用，密钥需由调用方按名传入
+      # （可复用工作流默认拿不到调用方的 secrets）。
+      - name: Check Self-Sign Crx Key
+        id: crx_key
         env:
-          CHROME_SELF_SIGN_CRX_PRIVATE_KEY: ${{ secrets.CHROME_SELF_SIGN_CRX_PRIVATE_KEY }}
-        if: ${{ env.CHROME_SELF_SIGN_CRX_PRIVATE_KEY != ''  }}
+          KEY: ${{ secrets.CHROME_SELF_SIGN_CRX_PRIVATE_KEY }}
+        run: |
+          if [ -n "$KEY" ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::CHROME_SELF_SIGN_CRX_PRIVATE_KEY is not set, skip self-signed crx"
+          fi
+
+      - name: Build Self-Sign Crx For Chrome
+        if: ${{ steps.crx_key.outputs.present == 'true' }}
+        uses: cardinalby/webext-buildtools-chrome-crx-action@v2
         with:
           zipFilePath: "build/extension-chrome.zip"
-          crxFilePath: "build/extension.crx"
+          crxFilePath: "build/extension-selfsigned.crx"
           privateKey: "${{ secrets.CHROME_SELF_SIGN_CRX_PRIVATE_KEY }}"
 
       - name: Upload Built Crx to action
+        if: ${{ steps.crx_key.outputs.present == 'true' }}
         uses: actions/upload-artifact@v7
         with:
-          path: build/extension.crx
+          path: build/extension-selfsigned.crx
           name: build-crx-${{ steps.zip_chrome.outputs.extensionVersion }}
 
       - name: Upload build folder to Telegram Channel

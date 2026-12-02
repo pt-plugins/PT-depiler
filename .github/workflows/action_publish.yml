@@ -84,6 +84,10 @@ jobs:
     # 门槛未通过时整个可复用构建工作流跳过，publish 也随之 skipped
     if: needs.check.outputs.should_run == 'true'
     uses: ./.github/workflows/action_build.yml
+    # 可复用工作流默认拿不到调用方的 secrets，自签 crx 依赖 CHROME_SELF_SIGN_CRX_PRIVATE_KEY，
+    # 故按名传这一个密钥（不用 secrets: inherit，避免把其余无关密钥一并下发到构建作业）
+    secrets:
+      CHROME_SELF_SIGN_CRX_PRIVATE_KEY: ${{ secrets.CHROME_SELF_SIGN_CRX_PRIVATE_KEY }}
 
   publish:
     runs-on: ubuntu-latest
@@ -106,7 +110,33 @@ jobs:
           pattern: build-zip-*
           merge-multiple: true
 
-      # 发布 GitHub Release
+      # 下载构建阶段自签的 extension-selfsigned.crx（artifact: build-crx-<version>）
+      # CRX 是可选产物：CHROME_SELF_SIGN_CRX_PRIVATE_KEY 未配置时构建阶段不产出该 artifact，
+      # 此时下载会失败，故 continue-on-error，再由下一步按文件是否存在决定是否作为资产释出。
+      - name: Download Self-Signed Crx Artifact
+        uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          pattern: build-crx-*
+          merge-multiple: true
+
+      # 汇总本次 Release 的资产清单：crx 缺失时自动剔除，避免 release-action 因文件不存在而失败
+      - name: Collect Release Assets
+        id: assets
+        run: |
+          set -euo pipefail
+          files=(extension-chrome.zip extension-firefox.zip)
+          # 自签包用带 selfsigned 的名字释出，与商店包 extension-chrome.zip 区分开
+          if [ -f extension-selfsigned.crx ]; then
+            files+=(extension-selfsigned.crx)
+          else
+            echo "::notice::self-signed crx not found, releasing zip assets only"
+          fi
+          list="$(IFS=,; echo "${files[*]}")"
+          echo "artifacts=$list" >> "$GITHUB_OUTPUT"
+          echo "::notice::release assets: $list"
+
+      # 发布 GitHub Release（含自签 crx，若构建阶段已产出）
       - id: github_release
         uses: ncipollo/release-action@v1
         with:
@@ -114,7 +144,7 @@ jobs:
           tag: v${{ needs.build.outputs.version }}
           skipIfReleaseExists: true
           generateReleaseNotes: true
-          artifacts: 'extension-chrome.zip,extension-firefox.zip'
+          artifacts: ${{ steps.assets.outputs.artifacts }}
 
       # 提交至 Chrome Web Store
       # 凭证经 WEPUB_* 环境变量传入（与 --chrome-publisher-id 等 flag 等价）
