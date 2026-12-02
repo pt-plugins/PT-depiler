@@ -145,7 +145,7 @@ export const siteMetadata: ISiteMetadata = {
   search: {
     ...SchemaMetadata.search,
     advanceKeywordParams: {
-      ...SchemaMetadata.search?.advanceKeywordParams!,
+      ...SchemaMetadata.search.advanceKeywordParams,
       douban: {
         requestConfigTransformer: ({ requestConfig: config }) => {
           set(config!, "params.search_area", 5); // params "&search_area=4"
@@ -339,20 +339,18 @@ export const siteMetadata: ISiteMetadata = {
         selector: ["div[style*='background: red'] a[href*='messages.php']"],
       },
     },
-    process: [
-      ...SchemaMetadata.userInfo.process!.map((item) => ({
-        ...item,
-        requestConfig: {
-          ...item.requestConfig,
-          headers: {
-            ...(item.requestConfig?.headers || {}),
-            "Cache-Control": "no-cache, no-store, must-revalidate",
-            Pragma: "no-cache",
-            Expires: "0",
-          },
+    process: SchemaMetadata.userInfo.process!.map((item) => ({
+      ...item,
+      requestConfig: {
+        ...item.requestConfig,
+        headers: {
+          ...item.requestConfig?.headers,
+          "Cache-Control": "no-cache, no-store, must-revalidate",
+          Pragma: "no-cache",
+          Expires: "0",
         },
-      })),
-    ],
+      },
+    })),
     donorConfig: {
       ...SchemaMetadata.userInfo?.donorConfig,
       isAccountKept: true,

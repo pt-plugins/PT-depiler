@@ -10,7 +10,6 @@ import {
   EResultParseStatus,
   ETorrentStatus,
   TSchemaMetadataListSelectors,
-  type ISiteMetadata,
   type IUserInfo,
   type ITorrent,
   type ITorrentTag,
@@ -188,7 +187,7 @@ async function mergeUserInfo<T extends Partial<IUserInfo>>(
 ): Promise<IUserInfo> {
   try {
     return { ...userInfo, ...(await parseAction()) };
-  } catch (error) {
+  } catch {
     return userInfo;
   }
 }
@@ -605,7 +604,7 @@ export default class AvistazNetwork extends PrivateSite {
       responseType: "document",
     });
 
-    return this.getFieldsData(pageDocument, this.metadata.userInfo?.selectors!, [
+    return this.getFieldsData(pageDocument, this.metadata.userInfo!.selectors!, [
       "name",
       "levelName",
       "uploaded",
@@ -622,7 +621,7 @@ export default class AvistazNetwork extends PrivateSite {
       responseType: "document",
     });
 
-    return this.getFieldsData(pageDocument, this.metadata.userInfo?.selectors!, [
+    return this.getFieldsData(pageDocument, this.metadata.userInfo!.selectors!, [
       "joinTime",
       "lastAccessAt",
       "uploads",
@@ -657,7 +656,7 @@ export default class AvistazNetwork extends PrivateSite {
       }
 
       return seedingSize > 0 ? { seedingSize } : {};
-    } catch (error) {
+    } catch {
       return {};
     }
   }
@@ -670,11 +669,11 @@ export default class AvistazNetwork extends PrivateSite {
         url: urlJoin("/profile", userName, "bonus"),
         responseType: "document",
       });
-      const bonusPerHour = this.getFieldData(bonusPage, this.metadata.userInfo?.selectors?.bonusPerHour!);
+      const bonusPerHour = this.getFieldData(bonusPage, this.metadata.userInfo!.selectors!.bonusPerHour!);
       return typeof bonusPerHour === "number" && Number.isFinite(bonusPerHour) && bonusPerHour >= 0
         ? { bonusPerHour }
         : {};
-    } catch (error) {
+    } catch {
       return {};
     }
   }
@@ -695,7 +694,7 @@ export default class AvistazNetwork extends PrivateSite {
         pid: this.userConfig.inputSetting?.pid ?? "",
       };
       axiosConfig.headers = {
-        ...(axiosConfig.headers ?? {}),
+        ...axiosConfig.headers,
         "Content-Type": "application/x-www-form-urlencoded",
       };
     }
@@ -703,7 +702,7 @@ export default class AvistazNetwork extends PrivateSite {
       axiosConfig.method = "GET";
       const token = await this.getAuthToken();
       axiosConfig.headers = {
-        ...(axiosConfig.headers ?? {}),
+        ...axiosConfig.headers,
         Authorization: `Bearer ${token}`,
       };
     }
@@ -740,7 +739,7 @@ export default class AvistazNetwork extends PrivateSite {
       await this.storeRuntimeSettings("authToken", "");
       await this.storeRuntimeSettings("authExpiry", 0);
       axiosConfig.headers = {
-        ...(axiosConfig.headers ?? {}),
+        ...axiosConfig.headers,
         Authorization: `Bearer ${await this.getAuthToken()}`,
       };
 
@@ -763,7 +762,7 @@ export default class AvistazNetwork extends PrivateSite {
   }
 
   // 使用 retrieveRuntimeSettings 作为中间存储，存储 `token` 以及 `expiry` 降低授权频率
-  public async getAuthToken(lastUserInfo: Partial<IUserInfo> = {}): Promise<string> {
+  public async getAuthToken(_lastUserInfo: Partial<IUserInfo> = {}): Promise<string> {
     const currentTime = Math.floor(Date.now() / 1000); // 当前时间戳，单位为秒
 
     // 1. 判断 runtimeSettings 获取存储的 token 和 expiry

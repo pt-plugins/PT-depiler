@@ -24,7 +24,7 @@ searchQueue.addEventListener("active", () => {
   // 启动后，根据 configStore 的值，自动更新 searchQueue 的并发数
   if (searchQueue.concurrency != configStore.mediaServerEntity.queueConcurrency) {
     searchQueue.concurrency = configStore.mediaServerEntity.queueConcurrency;
-    sendMessage("logger", { msg: `Search queue concurrency changed to: ${searchQueue.concurrency}` }).catch();
+    sendMessage("logger", { msg: `Search queue concurrency changed to: ${searchQueue.concurrency}` }).catch(() => {});
   }
 });
 

@@ -250,7 +250,7 @@ export default class AnimeZ extends AvistazNetwork {
       responseType: "document",
     });
 
-    return this.getFieldsData(pageDocument, this.metadata.userInfo?.selectors!, [
+    return this.getFieldsData(pageDocument, this.metadata.userInfo!.selectors!, [
       "name",
       "levelName",
       "uploaded",
@@ -270,7 +270,7 @@ export default class AnimeZ extends AvistazNetwork {
       responseType: "document",
     });
 
-    return this.getFieldsData(pageDocument, this.metadata.userInfo?.selectors!, [
+    return this.getFieldsData(pageDocument, this.metadata.userInfo!.selectors!, [
       "joinTime",
       "lastAccessAt",
     ]) as Partial<IUserInfo>;

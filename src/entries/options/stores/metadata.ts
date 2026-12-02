@@ -28,6 +28,7 @@ import {
   ISearchSolutionMetadata,
 } from "@/shared/types.ts";
 import { sendMessage } from "@/messages.ts";
+// oxlint-disable-next-line import/no-cycle — Pinia 跨 store getter 是官方推荐用法，实际访问发生在调用期，静态成环但运行时安全
 import { useConfigStore } from "@/options/stores/config.ts";
 import { useRuntimeStore } from "@/options/stores/runtime.ts";
 
@@ -70,7 +71,7 @@ export const useMetadataStore = defineStore("metadata", {
       });
     },
 
-    getSortedAddedSites(state): Array<ISiteUserConfig & { id: string }> {
+    getSortedAddedSites(_state): Array<ISiteUserConfig & { id: string }> {
       // getAddedSites 是缓存的 getter 结果，用 toSorted 避免原地重排污染其顺序
       return this.getAddedSites.toSorted((a, b) => {
         return (b.sortIndex ?? 0) - (a.sortIndex ?? 0);
@@ -91,7 +92,7 @@ export const useMetadataStore = defineStore("metadata", {
       return sitesGroupData;
     },
 
-    getSiteMetadata(state) {
+    getSiteMetadata(_state) {
       return async (siteId: TSiteID): Promise<ISiteMetadata> => {
         return await getDefinedSiteMetadata(siteId);
       };
@@ -107,7 +108,7 @@ export const useMetadataStore = defineStore("metadata", {
       };
     },
 
-    getSiteMergedMetadata(state) {
+    getSiteMergedMetadata(_state) {
       return async <T extends keyof ISiteMetadata>(
         siteId: TSiteID,
         field: T,
@@ -129,13 +130,13 @@ export const useMetadataStore = defineStore("metadata", {
       };
     },
 
-    getSiteName(state) {
+    getSiteName(_state) {
       return async (siteId: TSiteID): Promise<string> => {
         return await this.getSiteMergedMetadata(siteId, "name", siteId);
       };
     },
 
-    getSiteUrl(state) {
+    getSiteUrl(_state) {
       return async (siteId: TSiteID): Promise<string> => {
         const siteConfig = await this.getSiteUserConfig(siteId);
         if (siteConfig.url) {
@@ -145,7 +146,7 @@ export const useMetadataStore = defineStore("metadata", {
       };
     },
 
-    getSiteCategory(state) {
+    getSiteCategory(_state) {
       return async (siteId: TSiteID, categoryKey?: string): Promise<ISearchCategories | ISearchCategories[]> => {
         const siteMetadataCategory = await this.getSiteMergedMetadata(siteId, "category", []);
         if (categoryKey) {
@@ -155,14 +156,14 @@ export const useMetadataStore = defineStore("metadata", {
       };
     },
 
-    getSiteCategoryName(state) {
+    getSiteCategoryName(_state) {
       return async (siteId: TSiteID, categoryKey: string): Promise<string> => {
         const siteMetadataCategory = (await this.getSiteCategory(siteId, categoryKey)) as ISearchCategories;
         return siteMetadataCategory?.name ?? categoryKey;
       };
     },
 
-    getSiteCategoryOptionName(state) {
+    getSiteCategoryOptionName(_state) {
       return async (
         siteId: TSiteID,
         categoryKey: string,
@@ -323,13 +324,13 @@ export const useMetadataStore = defineStore("metadata", {
       return Object.values(state.downloaders).filter((downloader) => downloader.enabled);
     },
 
-    getSortedEnabledDownloaders(state): Array<IDownloaderMetadata> {
+    getSortedEnabledDownloaders(_state): Array<IDownloaderMetadata> {
       return this.getEnabledDownloaders.sort((a, b) => {
         return (b.sortIndex ?? 0) - (a.sortIndex ?? 0);
       });
     },
 
-    getEnabledDownloadersBySite(state) {
+    getEnabledDownloadersBySite(_state) {
       return (siteId: string): IDownloaderMetadata[] => {
         const configStore = useConfigStore();
         if (!configStore.download.allowDownloaderFilterForSite) {
@@ -339,7 +340,7 @@ export const useMetadataStore = defineStore("metadata", {
       };
     },
 
-    getSortedEnabledDownloadersBySite(state) {
+    getSortedEnabledDownloadersBySite(_state) {
       return (siteId: string): IDownloaderMetadata[] => {
         return [...this.getEnabledDownloadersBySite(siteId)].sort((a, b) => {
           return (b.sortIndex ?? 0) - (a.sortIndex ?? 0);
@@ -359,7 +360,7 @@ export const useMetadataStore = defineStore("metadata", {
       return Object.values(state.mediaServers).filter((mediaServer) => mediaServer.enabled);
     },
 
-    getSortedEnabledMediaServers(state): Array<IMediaServerMetadata> {
+    getSortedEnabledMediaServers(_state): Array<IMediaServerMetadata> {
       // 与站点 / 下载器同口径：数值越大越靠前，未设置时按 100 计
       return this.getEnabledMediaServers.toSorted((a, b) => (b.sortIndex ?? 100) - (a.sortIndex ?? 100));
     },

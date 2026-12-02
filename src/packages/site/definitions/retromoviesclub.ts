@@ -248,7 +248,7 @@ export default class RetroMoviesClub extends Unit3D {
       }
 
       axiosConfig.headers = {
-        ...(axiosConfig.headers ?? {}),
+        ...axiosConfig.headers,
         Authorization: `Bearer ${token}`,
         Accept: "application/json",
       };

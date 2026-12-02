@@ -170,7 +170,7 @@ export const siteMetadata: ISiteMetadata = {
   userInfo: {
     ...SchemaMetadata.userInfo,
     selectors: {
-      ...SchemaMetadata.userInfo?.selectors!,
+      ...SchemaMetadata.userInfo!.selectors!,
       bonus: createUserBonusSelectorFn(["蟹币值", "魔力值", "Karma Points", "魔力"]),
     },
   },

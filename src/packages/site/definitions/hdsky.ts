@@ -327,9 +327,9 @@ export const siteMetadata: ISiteMetadata = {
   },
 
   detail: {
-    ...(SchemaMetadata.detail ?? {}),
+    ...SchemaMetadata.detail,
     selectors: {
-      ...(SchemaMetadata.detail?.selectors ?? {}),
+      ...SchemaMetadata.detail?.selectors,
       link: {
         ...baseIdSelector,
       },
@@ -411,7 +411,7 @@ export default class Hdsky extends NexusPHP {
         judgeLevelRequirements = oldUserLevelRequirements;
 
         // 将旧的用户等级要求存储到 metadataStore.sites.hdsky.merge.levelRequirements 中，以便于展示
-        store(this.metadata.id, "levelRequirements", judgeLevelRequirements, "merge").catch();
+        store(this.metadata.id, "levelRequirements", judgeLevelRequirements, "merge").catch(() => {});
       }
     }
 

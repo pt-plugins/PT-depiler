@@ -4,8 +4,7 @@
 import type { IElementQuery, ISiteMetadata } from "../types";
 import { get } from "es-toolkit/compat";
 import { buildCategoryOptionsFromDict } from "../utils";
-import Rartracker from "../schemas/Rartracker";
-import { SchemaMetadata } from "../schemas/Rartracker";
+import Rartracker, { SchemaMetadata } from "../schemas/Rartracker";
 
 // satisfies 而不是省略：没有类型上下文时 `name: "split"` 会被拓宽成 string，
 // 于是 filters 不再是 TQueryFilter[]（类型检查也就失去意义）

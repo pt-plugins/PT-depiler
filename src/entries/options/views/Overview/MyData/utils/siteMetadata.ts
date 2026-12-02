@@ -25,42 +25,38 @@ export async function loadAllAddedSiteMetadata(sites?: string[]): Promise<TOptio
   const metadataStore = useMetadataStore();
 
   await Promise.allSettled(
-    loadSites.map((siteId) => {
-      return new Promise<void>(async (resolve) => {
-        // 这里只用到 type / name / aka / userInfo / isDead，全部在构建期轻量索引里，
-        // 不再逐个解析完整站点定义（默认 loadSites 就是整个 definitionList）
-        const indexEntry = siteMetadataIndex[siteId];
+    loadSites.map(async (siteId) => {
+      // 这里只用到 type / name / aka / userInfo / isDead，全部在构建期轻量索引里，
+      // 不再逐个解析完整站点定义（默认 loadSites 就是整个 definitionList）
+      const indexEntry = siteMetadataIndex[siteId];
 
-        if (!allAddedSiteMetadata[siteId] && indexEntry) {
-          const siteFaviconUrl = await sendMessage("getSiteFavicon", { site: siteId });
+      if (!allAddedSiteMetadata[siteId] && indexEntry) {
+        const siteFaviconUrl = await sendMessage("getSiteFavicon", { site: siteId });
 
-          const siteName = await metadataStore.getSiteName(siteId);
+        const siteName = await metadataStore.getSiteName(siteId);
 
-          // 加载站点图标
-          const siteFavicon = new Image();
-          siteFavicon.src = siteFaviconUrl;
-          siteFavicon.decode().catch(() => {
-            siteFavicon.src = NO_IMAGE;
-            siteFavicon.decode();
-          });
+        // 加载站点图标
+        const siteFavicon = new Image();
+        siteFavicon.src = siteFaviconUrl;
+        siteFavicon.decode().catch(() => {
+          siteFavicon.src = NO_IMAGE;
+          siteFavicon.decode();
+        });
 
-          (allAddedSiteMetadata as TOptionSiteMetadatas)[siteId] = {
-            id: siteId,
-            type: indexEntry.type,
-            siteName,
-            combinedSiteName: Array.from(
-              new Set([siteName, indexEntry.name, ...(indexEntry.aka ?? [])].filter(Boolean)),
-            ).join("|$|"),
-            hasUserInfo: !!indexEntry.hasUserInfo,
-            isDead: indexEntry.isDead ?? false,
-            isOffline: metadataStore.sites[siteId]?.isOffline ?? false,
-            faviconSrc: siteFaviconUrl,
-            faviconElement: siteFavicon,
-          };
-        }
-
-        resolve();
-      });
+        (allAddedSiteMetadata as TOptionSiteMetadatas)[siteId] = {
+          id: siteId,
+          type: indexEntry.type,
+          siteName,
+          combinedSiteName: Array.from(
+            new Set([siteName, indexEntry.name, ...(indexEntry.aka ?? [])].filter(Boolean)),
+          ).join("|$|"),
+          hasUserInfo: !!indexEntry.hasUserInfo,
+          isDead: indexEntry.isDead ?? false,
+          isOffline: metadataStore.sites[siteId]?.isOffline ?? false,
+          faviconSrc: siteFaviconUrl,
+          faviconElement: siteFavicon,
+        };
+      }
     }),
   );
 

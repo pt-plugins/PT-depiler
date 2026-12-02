@@ -78,7 +78,7 @@ export async function getSocialSiteInformation(
             return socialModule.transformPtGen!(data);
           }
         }
-      } catch (error) {}
+      } catch {}
     }
   }
 

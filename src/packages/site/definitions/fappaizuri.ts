@@ -243,7 +243,7 @@ export default class Fappaizuri extends PrivateSite {
 
       flushUserInfo = {
         ...flushUserInfo,
-        ...(this.getFieldsData(userDetailDocument, this.metadata.userInfo?.selectors!, [
+        ...(this.getFieldsData(userDetailDocument, this.metadata.userInfo!.selectors!, [
           "name",
           "uploaded",
           "downloaded",
@@ -273,7 +273,7 @@ export default class Fappaizuri extends PrivateSite {
         url: downloadLink,
         responseType: "document",
       });
-      return this.getFieldData(detailDocument, this.metadata.search?.selectors?.link!);
+      return this.getFieldData(detailDocument, this.metadata.search!.selectors!.link!);
     }
 
     return downloadLink;

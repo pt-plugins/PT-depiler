@@ -7,7 +7,6 @@ import {
   EResultParseStatus,
   type IUserInfo,
   type ITorrent,
-  type ISiteMetadata,
   type ISearchInput,
   NeedLoginError,
 } from "../types";

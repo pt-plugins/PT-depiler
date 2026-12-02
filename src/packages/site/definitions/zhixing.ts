@@ -200,7 +200,7 @@ export default class Zhixing extends PrivateSite {
         retUserInfo.count += TList.length; // 累加种子数量
         retUserInfo.size += TList.reduce((sum, torrent) => sum + (torrent.size || 0), 0); // 累加种子大小
         currentPage += 1; // 进入下一页
-      } catch (e) {
+      } catch {
         break;
       }
     }

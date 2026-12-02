@@ -103,7 +103,7 @@ export default class BittorrentSite {
    * 登录检查方法，对于公开站点，该方法一定直接返回 True
    * @param raw
    */
-  protected loggedCheck(raw: AxiosResponse): boolean {
+  protected loggedCheck(_raw: AxiosResponse): boolean {
     return true;
   }
 
@@ -522,7 +522,7 @@ export default class BittorrentSite {
    * 如何解析 JSON 或者 Document，获得种子详情列表
    */
   public async transformSearchPage(doc: Document | object | any, searchConfig: ISearchInput): Promise<ITorrent[]> {
-    const { searchEntry, requestConfig } = searchConfig;
+    const { searchEntry } = searchConfig;
     if (!searchEntry!.selectors?.rows) {
       throw Error("列表选择器未定义");
     }
@@ -611,18 +611,36 @@ export default class BittorrentSite {
     // 对获取到的种子进行一些通用的处理
     torrent.site ??= this.metadata.id; // 补全种子的 site 属性
     torrent.id ??= tryToNumber(torrent.url || torrent.link); // 补全种子的 id 属性，如果不存在，则由 url, link 属性替代
-    typeof torrent.url != "undefined" && (torrent.url = this.fixLink(torrent.url as string, requestConfig!));
-    typeof torrent.link != "undefined" && (torrent.link = this.fixLink(torrent.link as string, requestConfig!));
-    typeof torrent.cover != "undefined" && (torrent.cover = this.fixLink(torrent.cover as string, requestConfig!));
+    if (typeof torrent.url != "undefined") {
+      torrent.url = this.fixLink(torrent.url as string, requestConfig!);
+    }
+    if (typeof torrent.link != "undefined") {
+      torrent.link = this.fixLink(torrent.link as string, requestConfig!);
+    }
+    if (typeof torrent.cover != "undefined") {
+      torrent.cover = this.fixLink(torrent.cover as string, requestConfig!);
+    }
     if (typeof (torrent.size as unknown) === "string") {
       torrent.size = parseSizeString(torrent.size as unknown as string);
     }
-    typeof torrent.size != "undefined" && (torrent.size = tryToNumber(torrent.size));
-    typeof torrent.seeders != "undefined" && (torrent.seeders = tryToNumber(torrent.seeders));
-    typeof torrent.leechers != "undefined" && (torrent.leechers = tryToNumber(torrent.leechers));
-    typeof torrent.completed != "undefined" && (torrent.completed = tryToNumber(torrent.completed));
-    typeof torrent.comments != "undefined" && (torrent.comments = tryToNumber(torrent.comments));
-    typeof torrent.status == "undefined" && (torrent.status = ETorrentStatus.unknown);
+    if (typeof torrent.size != "undefined") {
+      torrent.size = tryToNumber(torrent.size);
+    }
+    if (typeof torrent.seeders != "undefined") {
+      torrent.seeders = tryToNumber(torrent.seeders);
+    }
+    if (typeof torrent.leechers != "undefined") {
+      torrent.leechers = tryToNumber(torrent.leechers);
+    }
+    if (typeof torrent.completed != "undefined") {
+      torrent.completed = tryToNumber(torrent.completed);
+    }
+    if (typeof torrent.comments != "undefined") {
+      torrent.comments = tryToNumber(torrent.comments);
+    }
+    if (typeof torrent.status == "undefined") {
+      torrent.status = ETorrentStatus.unknown;
+    }
 
     // 选择器未命中时 time 会回落到空串，而空串并不是合法的墙上时间：把它当作「未知」丢掉，
     // 否则下面的 parseTimeWithZone 会抛 RangeError: Invalid time value（如手机端 HDCity 的 Lo-Fi 列表，见 #1484）
@@ -675,8 +693,8 @@ export default class BittorrentSite {
    */
   protected fixParsedTorrent(
     torrent: ITorrent,
-    row: Element | Document | object,
-    searchConfig: ISearchInput,
+    _row: Element | Document | object,
+    _searchConfig: ISearchInput,
   ): ITorrent {
     return torrent;
   }
@@ -690,7 +708,7 @@ export default class BittorrentSite {
 
     const parsedListPageUrl = doc.URL || location.href; // 获取当前页面的 URL
 
-    const searchEntry: { selectors: TSchemaMetadataListSelectors } = { selectors: {}, ...(this.metadata.search ?? {}) };
+    const searchEntry: { selectors: TSchemaMetadataListSelectors } = { selectors: {}, ...this.metadata.search };
 
     // 使用 list 中定义的 selectors 覆盖掉 search 中的 selectors
     for (const list of this.metadata.list ?? []) {

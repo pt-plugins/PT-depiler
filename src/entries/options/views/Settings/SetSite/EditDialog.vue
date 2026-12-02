@@ -30,7 +30,7 @@ async function patchSite() {
 function dialogEnter() {
   storedSiteUserConfig.value = {
     valid: false,
-    ...(metadataStore.sites[props.siteId] ?? {}),
+    ...metadataStore.sites[props.siteId],
   };
 }
 </script>

@@ -1,6 +1,6 @@
 import { ref, shallowRef, computed } from "vue";
 import { differenceInDays } from "date-fns";
-import { EResultParseStatus, type ISiteUserConfig, type IUserInfo, type TSiteID } from "@ptd/site";
+import { EResultParseStatus, type IUserInfo, type TSiteID } from "@ptd/site";
 
 import { sendMessage } from "@/messages.ts";
 import { formatSize, simplifyNumber } from "@/options/utils.ts";
@@ -70,7 +70,6 @@ export function canThisSiteShow(siteId: TSiteID) {
     return false;
   }
 
-  const siteUserConfig = (metadataStore.sites[siteId] ?? {}) as ISiteUserConfig;
   const siteMetadata = (allAddedSiteMetadata[siteId] ?? {}) as TOptionSiteMetadatas[typeof siteId];
 
   // 对于已死站点，只要有有效的用户信息就可以显示
@@ -196,7 +195,7 @@ export const timelineDataRef = useResetableRef<ITimelineData>(
             let value = 0;
             try {
               value = parseFloat(userInfo[userInfoKey]);
-            } catch (e) {}
+            } catch {}
 
             if (!isFinite(value)) continue; // 如果不是有限数字，则跳过
 

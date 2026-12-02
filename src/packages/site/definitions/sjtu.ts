@@ -46,18 +46,16 @@ const userInfoWithInvitesInUserDetailsPage = {
       ],
     },
   },
-  process: [
-    ...SchemaMetadata.userInfo.process!.map((item) => {
-      // 在用户详情页面添加 invites 字段
-      if (item.requestConfig.url === "/userdetails.php") {
-        return {
-          ...item,
-          fields: [...(item.fields || []), "invites"],
-        };
-      }
-      return item;
-    }),
-  ],
+  process: SchemaMetadata.userInfo.process!.map((item) => {
+    // 在用户详情页面添加 invites 字段
+    if (item.requestConfig.url === "/userdetails.php") {
+      return {
+        ...item,
+        fields: [...(item.fields || []), "invites"],
+      };
+    }
+    return item;
+  }),
 };
 
 export const siteMetadata: ISiteMetadata = {

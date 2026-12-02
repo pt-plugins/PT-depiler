@@ -1,0 +1,10 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["eslint", "typescript", "unicorn", "oxc", "import", "promise", "vue"],
+  "rules": {
+    "import/no-cycle": "warn",
+    "import/no-duplicates": "warn",
+    "promise/valid-params": "warn",
+    "promise/catch-or-return": "warn"
+  }
+}

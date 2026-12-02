@@ -207,7 +207,7 @@ export default class Zenith extends Unit3D {
     }
 
     axiosConfig.headers = {
-      ...(axiosConfig.headers ?? {}),
+      ...axiosConfig.headers,
       Authorization: `Bearer ${token}`, // Jackett 实证：Authorization: Bearer <apikey>
       origin: this.url,
     };

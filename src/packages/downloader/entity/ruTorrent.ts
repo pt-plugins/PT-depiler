@@ -262,7 +262,7 @@ export default class RuTorrent extends AbstractBittorrentClient<TorrentClientCon
         url: "/php/getsettings.php",
         responseType: "json",
       });
-    } catch (e) {
+    } catch {
       return false;
     }
     return true;
@@ -310,7 +310,7 @@ export default class RuTorrent extends AbstractBittorrentClient<TorrentClientCon
 
       const torrent = await getRemoteTorrentFile({
         url,
-        ...(options.localDownloadOption || {}),
+        ...options.localDownloadOption,
       });
 
       postData.append("torrent_file", torrent.metadata.blob(), torrent.name);

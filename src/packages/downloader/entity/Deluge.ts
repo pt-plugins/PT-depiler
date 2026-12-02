@@ -418,7 +418,7 @@ export default class Deluge extends AbstractBittorrentClient {
 
       const torrent = await getRemoteTorrentFile({
         url,
-        ...(options.localDownloadOption || {}),
+        ...options.localDownloadOption,
       });
 
       params = ["", torrent.metadata.base64(), delugeOptions];
@@ -430,7 +430,7 @@ export default class Deluge extends AbstractBittorrentClient {
         try {
           const torrentHash = result[0][1];
           await this.request("label.set_torrent", [torrentHash, options.label]);
-        } catch (e) {} // 即使失败了也没关系
+        } catch {} // 即使失败了也没关系
       }
 
       addResult.success = result !== null;
@@ -438,7 +438,7 @@ export default class Deluge extends AbstractBittorrentClient {
       if (!addResult.success) {
         addResult.message = result;
       }
-    } catch (e) {}
+    } catch {}
 
     return addResult;
   }
@@ -496,7 +496,7 @@ export default class Deluge extends AbstractBittorrentClient {
   async pauseTorrent(id: any): Promise<boolean> {
     try {
       return await this.request<boolean>("core.pause_torrent", [id]);
-    } catch (e) {
+    } catch {
       return false;
     }
   }
@@ -504,7 +504,7 @@ export default class Deluge extends AbstractBittorrentClient {
   async removeTorrent(id: string, removeData = false): Promise<boolean> {
     try {
       return await this.request<boolean>("core.remove_torrent", [id, removeData]);
-    } catch (e) {
+    } catch {
       return false;
     }
   }
@@ -512,7 +512,7 @@ export default class Deluge extends AbstractBittorrentClient {
   async resumeTorrent(id: any): Promise<boolean> {
     try {
       return await this.request<boolean>("core.resume_torrent", [id]);
-    } catch (e) {
+    } catch {
       return false;
     }
   }
@@ -541,7 +541,7 @@ export default class Deluge extends AbstractBittorrentClient {
   override async recheckTorrent(id: any): Promise<boolean> {
     try {
       return await this.request<boolean>("core.force_recheck", [id]);
-    } catch (e) {
+    } catch {
       return false;
     }
   }
@@ -557,7 +557,7 @@ export default class Deluge extends AbstractBittorrentClient {
         options.max_upload_speed = limits.upload > 0 ? limits.upload : -1;
       }
       return await this.request<boolean>("core.set_torrent_options", [id, options]);
-    } catch (e) {
+    } catch {
       return false;
     }
   }
@@ -566,7 +566,7 @@ export default class Deluge extends AbstractBittorrentClient {
   override async setTorrentLabel(id: any, label: string): Promise<boolean> {
     try {
       return await this.request<boolean>("label.set_torrent", [id, label]);
-    } catch (e) {
+    } catch {
       return false;
     }
   }
@@ -634,7 +634,7 @@ export default class Deluge extends AbstractBittorrentClient {
     try {
       await this.request<boolean>("core.set_torrent_file_priorities", [hash, priorities]);
       return true;
-    } catch (e) {
+    } catch {
       return false;
     }
   }
@@ -728,7 +728,7 @@ export default class Deluge extends AbstractBittorrentClient {
     try {
       this.isLogin = await this.request<boolean>("auth.login", [this.config.password]);
       return this.isLogin;
-    } catch (e) {
+    } catch {
       return false;
     }
   }

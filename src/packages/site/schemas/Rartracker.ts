@@ -4,7 +4,7 @@
  * 站点使用 AngularJS SPA，数据通过 JSON API（/api/v1/）获取
  */
 import type { AxiosRequestConfig } from "axios";
-import type { TSchemaMetadata, ISiteMetadata, ITorrent } from "../types";
+import type { TSchemaMetadata, ITorrent } from "../types";
 import PrivateSite from "./AbstractPrivateSite";
 import { GB } from "../utils";
 

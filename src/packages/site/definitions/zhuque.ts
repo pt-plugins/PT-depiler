@@ -259,7 +259,7 @@ export default class Zhuque extends PrivateSite {
   ): Promise<AxiosResponse<T>> {
     // 在请求的 headers 中添加 csrfToken
     axiosConfig.headers = {
-      ...(axiosConfig.headers ?? {}),
+      ...axiosConfig.headers,
       "x-csrf-token": (await this.getCsrfToken()) ?? "",
     };
     return super.request<T>(axiosConfig, checkLogin);

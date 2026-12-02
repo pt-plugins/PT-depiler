@@ -2,10 +2,8 @@
  * @JackettDefinitions https://github.com/Jackett/Jackett/blob/master/src/Jackett.Common/Definitions/pussytorrents.yml
  * @PTPPDefinitions https://github.com/pt-plugins/PT-Plugin-Plus/blob/dev/resource/sites/pussytorrents.org/config.json
  */
-import type { AxiosRequestConfig, AxiosResponse } from "axios";
-import type { ISearchInput, ISiteMetadata, ITorrent, IUserInfo } from "../types";
-import { EResultParseStatus } from "../types";
-import { parseSizeString, createDocument, restoreSecureLink } from "../utils";
+import type { ISiteMetadata } from "../types";
+import { parseSizeString, restoreSecureLink } from "../utils";
 import PrivateSite from "../schemas/AbstractPrivateSite.ts";
 
 /**
@@ -15,23 +13,6 @@ import PrivateSite from "../schemas/AbstractPrivateSite.ts";
  * 既保持请求头原值不变，又不让仓库里出现明文域名。
  */
 const SITE_ORIGIN = restoreSecureLink("uggcf://chfflgbeeragf.bet/").replace(/\/+$/, "");
-
-interface SnatchListResponseData {
-  aaData: [
-    string, // Torrent link HTML
-    string, // Size
-    string, // Snatched
-    string, // Downloaded
-    string, // Uploaded
-    string, // Ratio
-    number, // Announcements
-    number, // Completed
-    string, // Active
-  ][];
-  iTotalDisplayRecords: number;
-  iTotalRecords: number;
-  sEcho: number;
-}
 
 export const siteMetadata: ISiteMetadata = {
   id: "pussytorrents",
@@ -51,7 +32,7 @@ export const siteMetadata: ISiteMetadata = {
     requestConfig: {
       url: "/torrents/browse",
     },
-    requestConfigTransformer: ({ keywords, searchEntry, requestConfig }) => {
+    requestConfigTransformer: ({ keywords, requestConfig }) => {
       const baseUrl = requestConfig!.url || "";
       if (keywords) {
         delete requestConfig!.params?.keywords;
@@ -275,7 +256,7 @@ export const siteMetadata: ISiteMetadata = {
         attr: "href",
         filters: [
           (q: string) => {
-            const match = q.match(/\/profile\/([^\/]+)/);
+            const match = q.match(/\/profile\/([^/]+)/);
             return match ? match[1] : "";
           },
         ],

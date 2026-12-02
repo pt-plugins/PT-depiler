@@ -250,7 +250,7 @@ export default class DreadVault extends Unit3D {
     // 仅给 API 请求附带 Bearer Token，避免影响用户信息等 HTML 页面的正常抓取
     if ((axiosConfig.url ?? "").includes("/api/")) {
       axiosConfig.headers = {
-        ...(axiosConfig.headers ?? {}),
+        ...axiosConfig.headers,
         Authorization: `Bearer ${this.userConfig.inputSetting?.token ?? ""}`,
         Accept: "application/json",
       };

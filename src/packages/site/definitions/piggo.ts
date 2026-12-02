@@ -211,7 +211,7 @@ const byId =
   (field: "douban_id" | "imdb_id") =>
   ({ keywords, requestConfig }: ISearchInput): AxiosRequestConfig => ({
     ...requestConfig!,
-    data: { ...(requestConfig?.data ?? {}), q: undefined, [field]: keywords },
+    data: { ...requestConfig?.data, q: undefined, [field]: keywords },
   });
 
 export const siteMetadata: ISiteMetadata = {
@@ -536,7 +536,7 @@ export default class Piggo extends PrivateSite {
         method: "POST",
         responseType: "json",
         ...axiosConfig,
-        headers: { ...(axiosConfig.headers ?? {}), Authorization: `Bearer ${token}` },
+        headers: { ...axiosConfig.headers, Authorization: `Bearer ${token}` },
         data: axiosConfig.data ?? {}, // 无参数时也要发 {}（接口要求 JSON 正文）
       },
       checkLogin,

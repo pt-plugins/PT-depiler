@@ -329,7 +329,7 @@ export default class MonikaDesign extends Unit3D {
       },
       true,
     );
-    return this.getFieldData(document, this.metadata.userInfo?.selectors?.bonusPerHour!);
+    return this.getFieldData(document, this.metadata.userInfo!.selectors!.bonusPerHour!);
   }
 
   public override async getTorrentDownloadLink(torrent: ITorrent): Promise<string> {
@@ -341,7 +341,7 @@ export default class MonikaDesign extends Unit3D {
         url: downloadLink,
         responseType: "document",
       });
-      return this.getFieldData(detailDocument, this.metadata.search?.selectors?.link!);
+      return this.getFieldData(detailDocument, this.metadata.search!.selectors!.link!);
     }
 
     return downloadLink;

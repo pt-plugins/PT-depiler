@@ -6,7 +6,7 @@ import { useRuntimeStore } from "@/options/stores/runtime.ts";
 import { useMetadataStore } from "@/options/stores/metadata.ts";
 import { sendMessage } from "@/messages.ts";
 
-export function sendTorrentToDownloader(
+export async function sendTorrentToDownloader(
   torrentItems: ITorrent[],
   downloaderId: TDownloaderKey,
   addTorrentOptions: CAddTorrentOptions,
@@ -43,67 +43,62 @@ export function sendTorrentToDownloader(
     baseReplaceMap["search:plan"] = metadataStore.getSearchSolutionName(runtimeStore.search.searchPlanKey);
   }
 
-  return new Promise(async (resolve) => {
-    const promises = [];
+  const promises = [];
 
-    for (const torrent of torrentItems) {
-      const realAddTorrentOptions: Partial<CAddTorrentOptions> = { ...addTorrentOptions };
+  for (const torrent of torrentItems) {
+    const realAddTorrentOptions: Partial<CAddTorrentOptions> = { ...addTorrentOptions };
 
-      const replaceMap: Record<string, string> = {
-        "torrent.title": torrent.title ?? "",
-        "torrent.subTitle": torrent.subTitle ?? "",
-        "torrent.category": (torrent.category as string) ?? "",
-        ...baseReplaceMap,
-      };
+    const replaceMap: Record<string, string> = {
+      "torrent.title": torrent.title ?? "",
+      "torrent.subTitle": torrent.subTitle ?? "",
+      "torrent.category": (torrent.category as string) ?? "",
+      ...baseReplaceMap,
+    };
 
-      if (torrent.site) {
-        replaceMap["torrent.site"] = torrent.site;
-        replaceMap["torrent.siteName"] = await metadataStore.getSiteName(torrent.site);
-      }
-
-      for (const key of ["savePath", "label"] as const) {
-        const value = realAddTorrentOptions[key];
-        if (value === "") {
-          // 空值表示「交给下载器自己决定」，而不是把空字符串当成路径/标签发过去
-          delete realAddTorrentOptions[key];
-        } else if (value) {
-          realAddTorrentOptions[key] = expandPathTemplate(value, replaceMap) ?? value;
-        }
-      }
-
-      promises.push(
-        sendMessage("downloadTorrent", {
-          torrent,
-          downloaderId: downloaderId,
-          addTorrentOptions: realAddTorrentOptions as CAddTorrentOptions,
-        }).catch((x) => {
-          runtimeStore.showSnackbar(`[${torrent.title}] 发送到下载器失败！错误信息： ${x}`, { color: "error" });
-        }),
-      );
+    if (torrent.site) {
+      replaceMap["torrent.site"] = torrent.site;
+      replaceMap["torrent.siteName"] = await metadataStore.getSiteName(torrent.site);
     }
 
-    Promise.all(promises)
-      .then((status) => {
-        if (status.length > 0) {
-          const pendingCount = status.filter((x) => x?.downloadStatus === "pending").length;
-          const failedCount = status.filter((x) => x?.downloadStatus === "failed").length;
-          const color = failedCount > 0 ? "warning" : "success";
+    for (const key of ["savePath", "label"] as const) {
+      const value = realAddTorrentOptions[key];
+      if (value === "") {
+        // 空值表示「交给下载器自己决定」，而不是把空字符串当成路径/标签发过去
+        delete realAddTorrentOptions[key];
+      } else if (value) {
+        realAddTorrentOptions[key] = expandPathTemplate(value, replaceMap) ?? value;
+      }
+    }
 
-          runtimeStore.showSnackbar(
-            `成功发送 ${status.length - failedCount} 个任务到下载器` +
-              (pendingCount > 0 ? `（${pendingCount}在下载队列中）` : "") +
-              (failedCount > 0 ? `，有 ${failedCount} 个任务发送失败` : ""),
-            { color },
-          );
-        } else {
-          runtimeStore.showSnackbar("似乎并没有任务发送到下载器", { color: "warning" });
-        }
-      })
-      .catch((x) => {
-        runtimeStore.showSnackbar("有任务发送到下载器失败，请在下载历史页面重试", { color: "error" });
-      })
-      .finally(() => {
-        resolve();
-      });
-  });
+    promises.push(
+      sendMessage("downloadTorrent", {
+        torrent,
+        downloaderId: downloaderId,
+        addTorrentOptions: realAddTorrentOptions as CAddTorrentOptions,
+      }).catch((x) => {
+        runtimeStore.showSnackbar(`[${torrent.title}] 发送到下载器失败！错误信息： ${x}`, { color: "error" });
+      }),
+    );
+  }
+
+  await Promise.all(promises)
+    .then((status) => {
+      if (status.length > 0) {
+        const pendingCount = status.filter((x) => x?.downloadStatus === "pending").length;
+        const failedCount = status.filter((x) => x?.downloadStatus === "failed").length;
+        const color = failedCount > 0 ? "warning" : "success";
+
+        runtimeStore.showSnackbar(
+          `成功发送 ${status.length - failedCount} 个任务到下载器` +
+            (pendingCount > 0 ? `（${pendingCount}在下载队列中）` : "") +
+            (failedCount > 0 ? `，有 ${failedCount} 个任务发送失败` : ""),
+          { color },
+        );
+      } else {
+        runtimeStore.showSnackbar("似乎并没有任务发送到下载器", { color: "warning" });
+      }
+    })
+    .catch((_x) => {
+      runtimeStore.showSnackbar("有任务发送到下载器失败，请在下载历史页面重试", { color: "error" });
+    });
 }

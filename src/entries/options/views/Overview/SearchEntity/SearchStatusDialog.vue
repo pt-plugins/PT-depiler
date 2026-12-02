@@ -21,7 +21,8 @@ const runtimeStore = useRuntimeStore();
 const metadataStore = useMetadataStore();
 
 function getSearchSolution(planKey: string, entryName: string) {
-  return metadataStore.solutions[planKey]?.solutions.find((x) => x.id === entryName)!;
+  const solutions = metadataStore.solutions[planKey]?.solutions ?? [];
+  return solutions.find((x) => x.id === entryName)!;
 }
 
 const statusFilterRef = ref<EResultParseStatus[]>([]);

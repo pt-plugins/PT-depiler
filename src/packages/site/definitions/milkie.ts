@@ -134,7 +134,7 @@ export default class Milkie extends PrivateSite {
 
     // 在请求的 headers 中添加 存取令牌
     axiosConfig.headers = {
-      ...(axiosConfig.headers ?? {}),
+      ...axiosConfig.headers,
       "x-milkie-auth": this.userConfig.inputSetting!.token ?? "",
     };
 
