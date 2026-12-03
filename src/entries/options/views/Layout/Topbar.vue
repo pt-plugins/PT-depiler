@@ -292,17 +292,18 @@ function updateNavBarOpenStatus() {
   padding-top: 4px;
 }
 
-/* 桌面端固定搜索框宽度；小屏幕（手机 / 竖屏平板）下让它占满剩余空间，
- * 避免固定 300px 与标题、右侧按钮共同溢出顶栏。 */
+/* 桌面端：以 300px 为基准宽度，随顶栏剩余空间伸缩（Vuetify 的 .v-input 默认就是 flex: 1 1 auto）。
+ * #1754 合并时这里写成了 flex: 0 1 300px + max-width: 300px，宽屏下搜索框被钉死在 300px，
+ * 扣掉左侧搜索方案按钮、热门推荐和搜索按钮后，真正能输入文字的宽度只剩一百来像素。
+ * 上限 640px，避免超宽屏下拉成一条过长的输入框。 */
 .ptd-search-input {
-  width: 300px;
-  max-width: 300px;
-  flex: 0 1 300px;
+  max-width: 640px;
+  flex: 1 1 300px;
 }
 
+/* 小屏幕（手机 / 竖屏平板）：占满剩余空间，避免与标题、右侧按钮共同溢出顶栏。 */
 @media (max-width: 839.98px) {
   .ptd-search-input {
-    width: auto;
     max-width: 400px;
     min-width: 0;
     flex: 1 1 auto;
