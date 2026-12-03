@@ -15,7 +15,7 @@ export const siteMetadata: ISiteMetadata = {
 
   id: "ilolicon",
   name: "ilolicon",
-  aka: ["爱萝莉"],
+  aka: ["爱萝莉", "xloli"],
   description: "主打动漫，追番和萝莉资源，兼顾热门国漫和爆款剧集的连载，设有影视对比区和专业级画质对比bbcode的站点。",
   tags: ["萝莉", "动漫", "成人", "综合", "影视"],
   timezoneOffset: "+0800",
@@ -275,8 +275,7 @@ export const siteMetadata: ISiteMetadata = {
       seedingBonus: 50000,
       ratio: 1.05,
       interval: "P5W",
-      downloaded: "50GB",
-      privilege: "可以发布趣味盒内容。",
+      privilege: "可以发布趣味盒内容。可以访问特别区。",
     },
     {
       id: 4,
