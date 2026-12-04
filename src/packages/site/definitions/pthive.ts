@@ -8,6 +8,8 @@
  * - 音乐分类 cat410–cat417：专辑 / EP / 单曲 / 原声带 / 合集 / 现场 / 混音 / 其他；
  *   视频分类 cat420–cat427：MV / 现场 Live / 音乐会 / 演唱会 / 音乐节 / 纪录片 / 音乐剧 / 其他视频；
  *   视频区是另一个入口（`torrents.php?section=5`），与音乐区共用参数名但取值不同；
+ *   默认搜索方案会同时走两个 `searchEntry`；而带分类筛选的自定义方案只发一次请求、不经过
+ *   `searchEntry`，所以另有 `#url` 的「搜索入口」分类用于切换音乐/视频；
  * - 音乐筛选：medium1–10（CD … Unknown Media）、codec1–6（FLAC … DTS）、standard1–12（192 … Other）；
  *   视频筛选：medium11–17（Blu-ray … Encode）、codec7–12（H.264 … XviD）、standard13–17（480p … 2160p）、
  *   audiocodec8–16（AAC … LPCM）；两个区都有 scene / vanity 三选项；
@@ -56,9 +58,18 @@ export const siteMetadata: ISiteMetadata = {
 
   category: [
     {
+      // 自定义搜索方案（带分类筛选）只会发一次请求，不会走 searchEntry，需要用 #url 指定所属区
+      name: "搜索入口",
+      key: "#url",
+      options: [
+        { name: "音乐", value: "/torrents.php" },
+        { name: "视频", value: "/torrents.php?section=5" },
+      ],
+    },
+    {
       name: "分类",
       key: "cat",
-      notes: "音乐分类由「音乐」入口使用，视频分类由「视频」入口使用，两边的分类 id 不通用",
+      notes: "先选对「搜索入口」：音乐分类配音乐入口，视频分类配视频入口；两边的分类 id 不通用",
       options: [
         { name: "音乐·专辑", value: 410 },
         { name: "音乐·EP", value: 411 },
