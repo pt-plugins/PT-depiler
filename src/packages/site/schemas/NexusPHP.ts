@@ -205,7 +205,7 @@ export const subTitleRemoveExtraElement =
  * - https://github.com/xiaomlove/nexusphp/blob/ee30a70cb9e81628ca6721883aaddab58f789891/app/Models/User.php#L61-L68
  * - https://github.com/xiaomlove/nexusphp/blob/ee30a70cb9e81628ca6721883aaddab58f789891/config/allconfig.php#L20-L51
  */
-export const xiaomloveDefaultUserLevelRequirements: ILevelRequirement[] = [
+export const xiaomloveDefaultUserLevelRequirements = [
   {
     id: 1,
     name: "Peasant",
@@ -347,10 +347,64 @@ export const xiaomloveDefaultUserLevelRequirements: ILevelRequirement[] = [
     nameAka: ["主管", "主管(Staff Leader)"],
     privilege: "网站主管，可以做任何事。",
   },
-];
+] as const satisfies readonly ILevelRequirement[];
+
+/** 默认等级表里已定义的等级名，作为 `createUserLevelRequirements` 的字典键 */
+export type TDefaultUserLevelName = (typeof xiaomloveDefaultUserLevelRequirements)[number]["name"];
+
+/**
+ * `createUserLevelRequirements` 的字典值：
+ * - `string`：直接作为新的 `name`；
+ * - `string[]`：`[0]` 作为新的 `name`，其余作为别名；
+ * - `object`：按字段追加覆盖默认等级（`id`、`name` 不允许覆盖）。
+ */
+export type TDefaultUserLevelRequirementOverride = string | string[] | Omit<ILevelRequirement, "id" | "name">;
+
+/**
+ * 部分 NexusPHP 站点只改了等级名称、没有改升降级阈值，可用该助手函数在
+ * `xiaomloveDefaultUserLevelRequirements` 的基础上批量改名，而不必整张表抄一遍。
+ *
+ * - `string`：写入 `name`，原等级名保留到 `nameAka`；
+ * - `string[]`：`[0]` 写入 `name`，原等级名与数组里声明的所有名字（含 `[0]`）一并写入
+ *   `nameAka`（去重后），保证新旧称呼都能匹配 `levelId`；
+ * - `object`：以追加覆盖的形式合并（`{ ...默认等级, ...object }`）。
+ *
+ * @example
+ * ```ts
+ * levelRequirements: createUserLevelRequirements({
+ *   Peasant: "蜂卵",
+ *   User: ["工蜂", "Worker Bee"],
+ *   "Power User": { privilege: "本站的 Power User 特权说明" },
+ * }),
+ * ```
+ */
+export function createUserLevelRequirements(
+  overrideByName: Partial<Record<TDefaultUserLevelName, TDefaultUserLevelRequirementOverride>> = {},
+): ILevelRequirement[] {
+  return xiaomloveDefaultUserLevelRequirements.map((level): ILevelRequirement => {
+    const override = overrideByName[level.name];
+    if (override === undefined) {
+      return { ...level };
+    }
+
+    if (typeof override === "string") {
+      return { ...level, name: override, nameAka: [level.name] };
+    }
+
+    if (Array.isArray(override)) {
+      if (override.length === 0) {
+        return { ...level };
+      }
+      // 原等级名 + 数组声明的所有名字（含 [0]）都能匹配 levelId，重复的只保留一个
+      return { ...level, name: override[0], nameAka: [...new Set([level.name, ...override])] };
+    }
+
+    return { ...level, ...override };
+  });
+}
 
 export const defaultUserLevelRequirements = xiaomloveDefaultUserLevelRequirements.map((level) => {
-  return omit(level, ["bonus"]);
+  return omit(level as ILevelRequirement, ["bonus"]);
 }) as ILevelRequirement[];
 
 /**
