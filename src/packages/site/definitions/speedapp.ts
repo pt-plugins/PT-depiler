@@ -13,7 +13,7 @@ import type {
 } from "../types.ts";
 import PrivateSite from "../schemas/AbstractPrivateSite.ts";
 import { buildCategoryOptionsFromDict } from "../utils.ts";
-import { NoTorrentsError } from "../types.ts";
+import { EResultParseStatus, NoTorrentsError } from "../types.ts";
 
 const ignoredSearchTerms = new Set(["the", "and", "for", "with", "from", "into", "onto", "in", "of", "on"]);
 
@@ -35,6 +35,14 @@ const parseUserJsonTime =
   (value: string): number | undefined => {
     const matched = new RegExp(`"${key}":"([^"]+)"`).exec(String(value ?? ""));
     return matched ? Date.parse(matched[1]) : undefined;
+  };
+
+/** 同上，从用户 JSON 里取数值字段（用户 id 等） */
+const parseUserJsonNumber =
+  (key: string) =>
+  (value: string): number | undefined => {
+    const matched = new RegExp(`"${key}":(\\d+)`).exec(String(value ?? ""));
+    return matched ? Number(matched[1]) : undefined;
   };
 
 const categoryMapXXX: Record<number, string> = {
@@ -416,6 +424,12 @@ export const siteMetadata: ISiteMetadata = {
         },
         selectors: {
           name: { selector: ".app-user-menu .fw-bold a[href='/profile']" },
+          // 用户 id 也只在页面下发的用户 JSON 里，供下面的成员接口使用
+          id: {
+            selector: "[data-app-user-value]",
+            attr: "data-app-user-value",
+            filters: [parseUserJsonNumber("id")],
+          },
           // 未读通知数改由 Vue 组件下发，但计数仍由服务端写进组件的 props 属性里
           messageCount: {
             selector: "[data-symfony--ux-vue--vue-component-value='Base/TopBarNotifications']",
@@ -592,6 +606,39 @@ export default class SpeedApp extends PrivateSite {
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, " ")
       .trim();
+  }
+
+  /**
+   * 2026-11 改版后，做种体积等统计只由成员接口 `/api/members/{id}` 返回（个人页正文不再服务端渲染）。
+   * 该接口与页面共用登录会话（页面下发的 api token 为 null），这里用同一会话补取；
+   * 接口异常时不阻塞其它字段，保留超类解析结果。
+   */
+  public override async getUserInfoResult(lastUserInfo: Partial<IUserInfo> = {}): Promise<IUserInfo> {
+    const userInfo = await super.getUserInfoResult(lastUserInfo);
+
+    if (userInfo.status === EResultParseStatus.success && userInfo.id) {
+      try {
+        const { data } = await this.request<any>(
+          {
+            url: `/api/members/${userInfo.id}`,
+            responseType: "json",
+            headers: { Accept: "application/ld+json, application/json" },
+          },
+          false, // JSON 接口失败时只跳过本步，不做登录态断言
+        );
+        if (typeof data?.seeding?.size === "number") {
+          userInfo.seedingSize = data.seeding.size;
+        }
+        if (typeof data?.uploads === "number") {
+          userInfo.uploads = data.uploads;
+        }
+      } catch (e) {
+        // 接口不可用时只缺做种体积 / 发布数，上传下载等仍来自 /profile 与 menu-stats
+        console.debug(e);
+      }
+    }
+
+    return userInfo;
   }
 
   protected override guessUserLevelId(userInfo: IUserInfo): TLevelId {
