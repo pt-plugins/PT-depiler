@@ -280,21 +280,31 @@ export const SchemaMetadata: TSchemaMetadata<TMetadataKeys> = {
         filters: [{ name: "parseNumber" }], // 空值返回 0
       },
 
+      // refs: https://github.com/HDInnovations/UNIT3D/commit/88dd691716de270bd6738c3b911601a0dd3ff905
       status: {
-        selector: ["span.torrent-icons > i.torrent-icons"],
+        selector: [
+          "td.torrent-activity-indicator--seeding",
+          "td.torrent-activity-indicator--leeching",
+          "td.torrent-activity-indicator--completed",
+          "span.torrent-icons > i.torrent-icons",
+        ],
         text: ETorrentStatus.unknown,
         case: {
-          "i.fa-arrow-circle-up": ETorrentStatus.seeding, // 做种!
-          "i.fa-arrow-circle-down": ETorrentStatus.downloading, // 吸血!
+          "td.torrent-activity-indicator--seeding, i.fa-arrow-circle-up": ETorrentStatus.seeding, // 做种!
+          "td.torrent-activity-indicator--leeching, i.fa-arrow-circle-down": ETorrentStatus.downloading, // 吸血!
           "i.fa-do-not-enter": ETorrentStatus.inactive, // 未完成!
-          "i.fa-thumbs-down": ETorrentStatus.completed, // 撤种!
+          "td.torrent-activity-indicator--completed, i.fa-thumbs-down": ETorrentStatus.completed, // 撤种!
         },
       },
       progress: {
-        selector: ["span.torrent-icons > i.torrent-icons"],
+        selector: [
+          "td.torrent-activity-indicator--seeding",
+          "td.torrent-activity-indicator--completed",
+          "span.torrent-icons > i.torrent-icons",
+        ],
         text: 0,
         case: {
-          "i.fa-arrow-circle-up, i.fa-thumbs-down": 100,
+          "td.torrent-activity-indicator--seeding, td.torrent-activity-indicator--completed, i.fa-arrow-circle-up, i.fa-thumbs-down": 100,
         },
       },
       tags: [
