@@ -1,23 +1,26 @@
 /**
  * PTHive（https://pthive.site/），NexusPHP（xiaomlove/nexusphp 1.9 系 + 自定义 TCloud 皮肤）。
  *
- * 2026-11-30 由 #1756 作者提供登录后页面样本（torrents.php 筛选区 / 用户详情页 / 种子列表 / 顶部信息条），
- * 本文件的选择器据此写成；仍未拿到样本的页面在文末列出。
+ * 2026-11-30 / 2026-12-04 由 #1756 作者提供登录后页面样本（torrents.php 筛选区 / 用户详情页 / 种子列表 /
+ * 顶部信息条 / details.php / mybonus.php / 做种 AJAX 表格），本文件的选择器据此写成。
  *
  * 已核实：
  * - 分类 cat410–cat417：专辑 / EP / 单曲 / 原声带 / 合集 / 现场 / 混音 / 其他，参数形如 `cat410=1`；
+ *   种子列表按专辑分组、行内不展示分类（详情页「基本信息」里的「类型」才是分类）；
  * - 音乐专用筛选：medium1–10（CD/DVD/Vinyl/Soundboard/SACD/Blu-ray/DAT/Cassette/WEB/Unknown Media）、
  *   codec1–6（FLAC/DSD/MP3/AAC/AC3/DTS）、standard1–12（192 … 24bit Lossless/Other），外加 scene、vanity 三选项；
  * - 种子列表为 `div.tc-glist` 内的 `div.tc-ver` 卡片（下载链接 `a.tc-ga-dl`，标题 `span.tc-gm-name`，
  *   副标题 `span.tc-gm-sd`，发布时间 `span.tc-gm-time span[title]`，促销 `span.tc-pro-*`）；
  * - 用户详情页等级显示为 `span.tc-classimg`（样本：🐝 工蜂），蜂蜜 = 魔力值，做种积分沿用 NPHP 原版字段；
  * - 顶部信息条没有指向 `userdetails.php` 的链接，用户 ID 取自 `invite.php?id=`；
+ * - 详情页下载链接为 `a.tc-d-dl[href*="download.php?id="]`，与 NPHP 默认回落选择器一致；
+ * - 蜂蜜页「你当前每小时能获取 N 个蜂蜜」写在 `div[align="center"]` 里；
+ * - 做种/发布 AJAX（getusertorrentlistajax.php）返回的表格沿用 NPHP 默认结构，实测做种数/做种量可解析；
  * - faq.php 的升降级阈值与 xiaomlove 默认等级表一致（50GB/1.05 … 3TB/4.55）。
  *
  * 仍待核实：
- * - 详情页（details.php）结构是否与 NPHP 默认一致；
- * - 蜂蜜页（mybonus.php）的时魔字段、做种/发布 AJAX（getusertorrentlistajax.php）返回的表格结构；
- * - 站内完整的蜂系等级名（目前只确认「工蜂」，其余沿用 NPHP 原版名并登记蜂系别名）。
+ * - 站内完整的蜂系等级名（目前只确认「工蜂」，其余沿用 NPHP 原版名并登记蜂系别名）；
+ * - 视频区（torrents.php?section=5）的分类与筛选参数。
  */
 import { type ISiteMetadata, ETorrentStatus } from "../types";
 import {
@@ -221,7 +224,7 @@ export const siteMetadata: ISiteMetadata = {
     ...SchemaMetadata.detail,
     selectors: {
       ...SchemaMetadata.detail!.selectors,
-      // 详情页结构尚未取得样本，标题/下载链接沿用 NPHP 默认选择器
+      // 下载链接为 a.tc-d-dl[href*="download.php?id="]，NPHP 默认回落选择器已能覆盖，此处不覆写
     },
   },
 
@@ -249,6 +252,12 @@ export const siteMetadata: ISiteMetadata = {
 
       // 站点把魔力值称作蜂蜜
       bonus: createUserBonusSelectorFn(["蜂蜜"]),
+
+      // 蜂蜜页：<div align="center">你当前每小时能获取2.327个蜂蜜 (A = 1.5)</div>
+      bonusPerHour: {
+        selector: ["div[align='center']:contains('每小时能获取')", "div:contains('你当前每小时能获取'):last"],
+        filters: [{ name: "parseNumber" }],
+      },
     },
   },
 
