@@ -30,37 +30,15 @@ import {
   CategorySpstate,
   SchemaMetadata,
   createUserBonusSelectorFn,
-  xiaomloveDefaultUserLevelRequirements,
+  createUserLevelRequirements,
 } from "../schemas/NexusPHP";
-
-/**
- * 站点等级名（主页「等级分布」顺序）与 NPHP 默认等级的对应：
- * 蜂卵=Peasant、工蜂=User、采集蜂=Power User、护卫蜂=Elite User、酿蜜蜂=Crazy User、
- * 侦察蜂=Insane User、蜂士官=Veteran User、蜂将军=Extreme User、蜂后=Ultimate User、
- * 蜂巢守护者=Nexus Master。
- * rules.php 的 Guard Bee / Bee Sergeant / Bee General / Hive Keeper 分别是护卫蜂 / 蜂士官 /
- * 蜂将军 / 蜂巢守护者的英文写法（「封存不删 / 永久保留 / 退役待遇」的位置与 faq 一致）。
- */
-const beeLevelNames: Record<string, { name: string; nameAka: string[] }> = {
-  Peasant: { name: "蜂卵", nameAka: ["Peasant"] },
-  User: { name: "工蜂", nameAka: ["User", "Worker Bee"] },
-  "Power User": { name: "采集蜂", nameAka: ["Power User"] },
-  "Elite User": { name: "护卫蜂", nameAka: ["Elite User", "Guard Bee"] },
-  "Crazy User": { name: "酿蜜蜂", nameAka: ["Crazy User"] },
-  "Insane User": { name: "侦察蜂", nameAka: ["Insane User"] },
-  "Veteran User": { name: "蜂士官", nameAka: ["Veteran User", "Bee Sergeant"] },
-  "Extreme User": { name: "蜂将军", nameAka: ["Extreme User", "Bee General"] },
-  "Ultimate User": { name: "蜂后", nameAka: ["Ultimate User"] },
-  "Nexus Master": { name: "蜂巢守护者", nameAka: ["Nexus Master", "Hive Keeper"] },
-};
 
 export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
   version: 1,
   id: "pthive",
   name: "PT Hive",
-  description:
-    "PT Hive 是一个以音乐（专辑 / EP / 单曲 / 现场 / 原声带）与音乐演出视频为主的私有 PT 站（NexusPHP）。",
+  description: "PT Hive 是一个以音乐（专辑 / EP / 单曲 / 现场 / 原声带）与音乐演出视频为主的私有 PT 站（NexusPHP）。",
   tags: ["音乐", "影视"],
   timezoneOffset: "+0800",
 
@@ -319,8 +297,19 @@ export const siteMetadata: ISiteMetadata = {
     },
   },
 
-  levelRequirements: xiaomloveDefaultUserLevelRequirements.map((level) => {
-    const beeLevel = beeLevelNames[level.name];
-    return beeLevel ? { ...level, ...beeLevel } : level;
+  // 站点只改了等级名称，阈值沿用 NPHP 默认表，直接用助手函数改名。
+  // 主页「等级分布」顺序：蜂卵 / 工蜂 / 采集蜂 / 护卫蜂 / 酿蜜蜂 / 侦察蜂 / 蜂士官 / 蜂将军 / 蜂后 / 蜂巢守护者；
+  // rules.php 的 Guard Bee / Bee Sergeant / Bee General / Hive Keeper 对应护卫蜂 / 蜂士官 / 蜂将军 / 蜂巢守护者。
+  levelRequirements: createUserLevelRequirements({
+    Peasant: "蜂卵",
+    User: ["工蜂", "Worker Bee"],
+    "Power User": "采集蜂",
+    "Elite User": ["护卫蜂", "Guard Bee"],
+    "Crazy User": "酿蜜蜂",
+    "Insane User": "侦察蜂",
+    "Veteran User": ["蜂士官", "Bee Sergeant"],
+    "Extreme User": ["蜂将军", "Bee General"],
+    "Ultimate User": "蜂后",
+    "Nexus Master": ["蜂巢守护者", "Hive Keeper"],
   }),
 };
