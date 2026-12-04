@@ -47,17 +47,18 @@ export const siteMetadata: ISiteMetadata = {
 
   urls: ["https://pthive.site/"],
 
-  // 音乐区与视频区是两个独立入口（视频区靠 section=5 切换），视频入口默认关闭，可到站点设置里开启
+  // 音乐区与视频区是两个独立入口（视频区靠 section=5 切换）；两个入口默认都参与搜索，
+  // 因为站点会按入口校验分类 id，单次请求无法同时覆盖两个区的关键字搜索。
   searchEntry: {
     music: { name: "音乐", requestConfig: { url: "/torrents.php" } },
-    video: { name: "视频", enabled: false, requestConfig: { url: "/torrents.php", params: { section: 5 } } },
+    video: { name: "视频", requestConfig: { url: "/torrents.php", params: { section: 5 } } },
   },
 
   category: [
     {
       name: "分类",
       key: "cat",
-      notes: "视频分类（420–427）需要先在站点设置里启用「视频」搜索入口",
+      notes: "音乐分类由「音乐」入口使用，视频分类由「视频」入口使用，两边的分类 id 不通用",
       options: [
         { name: "音乐·专辑", value: 410 },
         { name: "音乐·EP", value: 411 },
