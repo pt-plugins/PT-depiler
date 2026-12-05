@@ -185,8 +185,8 @@ importers:
         specifier: ^4.0.1
         version: 4.0.1(@types/chrome@0.3.7)
       '@webext-core/storage':
-        specifier: ^2.0.0
-        version: 2.0.0(@types/chrome@0.3.7)
+        specifier: ^2.0.1
+        version: 2.0.1(@types/chrome@0.3.7)
       axios:
         specifier: ^1.21.1
         version: 1.21.1(debug@4.4.3)
@@ -1704,8 +1704,8 @@ packages:
       '@types/chrome':
         optional: true
 
-  '@webext-core/storage@2.0.0':
-    resolution: {integrity: sha512-7j3URtHFrHf6OKu2bHgN9thSfAN1SramDBBcassrrRSiISoEYwu/GfF/XXeVO9ANnNebJsLdK1JWmzMsUjN5tw==}
+  '@webext-core/storage@2.0.1':
+    resolution: {integrity: sha512-E9kWqKDXGZIbqfFb7eknch6cRmBrXdcblZATodqcxWe2ICjE/vVTZLgXqWQUMexfEGIR8MeTytNpF2gRkYiKRg==}
     peerDependencies:
       '@types/chrome': '*'
     peerDependenciesMeta:
@@ -4564,7 +4564,7 @@ snapshots:
     optionalDependencies:
       '@types/chrome': 0.3.7
 
-  '@webext-core/storage@2.0.0(@types/chrome@0.3.7)':
+  '@webext-core/storage@2.0.1(@types/chrome@0.3.7)':
     optionalDependencies:
       '@types/chrome': 0.3.7
 

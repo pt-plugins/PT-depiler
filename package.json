@@ -50,7 +50,7 @@
     "@vueuse/core": "^15.0.0",
     "@webext-core/job-scheduler": "^3.0.0",
     "@webext-core/messaging": "^4.0.1",
-    "@webext-core/storage": "^2.0.0",
+    "@webext-core/storage": "^2.0.1",
     "axios": "^1.21.1",
     "date-fns": "^4.4.0",
     "echarts": "^6.1.0",
