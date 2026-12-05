@@ -46,7 +46,7 @@
   "dependencies": {
     "@noble/ciphers": "^2.4.0",
     "@noble/hashes": "^2.4.0",
-    "@vueuse/components": "^15.0.0",
+    "@vueuse/components": "^15.1.0",
     "@vueuse/core": "^15.0.0",
     "@webext-core/job-scheduler": "^3.0.0",
     "@webext-core/messaging": "^4.0.1",
