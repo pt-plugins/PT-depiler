@@ -1122,7 +1122,7 @@
       "open": "Open",
       "showMessageCount": "Show Notice",
       "siteDead": "This site is marked as dead; user information is unavailable",
-      "siteOffline": "This site is offline; turn off the Offline switch first",
+      "siteOffline": "This site is marked as offline",
       "siteTypePrivate": "Private site",
       "siteTypePublic": "Public site",
       "tags": "Tags",

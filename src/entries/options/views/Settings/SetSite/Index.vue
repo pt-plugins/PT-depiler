@@ -33,9 +33,6 @@ const metadataStore = useMetadataStore();
 
 /**
  * 「获取个人信息」开关旁常驻问号图标的提示文案。
- *
- * 该开关会因三种原因被禁用（站点已死亡 / 已离线 / 站点定义里没有用户信息），
- * 笼统写一句「不可用」帮不上忙，所以按原因给最相关的那条；可操作时则说明这个开关实际会做什么。
  */
 function userInfoSwitchHint(item: ISiteTableItem): string {
   if (item.metadata.isDead) return t("SetSite.common.siteDead");

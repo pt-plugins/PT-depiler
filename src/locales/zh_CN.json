@@ -1122,7 +1122,7 @@
       "open": "打开",
       "showMessageCount": "信息提醒",
       "siteDead": "站点已标记为死亡，无法获取用户信息",
-      "siteOffline": "站点已离线，请先关闭「已离线」开关",
+      "siteOffline": "该站点已被标记为「已离线」",
       "siteTypePrivate": "私有站点",
       "siteTypePublic": "公开站点",
       "tags": "标签",
