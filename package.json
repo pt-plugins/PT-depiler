@@ -87,7 +87,7 @@
     "cross-env": "^10.1.0",
     "fontverter": "^2.1.0",
     "husky": "^9.1.7",
-    "lint-staged": "^17.6.1",
+    "lint-staged": "^17.6.3",
     "oxlint": "^1.95.0",
     "prettier": "^3.10.1",
     "sass": "^1.108.2",
