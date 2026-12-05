@@ -31,6 +31,19 @@ const configStore = useConfigStore();
 const runtimeStore = useRuntimeStore();
 const metadataStore = useMetadataStore();
 
+/**
+ * 「获取个人信息」开关旁常驻问号图标的提示文案。
+ *
+ * 该开关会因三种原因被禁用（站点已死亡 / 已离线 / 站点定义里没有用户信息），
+ * 笼统写一句「不可用」帮不上忙，所以按原因给最相关的那条；可操作时则说明这个开关实际会做什么。
+ */
+function userInfoSwitchHint(item: ISiteTableItem): string {
+  if (item.metadata.isDead) return t("SetSite.common.siteDead");
+  if (item.userConfig.isOffline) return t("SetSite.common.siteOffline");
+  if (!item.metadata.hasUserInfo) return t("SetSite.common.noUserInfo");
+  return t("SetSite.common.allowQueryUserInfoHint");
+}
+
 const showAddDialog = ref<boolean>(false);
 const showEditDialog = ref<boolean>(false);
 const showDeleteDialog = ref<boolean>(false);
@@ -367,14 +380,22 @@ const { tableRef: fitTableRef, fittedHeaders, tableClass: fitTableClass } = useT
         />
       </template>
       <template #item.userConfig.allowQueryUserInfo="{ item }">
-        <v-switch
-          v-model="item.userConfig.allowQueryUserInfo"
-          :disabled="item.metadata.isDead || item.userConfig.isOffline || !item.metadata.hasUserInfo"
-          class="table-switch-btn"
-          color="success"
-          hide-details
-          @update:model-value="(v) => metadataStore.simplePatch('sites', item.id, 'allowQueryUserInfo', v as boolean)"
-        />
+        <div class="d-inline-flex align-center justify-center">
+          <v-switch
+            v-model="item.userConfig.allowQueryUserInfo"
+            :disabled="item.metadata.isDead || item.userConfig.isOffline || !item.metadata.hasUserInfo"
+            class="table-switch-btn"
+            color="success"
+            hide-details
+            @update:model-value="(v) => metadataStore.simplePatch('sites', item.id, 'allowQueryUserInfo', v as boolean)"
+          />
+          <!-- 常驻小问号：禁用态的 v-switch 不触发鼠标事件（同 SetDownloader 的删除按钮），所以提示挂在图标上 -->
+          <v-tooltip :text="userInfoSwitchHint(item)" location="top" max-width="400">
+            <template #activator="{ props: tooltipProps }">
+              <v-icon v-bind="tooltipProps" color="info" icon="mdi-help-circle" size="14" />
+            </template>
+          </v-tooltip>
+        </div>
       </template>
       <template #item.userConfig.allowContentScript="{ item }">
         <v-switch
