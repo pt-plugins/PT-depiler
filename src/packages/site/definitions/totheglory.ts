@@ -206,7 +206,7 @@ export const siteMetadata: ISiteMetadata = {
     selectors: {
       id: { selector: "a[tid]", attr: "tid" },
       title: { selector: "h1" },
-      link: { selector: 'td > a[href*="/dl/"][onclick*="copyToClip"]', attr: "href" },
+      link: { selector: 'a[href*="/dl/"]:not(.index):not([href*="/zip/"])', attr: "href" },
     },
   },
 
