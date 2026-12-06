@@ -4,16 +4,16 @@
  */
 import type { ISiteMetadata } from "../types";
 import {
-  //  CategoryInclbookmarked,
-  //  CategoryIncldead,
-  //  CategorySpstate,
-  //  SchemaMetadata,
+  CategoryInclbookmarked,
+  CategoryIncldead,
+  CategorySpstate,
+  SchemaMetadata,
   xiaomloveDefaultUserLevelRequirements,
 } from "../schemas/NexusPHP";
-//import { userInfoWithInvitesInUserDetailsPage } from "./kunlun.ts";
+import { userInfoWithInvitesInUserDetailsPage } from "./kunlun.ts";
 
 export const siteMetadata: ISiteMetadata = {
-  //...SchemaMetadata,
+  ...SchemaMetadata,
 
   version: 1,
   id: "yinguskg",
@@ -35,7 +35,6 @@ export const siteMetadata: ISiteMetadata = {
 
   legacyUrls: ["https://pt.ying.us.kg/"],
 
-  /**
   category: [
     {
       name: "分类",
@@ -129,8 +128,6 @@ export const siteMetadata: ISiteMetadata = {
   },
 
   userInfo: userInfoWithInvitesInUserDetailsPage,
-
-   */
 
   levelRequirements: [...xiaomloveDefaultUserLevelRequirements],
 };
