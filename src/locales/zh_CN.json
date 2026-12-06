@@ -1113,7 +1113,7 @@
       "aka": "站点别名",
       "allowContentScript": "加载侧边栏",
       "allowQueryUserInfo": "获取个人信息",
-      "allowQueryUserInfoHint": "开启后插件会定期访问该站个人页，获取上传量、下载量、等级等数据",
+      "allowQueryUserInfoHint": "开启后插件会根据用户操作访问该站个人页，获取上传量、下载量、等级等数据",
       "allowSearch": "允许搜索",
       "groups": "站点分类",
       "isOffline": "已离线",
