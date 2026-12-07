@@ -237,7 +237,7 @@ export const siteMetadata: ISiteMetadata = {
     {
       name: "token",
       label: "存取令牌",
-      hint: "站点「个人中心 → 存取令牌」里新建，明文为 32 位小写十六进制，可随时复制，等同账号密码，请勿泄露。站点关闭存取令牌后实验室接口即不可用。",
+      hint: "站点「个人中心 → 安全设定 → 存取令牌」里新建，等同账号密码，请勿泄露。站点关闭存取令牌后接口即不可用。",
       required: true,
     },
   ],
@@ -399,9 +399,11 @@ export const siteMetadata: ISiteMetadata = {
           trueDownloaded: { selector: "data.user.stats.true_downloaded", filters: [{ name: "parseSize" }] },
           ratio: { selector: "data.user.stats.ratio", filters: [{ name: "parseNumber" }] },
           trueRatio: { selector: "data.user.stats.true_ratio", filters: [{ name: "parseNumber" }] },
+          uploads: { selector: "data.user.stats.uploads", text: 0 },
           seeding: { selector: "data.user.stats.seeding", text: 0 },
           leeching: { selector: "data.user.stats.leeching", text: 0 },
           seedingTime: { selector: "data.user.stats.seed_time", filters: [parseSiteDuration], text: 0 },
+          seedingSize: { selector: "data.user.stats.seeding_size", filters: [{ name: "parseSize" }], text: 0 },
           // 积分三项：🥫饲料（bonus）/ 做种积分（seed_points）/ 时魔（seedbonus_per_hour，基础值，见文件头说明）
           bonus: { selector: "data.user.stats.bonus", text: 0 },
           seedingBonus: { selector: "data.user.stats.seed_points", text: 0 },
