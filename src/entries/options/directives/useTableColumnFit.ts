@@ -51,7 +51,7 @@ export function useTableColumnFit(headers: MaybeRefOrGetter<readonly DataTableHe
   // 小屏幕（手机 / 平板 / 窄窗口）下不做列宽适应：把十几列压进有限宽度会让表头被裁得无法阅读，
   // 此时保留原列宽、让表格横向滚动更易读。（Vuetify 4 的 lg 断点为 1145px，与 mobile 判定一致）
   const isFitted = computed(
-    () => !display.lgAndDown.value && configStore.tableColumnFit && fitted.value?.signature === signature.value,
+    () => !display.mdAndDown.value && configStore.tableColumnFit && fitted.value?.signature === signature.value,
   );
 
   const fittedHeaders = computed<DataTableHeader[]>(() =>
@@ -73,7 +73,7 @@ export function useTableColumnFit(headers: MaybeRefOrGetter<readonly DataTableHe
   const tableClass = computed(() => ({ "table-column-fitted": isFitted.value }));
 
   function fitColumns() {
-    if (display.lgAndDown.value) return;
+    if (display.mdAndDown.value) return;
     const root = tableRef.value?.$el as HTMLElement | undefined;
     const wrapper = root?.querySelector<HTMLElement>(".v-table__wrapper");
     const headerRow = wrapper?.querySelector<HTMLElement>("thead tr");
@@ -141,7 +141,7 @@ export function useTableColumnFit(headers: MaybeRefOrGetter<readonly DataTableHe
   }
 
   watch(
-    [() => configStore.tableColumnFit, tableRef, signature, () => display.lgAndDown.value],
+    [() => configStore.tableColumnFit, tableRef, signature, () => display.mdAndDown.value],
     async ([enabled, table, , isNarrow]) => {
       observer?.disconnect();
       observer = undefined;
