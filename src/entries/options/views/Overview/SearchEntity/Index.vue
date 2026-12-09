@@ -237,24 +237,16 @@ const sizeGroupPalette = ["#F44336", "#2196F3", "#4CAF50", "#FF9800", "#9C27B0",
 const getSizeKey = (size?: number) => (size ? String(formatSize(size)) : "");
 
 /**
- * 过滤结果缓存（ #1790 ）：色条需要知道「筛选之后还剩哪些种子」，而 VDataTable 的过滤结果没有对外暴露，
- * 只能自己再跑一遍 tableFilterFn。这里用 WeakMap 按「种子 + 过滤词」缓存判定结果，让这次重算与表格自身的
- * 过滤共用同一次计算 —— 一次筛选仍然只对每条种子求值一次，不会因为色条重算把过滤开销翻倍。
+ * 色条分组只依赖「表格当前显示的行」（ #1790 ）：VDataTable 不暴露内部 filteredItems，
+ * 但会通过 update:currentItems 抛回当前页已筛选、已排序的 item（内部项，种子本体在 .raw 上），
+ * 直接拿它分组即可，既不用自己再跑一遍 tableFilterFn，也天然与表格的筛选 / 排序 / 分页一致。
+ * 作用域是「当前页」：翻页后颜色按该页的种子重新编号（同大小的种子在按大小排序时总是相邻，
+ * 只有正好被页边界拆开的一对才拿不到同一种颜色）。
  */
-const tableFilterMatchCache = new WeakMap<ISearchResultTorrent, { query: string; matched: boolean }>();
+const tableCurrentItems = shallowRef<ISearchResultTorrent[]>([]);
 
-function matchTableFilter(item: ISearchResultTorrent, query: string): boolean {
-  const cached = tableFilterMatchCache.get(item);
-  if (cached?.query === query) return cached.matched;
-
-  const matched = tableFilterFn(item.uniqueId, query, { raw: item }) !== false;
-  tableFilterMatchCache.set(item, { query, matched });
-  return matched;
-}
-
-/** 交给 VDataTable 的 custom-filter（签名同 Vuetify：value, query, 内部项），与色条重算共用同一份缓存 */
-function tableFilterFnCached(_value: any, query: string | null, item: any): boolean {
-  return matchTableFilter((item?.raw ?? item) as ISearchResultTorrent, String(query ?? ""));
+function updateTableCurrentItems(items: any[] = []) {
+  tableCurrentItems.value = items.map((item) => item?.raw ?? item).filter(Boolean);
 }
 
 const sizeGroupColors = computed(() => {
@@ -266,15 +258,11 @@ const sizeGroupColors = computed(() => {
     return colors;
   }
 
-  // 只统计「当前筛选后仍会显示」的种子（ #1790 ）：否则筛选后相邻两行可能落到同一个颜色下标上，
-  // 看起来像是「同大小」，反而失去了区分作用 —— 筛选后按剩余种子重新编号，相邻分组必然不同色
-  const query = String(tableFilterRef.value ?? "");
-
+  // 只统计表格当前显示的行（ #1790 ）：否则筛选后相邻两行可能落到同一个颜色下标上，看起来像是
+  // 「同大小」，反而失去了区分作用 —— 按当前可见的种子重新编号，相邻分组必然不同色
   const groups = new Map<string, { size: number; count: number }>();
-  for (const item of runtimeStore.search.searchResult) {
+  for (const item of tableCurrentItems.value) {
     if (!item.size) continue;
-    // 过滤词为空时 VDataTable 不会调用 custom-filter，即全部可见，省掉这次逐条判定
-    if (query && !matchTableFilter(item, query)) continue;
     const key = getSizeKey(item.size);
     const group = groups.get(key);
     if (group) {
@@ -579,7 +567,7 @@ const { tableRef: fitTableRef, fittedHeaders, tableClass: fitTableClass } = useT
         :class="fitTableClass"
         id="ptd-search-entity-table"
         v-model="tableSelectedRaw"
-        :custom-filter="tableFilterFnCached"
+        :custom-filter="tableFilterFn"
         :filter-keys="['uniqueId'] /* 对每个item值只检索一次 */"
         :headers="fittedHeaders"
         :items="runtimeStore.search.searchResult"
@@ -595,6 +583,7 @@ const { tableRef: fitTableRef, fittedHeaders, tableClass: fitTableClass } = useT
         return-object
         @update:itemsPerPage="(v) => configStore.updateTableBehavior('SearchEntity', 'itemsPerPage', v)"
         @update:sortBy="(v) => configStore.updateTableBehavior('SearchEntity', 'sortBy', v)"
+        @update:currentItems="updateTableCurrentItems"
       >
         <!-- 站点图标 -->
         <template #item.site="{ item }">
