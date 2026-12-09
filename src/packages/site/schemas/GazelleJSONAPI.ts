@@ -476,17 +476,23 @@ export default class GazelleJSONAPI extends GazelleBase {
           };
         }
 
-        // 部分 Gazelle 分支的 index 不返回 userstats（如 bemaniso，见 #1225），回落到资料页统计块
-        if (!flushUserInfo.uploaded && !flushUserInfo.downloaded) {
-          const statsFromHtml: Record<string, any> = {
-            ...(await this.getUserStatsFromHtml(flushUserInfo.id as number)),
-          };
-          for (const [key, value] of Object.entries(statsFromHtml)) {
-            if (value === "" || value === undefined) {
-              delete statsFromHtml[key];
+        // 部分 Gazelle 分支的 index 不返回 userstats（如 bemaniso，见 #1225），回落到资料页统计块。
+        // 仅当统计确实不是数值时才触发（0 是有效值），且兜底失败要保持 index 已取到的数据与状态，
+        // 不影响原有站点的结果。
+        if (typeof flushUserInfo.uploaded !== "number" || typeof flushUserInfo.downloaded !== "number") {
+          try {
+            const statsFromHtml: Record<string, any> = {
+              ...(await this.getUserStatsFromHtml(flushUserInfo.id as number)),
+            };
+            for (const [key, value] of Object.entries(statsFromHtml)) {
+              if (value === "" || value === undefined) {
+                delete statsFromHtml[key];
+              }
             }
+            flushUserInfo = { ...flushUserInfo, ...statsFromHtml };
+          } catch (e) {
+            console.debug(`[PTD] site '${this.name}' getUserStatsFromHtml fallback failed:`, e);
           }
-          flushUserInfo = { ...flushUserInfo, ...statsFromHtml };
         }
 
         // 清理数据
