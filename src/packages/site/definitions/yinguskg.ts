@@ -4,16 +4,16 @@
  */
 import type { ISiteMetadata } from "../types";
 import {
-  //  CategoryInclbookmarked,
-  //  CategoryIncldead,
-  //  CategorySpstate,
-  //  SchemaMetadata,
+  CategoryInclbookmarked,
+  CategoryIncldead,
+  CategorySpstate,
+  SchemaMetadata,
   xiaomloveDefaultUserLevelRequirements,
 } from "../schemas/NexusPHP";
-//import { userInfoWithInvitesInUserDetailsPage } from "./kunlun.ts";
+import { userInfoWithInvitesInUserDetailsPage } from "./kunlun.ts";
 
 export const siteMetadata: ISiteMetadata = {
-  //...SchemaMetadata,
+  ...SchemaMetadata,
 
   version: 1,
   id: "yinguskg",
@@ -22,17 +22,19 @@ export const siteMetadata: ISiteMetadata = {
   description: "YingUSKG PT站点",
   tags: ["综合", "影视"],
   timezoneOffset: "+0800",
-  favicon: "./_default_nexusphp.png", // 使用NP架构默认图标
+  // 2026-12-06 复活后补真实图标（public/icons/site/yinguskg.png，48×48），不再用 NP 架构默认图
 
   type: "private",
   schema: "NexusPHP",
 
-  urls: ["https://pt.ying.us.kg/"],
+  // 2026-12-06 复活并迁移主域（issue #1780「樱花已复活，并使用新域名」）：
+  // 旧域 pt.ying.us.kg 已 ENOTFOUND；新域 https://pt.yinghuapt.top/ 实测 200，
+  // 标题「樱花🌸 :: 登录 - Powered by NexusPHP」，架构仍为 NexusPHP。
+  // 历史记录：2026-09-20 曾由 savept.icu 记为死亡，故撤销 isDead。
+  urls: ["https://pt.yinghuapt.top/"],
 
-  // dead at 2026-09-20 , from savept.icu
-  isDead: true,
+  legacyUrls: ["https://pt.ying.us.kg/"],
 
-  /**
   category: [
     {
       name: "分类",
@@ -126,8 +128,6 @@ export const siteMetadata: ISiteMetadata = {
   },
 
   userInfo: userInfoWithInvitesInUserDetailsPage,
-
-   */
 
   levelRequirements: [...xiaomloveDefaultUserLevelRequirements],
 };
