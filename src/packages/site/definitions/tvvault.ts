@@ -2,6 +2,11 @@
  * @TVVaultAPI https://tv-vault.me/kb.php?id=61 (login required; user-provided documentation excerpts)
  * @JackettRemoval https://github.com/Jackett/Jackett/pull/12496
  * TV-Vault prohibits automated HTML scraping. Search exclusively through its XML API.
+ *
+ * 搜索请求必须携带 torrent_pass 作为认证参数（未登录、假凭据实测：xmlsearch.php 认
+ * torrent_pass / authkey / auth 三种参数名，passkey 与 token 会被忽略）。
+ * authkey 为可选项：搜索不使用它（它每周轮换，带上过期值反而可能顶掉有效的 torrent_pass），
+ * 仅在用户填写时作为下载链接的补充参数附带。
  */
 import type { ISearchEntryRequestConfig, ISearchResult, ISiteMetadata, ITorrent } from "../types";
 import { EResultParseStatus } from "../types";
@@ -200,7 +205,7 @@ function parseXmlSearch(xml: Document, siteUrl: string, torrentPass: string, aut
     if (imdb) torrent.ext_imdb = imdb;
 
     // XML search may omit <download>. Use the explicitly configured personal credentials only.
-    // torrent_pass 决定链接能否下载；authkey 会轮换，仅在存在时作为补充参数附加。
+    // torrent_pass 决定链接能否下载；authkey 是可选项，填了才作为补充参数附带。
     const providedDownload = field(element, ["download", "downloadurl"]);
     if (providedDownload) {
       try {
@@ -246,19 +251,19 @@ export const siteMetadata: ISiteMetadata = {
       ),
     })),
   ],
-  // torrent_pass 是稳定的下载凭据，因此排在首位并要求必填；authkey 会定期轮换，放在其后，
-  // 只声明为表单上的选填（缺失时由 getSearchResult 给出明确的 noUserInput 提示）。
+  // torrent_pass 是搜索请求的必填参数，同时也用于生成下载链接；
+  // authkey 为可选项，不填不影响搜索，只在填写时作为下载链接的补充参数。
   userInputSettingMeta: [
     {
       name: "torrentPass",
-      label: "Torrent Pass（必填，用于搜索）",
-      hint: "从种子下载链接或 RSS 地址中获取，长期不变。不要将密钥粘贴到公开对话或代码中。",
+      label: "Torrent Pass（必填）",
+      hint: "从种子下载链接或 RSS 地址中获取，长期不变。XML 搜索请求必须携带该参数，同时用于生成下载链接。不要将密钥粘贴到公开对话或代码中。",
       required: true,
     },
     {
       name: "authkey",
-      label: "Authkey（不填则无法下载）",
-      hint: "每周轮换，失效后重新粘贴即可。生成下载链接必须提供；从种子下载链接或 RSS 地址中获取。不要将密钥粘贴到公开对话或代码中。",
+      label: "Authkey（选填）",
+      hint: "可留空，不影响搜索。每周轮换，失效后重新粘贴即可；仅在生成下载链接时作为补充参数附带。从种子下载链接或 RSS 地址中获取。不要将密钥粘贴到公开对话或代码中。",
       required: false,
     },
   ],
@@ -276,15 +281,15 @@ export default class TVVault extends PrivateSite {
     }
 
     const torrentPass = this.userConfig.inputSetting?.torrentPass?.trim() ?? "";
+    // authkey 是可选项：留空时搜索与下载链接照常工作，因此它永远不会触发拦截。
     const authkey = this.userConfig.inputSetting?.authkey?.trim() ?? "";
-    // torrent_pass 决定下载链接能否生成；authkey 决定 XML 搜索能否进行（站点只允许走 XML API）。
+    // torrent_pass 是搜索请求的必填认证参数：缺失时直接拦截，不发请求。
     // 在本方法内直接返回 noUserInput 状态：本方法整体覆盖了基类实现，抛 NoUserInputError
     // 不会再被基类的 try/catch 转成状态，只会让调用方拿到一个未分类的异常。
-    if (!torrentPass || !authkey) {
-      const missing = [!torrentPass && "Torrent Pass", !authkey && "Authkey"].filter(Boolean).join(" / ");
+    if (!torrentPass) {
       return {
         status: EResultParseStatus.noUserInput,
-        statusMsg: `请先配置 TV-Vault ${missing}（Authkey 会定期轮换，失效后重新粘贴即可）`,
+        statusMsg: "请先配置 TV-Vault Torrent Pass（搜索请求必须携带该参数）",
         data: [],
       };
     }
@@ -326,7 +331,8 @@ export default class TVVault extends PrivateSite {
       }
       // Save the request timestamp before contacting the API. Failed requests also consume this slot.
       await this.storeRuntimeSettings("xmlSearchLastRequestAt", currentTime);
-      const params: Record<string, string | number> = { query: "get", authkey, enablegrouping: 1 };
+      // 搜索请求必须携带 torrent_pass 作为认证参数；这里不发 authkey，避免过期的 authkey 顶掉有效的 torrent_pass
+      const params: Record<string, string | number> = { query: "get", torrent_pass: torrentPass, enablegrouping: 1 };
       const categorySelection = selected.filter_cat;
       if (categorySelection && typeof categorySelection === "object" && !Array.isArray(categorySelection)) {
         for (const [id, checked] of Object.entries(categorySelection)) {
@@ -351,6 +357,18 @@ export default class TVVault extends PrivateSite {
         params.searchstr = query;
       }
       const { data } = await this.request<string>({ url: "/xmlsearch.php", params, responseType: "text" }, false);
+      // 认证失败时站点返回的是纯文本提示（"TVV Search Engine::XML Class ..."），不是 XML，
+      // 直接丢给 DOMParser 只会被判成「解析失败」。这里先按文本识别，且只匹配已知短语，
+      // 不回显响应内容 —— 响应里可能带着凭据。
+      const raw = typeof data === "string" ? data : String(data ?? "");
+      const authFailure = /Authorization missing/i.test(raw)
+        ? "站点未收到 Torrent Pass，请在站点设置中补齐"
+        : /Authorization token invalid or account disabled/i.test(raw)
+          ? "Torrent Pass 被站点拒绝（无效或账户已停用），请在站点设置中更新"
+          : "";
+      if (authFailure) {
+        return { status: EResultParseStatus.noUserInput, statusMsg: authFailure, data: [] };
+      }
       const xml = new DOMParser().parseFromString(data, "application/xml");
       const parsed = parseXmlSearch(xml, this.url, torrentPass, authkey);
       return { status: parsed.length ? EResultParseStatus.success : EResultParseStatus.noResults, data: parsed };
@@ -359,7 +377,7 @@ export default class TVVault extends PrivateSite {
       const code = message.match(/^TV-Vault XML search error (\d+)$/)?.[1];
       const reason: Record<string, string> = {
         "1": "未提供 API 身份验证信息",
-        "2": "Authkey 无效或已被轮换，请在站点设置中更新 Authkey",
+        "2": "Torrent Pass 无效或账户已停用，请在站点设置中更新",
         "3": "当前账户无权使用 XML 搜索",
         "10": "至少需要一个搜索条件",
         "100": "请求过于频繁，请稍后再试",
