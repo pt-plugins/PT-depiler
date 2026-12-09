@@ -236,6 +236,27 @@ const sizeGroupPalette = ["#F44336", "#2196F3", "#4CAF50", "#FF9800", "#9C27B0",
 // sizeKey 以表格中实际展示的大小文本为准：web 解析出的 1.02 GiB 与 API 给出的 bytes 只要展示一致就会同组
 const getSizeKey = (size?: number) => (size ? String(formatSize(size)) : "");
 
+/**
+ * 过滤结果缓存（ #1790 ）：色条需要知道「筛选之后还剩哪些种子」，而 VDataTable 的过滤结果没有对外暴露，
+ * 只能自己再跑一遍 tableFilterFn。这里用 WeakMap 按「种子 + 过滤词」缓存判定结果，让这次重算与表格自身的
+ * 过滤共用同一次计算 —— 一次筛选仍然只对每条种子求值一次，不会因为色条重算把过滤开销翻倍。
+ */
+const tableFilterMatchCache = new WeakMap<ISearchResultTorrent, { query: string; matched: boolean }>();
+
+function matchTableFilter(item: ISearchResultTorrent, query: string): boolean {
+  const cached = tableFilterMatchCache.get(item);
+  if (cached?.query === query) return cached.matched;
+
+  const matched = tableFilterFn(item.uniqueId, query, { raw: item }) !== false;
+  tableFilterMatchCache.set(item, { query, matched });
+  return matched;
+}
+
+/** 交给 VDataTable 的 custom-filter（签名同 Vuetify：value, query, 内部项），与色条重算共用同一份缓存 */
+function tableFilterFnCached(_value: any, query: string | null, item: any): boolean {
+  return matchTableFilter((item?.raw ?? item) as ISearchResultTorrent, String(query ?? ""));
+}
+
 const sizeGroupColors = computed(() => {
   const colors = new Map<string, string>();
   const sortBy = configStore.tableBehavior.SearchEntity.sortBy;
@@ -245,9 +266,15 @@ const sizeGroupColors = computed(() => {
     return colors;
   }
 
+  // 只统计「当前筛选后仍会显示」的种子（ #1790 ）：否则筛选后相邻两行可能落到同一个颜色下标上，
+  // 看起来像是「同大小」，反而失去了区分作用 —— 筛选后按剩余种子重新编号，相邻分组必然不同色
+  const query = String(tableFilterRef.value ?? "");
+
   const groups = new Map<string, { size: number; count: number }>();
   for (const item of runtimeStore.search.searchResult) {
     if (!item.size) continue;
+    // 过滤词为空时 VDataTable 不会调用 custom-filter，即全部可见，省掉这次逐条判定
+    if (query && !matchTableFilter(item, query)) continue;
     const key = getSizeKey(item.size);
     const group = groups.get(key);
     if (group) {
@@ -257,11 +284,13 @@ const sizeGroupColors = computed(() => {
     }
   }
 
-  // 按 size 升序编号（仅在 count > 1 时才画出色条）
+  // 按 size 升序编号，且只有 count > 1 的分组才画出色条；色条下标只在这些「画得出来」的分组之间递增，
+  // 这样筛选后相邻的两个分组一定不同色（ #1790 ）
+  let colorIndex = 0;
   [...groups.entries()]
     .sort(([, a], [, b]) => a.size - b.size)
-    .forEach(([key, { count }], index) => {
-      if (count > 1) colors.set(key, sizeGroupPalette[index % sizeGroupPalette.length]!);
+    .forEach(([key, { count }]) => {
+      if (count > 1) colors.set(key, sizeGroupPalette[colorIndex++ % sizeGroupPalette.length]!);
     });
 
   return colors;
@@ -550,7 +579,7 @@ const { tableRef: fitTableRef, fittedHeaders, tableClass: fitTableClass } = useT
         :class="fitTableClass"
         id="ptd-search-entity-table"
         v-model="tableSelectedRaw"
-        :custom-filter="tableFilterFn"
+        :custom-filter="tableFilterFnCached"
         :filter-keys="['uniqueId'] /* 对每个item值只检索一次 */"
         :headers="fittedHeaders"
         :items="runtimeStore.search.searchResult"
