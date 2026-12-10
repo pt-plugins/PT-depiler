@@ -94,6 +94,14 @@ export async function getSiteUserInfoResult(siteId: string) {
       }
     }
 
+    if (isEmpty(userInfo) || !userInfo.site) {
+      userInfo = {
+        site: siteId,
+        status: EResultParseStatus.passParse,
+        updateAt: +new Date(),
+      };
+    }
+
     await setSiteLastUserInfo(userInfo);
     return userInfo!;
   });

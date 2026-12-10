@@ -1118,7 +1118,7 @@
       "groups": "站点分类",
       "isOffline": "已离线",
       "name": "站点名称",
-      "noUserInfo": "该站点不提供用户信息（站点规则限制），仅支持搜索",
+      "noUserInfo": "该站点不支持获取用户信息，仅支持搜索",
       "open": "打开",
       "showMessageCount": "信息提醒",
       "siteDead": "站点已标记为死亡，无法获取用户信息",
