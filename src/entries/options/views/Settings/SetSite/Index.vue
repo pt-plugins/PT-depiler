@@ -379,7 +379,7 @@ const { tableRef: fitTableRef, fittedHeaders, tableClass: fitTableClass } = useT
       <template #item.userConfig.allowQueryUserInfo="{ item }">
         <div class="d-inline-flex align-center justify-center">
           <v-switch
-            v-model="item.userConfig.allowQueryUserInfo"
+            :model-value="item.metadata.hasUserInfo ? item.userConfig.allowQueryUserInfo : false"
             :disabled="item.metadata.isDead || item.userConfig.isOffline || !item.metadata.hasUserInfo"
             class="table-switch-btn"
             color="success"

@@ -86,7 +86,10 @@ function autoFlushUserInfo(retryIndex: number = 0) {
           const thisSiteUserInfo = (await sendMessage("getSiteUserInfo", siteId)) ?? {};
           if (typeof thisSiteUserInfo[curDateFormat] === "undefined") {
             const userInfoResult = await sendMessage("getSiteUserInfoResult", siteId);
-            if (userInfoResult.status !== EResultParseStatus.success) {
+            if (
+              userInfoResult.status !== EResultParseStatus.success &&
+              userInfoResult.status !== EResultParseStatus.passParse
+            ) {
               failFlushSites.push(siteId);
             }
             processedSiteCount += 1;

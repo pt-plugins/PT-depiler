@@ -239,17 +239,6 @@ export const siteMetadata: ISiteMetadata = {
   ],
 
   userInputSettingMeta: [...SchemaMetadata.userInputSettingMeta!],
-
-  /*
-    应站点要求，本站不提供任何形式的用户信息，因此显式把 `userInfo` 置空，本站只保留搜索能力：
-    · 置空后索引里的 `hasUserInfo` 为 false，「获取个人信息」开关被禁用、后台也不再抓取用户数据；
-    · 搜索不受影响：仍按上方 `userInputSettingMeta` 的 username / password / pid 换取 API token；
-    · 本站的 `levelRequirements` 与引擎里的 `userInfo.selectors.levelName` 均保留不动，
-      日后要恢复只需删掉这一行（引擎侧的抓取开关见 ../schemas/AvistazNetwork.ts）。
-    > User information will never be available in any form or API, as we respect the privacy and confidentiality of user information.
-    @refs: https://github.com/pt-plugins/PT-Plugin-Plus/issues/996#issuecomment-1057856310
-  */
-  userInfo: undefined,
 };
 
 export interface IExoRawTorrent extends IAvzNetRawTorrent {

@@ -62,20 +62,15 @@ export async function getSiteUserInfoResult(siteId: string) {
     // 获取历史信息
     const metadataStoreRaw = (await sendMessage("getExtStorage", "metadata")) as IMetadataPiniaStorageSchema;
     const configStoreRaw = (await sendMessage("getExtStorage", "config")) as IConfigPiniaStorageSchema;
-    let lastUserInfo = metadataStoreRaw?.lastUserInfo?.[siteId as string] ?? {};
-    if (
-      !(configStoreRaw.userInfo.alwaysPickLastUserInfo ?? true) ||
-      (lastUserInfo as IUserInfo).status !== EResultParseStatus.success
-    ) {
-      lastUserInfo = {} as IUserInfo;
-    }
+    const rawLastUserInfo = metadataStoreRaw?.lastUserInfo?.[siteId as string];
+    let userInfo: Partial<IUserInfo> = rawLastUserInfo?.status === EResultParseStatus.success ? rawLastUserInfo : {};
 
-    let userInfo = lastUserInfo;
     if (site.allowQueryUserInfo) {
-      // 调用站点实例获取用户信息
-      userInfo = await site.getUserInfoResult(userInfo);
-    } else if (site.metadata.type === "private" && !site.isOnline && isEmpty(lastUserInfo)) {
-      // 如果 private 站点不允许查询用户信息（），则尝试从 userInfo 中获取最近一次的用户信息（回退），以避免 metadata.lastUserInfo 为 undefined 的情况
+      // 仅在真正发起查询时，按 alwaysPickLastUserInfo 决定是否传入上次成功数据供 pickLast 复用
+      const lastUserInfo = (configStoreRaw.userInfo.alwaysPickLastUserInfo ?? true) ? userInfo : {};
+      userInfo = await site.getUserInfoResult(lastUserInfo);
+    } else if (site.metadata.type === "private" && !site.isOnline && isEmpty(userInfo)) {
+      // 如果 private 站点不允许查询用户信息，则尝试从 userInfo 中获取最近一次的用户信息（回退），以避免 metadata.lastUserInfo 为 undefined 的情况
       const userInfoStore = ((await sendMessage("getExtStorage", "userInfo")) ?? {}) as TUserInfoStorageSchema;
       const userInfoSite = userInfoStore?.[siteId] ?? {};
 
@@ -94,8 +89,18 @@ export async function getSiteUserInfoResult(siteId: string) {
       }
     }
 
-    await setSiteLastUserInfo(userInfo);
-    return userInfo!;
+    if (isEmpty(userInfo)) {
+      userInfo = {
+        site: siteId,
+        status: EResultParseStatus.passParse,
+        updateAt: +new Date(),
+      };
+    } else if (!userInfo.site) {
+      userInfo = { ...userInfo, site: siteId };
+    }
+
+    await setSiteLastUserInfo(userInfo as IUserInfo);
+    return userInfo as IUserInfo;
   });
 
   return (await normalizeUserInfoQueueCancellation(task))!;
