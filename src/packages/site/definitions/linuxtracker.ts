@@ -6,15 +6,14 @@ import { type ISiteMetadata } from "../types";
 /**
  * 分类 id 直接用站点 `?category=<数字id>` 的口径。
  *
- * 全量同步：站点 `/torrents/` 页面自带的分类 `<select>` 共 **361 个选项**
+ * 全量同步：站点 `/torrents/` 页面自带的分类 `<select>` 共 **363 个选项**
  * （id + 名称），是权威清单。本表按其 **DOM 顺序**（字母序，`Other distros` 尾部收尾）原样收录。
  *
- * 2026-11-29 再同步（352 → 361）：
- * 新增 9 项（51 AxOS、50 Circle Linux、52 FUSS、53 LajtLinux、57 Omarchy、54 PH4NTXM、58 Quarkos、55 Sloth OS、49 Super Lite Linux）；
- * 改名 1 项（2222 Univention Corporate Server）；0 删除。
- * 注：Jackett 本轮只报了 52 FUSS；站点实际还多出 49 Super Lite Linux、50 Circle Linux、
- * 51 AxOS（Jackett 前两轮陆续补报）以及 53 LajtLinux、54 PH4NTXM、55 Sloth OS、57 Omarchy、
- * 58 Quarkos（Jackett 尚未收录），本表以**站点实际**为准。
+ * 2026-12-11 再同步（361 → 363）：
+ * 新增 2 项（59 Proton OS、60 RuscaLinux）；
+ * 改名 0 项；0 删除。
+ * 注：本站 Jackett 的 categorymappings 长期滞后（本轮才报 60 RuscaLinux，而 59 Proton OS 尚未补报），
+ * 因此每轮都以**站点 select 实际内容**为准。
  */
 const categories: Array<{ name: string; value: number }> = [
   { name: "4MLinux", value: 2002 },
@@ -263,6 +262,7 @@ const categories: Array<{ name: string; value: number }> = [
   { name: "Porteus Kiosk", value: 2107 },
   { name: "PrimTux", value: 2209 },
   { name: "Project Trident", value: 2247 },
+  { name: "Proton OS", value: 59 },
   { name: "Proxmox", value: 1230 },
   { name: "Puppy", value: 452 },
   { name: "PureOS", value: 2221 },
@@ -289,6 +289,7 @@ const categories: Array<{ name: string; value: number }> = [
   { name: "Rocky Linux", value: 32 },
   { name: "Rosa", value: 1223 },
   { name: "Runtu", value: 2117 },
+  { name: "RuscaLinux", value: 60 },
   { name: "Sabayon", value: 14 },
   { name: "Salentos", value: 2118 },
   { name: "Salix", value: 477 },
