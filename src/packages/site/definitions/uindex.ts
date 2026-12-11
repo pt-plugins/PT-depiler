@@ -51,22 +51,28 @@ export const siteMetadata: ISiteMetadata = {
       params: { c: 0 },
     },
     selectors: {
-      rows: { selector: "table.sr-table > tbody > tr:has(a[href^='magnet:?xt='])" },
+      // 2026-12-11 站点改版为 UIKit 组件（table.uk-table + uk-* 类名），旧 sr-table / sr-col-* 已全部消失。
+      // 下列选择器均已在真实浏览器会话里用 Sizzle（= 运行时引擎）逐条验证：列表 100 行、字段全命中。
+      rows: { selector: "table.uk-table tr:has(a.uk-mag[href^='magnet:?xt='])" },
       id: {
-        selector: "a[href^='/details.php?id=']",
+        selector: "a.uk-link[href^='/details.php?id=']",
         attr: "href",
         filters: [{ name: "querystring", args: ["id"] }],
       },
-      title: { selector: "a[href^='/details.php?id=']" },
-      url: { selector: "a[href^='/details.php?id=']", attr: "href" },
-      link: { selector: "a[href^='magnet:?xt=']", attr: "href" },
-      size: { selector: "td.sr-col-size", filters: [{ name: "parseSize" }] },
-      // 列表页只给出相对时间（如 "6.1 days ago"，绝对时间在详情页）
-      time: { selector: "td.sr-col-uploaded", filters: [{ name: "parseFuzzyTime" }] },
-      seeders: { selector: "td.sr-col-seeders", filters: [{ name: "parseNumber" }] },
-      leechers: { selector: "td.sr-col-leechers", filters: [{ name: "parseNumber" }] },
+      title: { selector: "a.uk-link" },
+      url: { selector: "a.uk-link", attr: "href" },
+      link: { selector: "a.uk-mag", attr: "href" },
+      size: { selector: "td.c-size", filters: [{ name: "parseSize" }] },
+      // 新版列表页直接给出绝对时间：<time datetime="2025-03-10T23:38Z">1 y</time>（UTC）
+      time: {
+        selector: "td.c-age time",
+        attr: "datetime",
+        filters: [(query: string) => Date.parse(String(query)) || 0],
+      },
+      seeders: { selector: "td.c-seed span.uk-s", filters: [{ name: "parseNumber" }] },
+      leechers: { selector: "td.c-leech span.uk-l", filters: [{ name: "parseNumber" }] },
       category: {
-        selector: ["a[href*='search.php?c=']", "a.sr-cat-badge"],
+        selector: "td.c-cat a.uk-cat",
         filters: [
           (query: string) => {
             const matched = String(query).match(/[?&]c=(\d+)/);
@@ -80,24 +86,18 @@ export const siteMetadata: ISiteMetadata = {
   detail: {
     urlPattern: ["/details\\.php\\?id=\\d+"],
     selectors: {
-      title: { selector: "h1.dt-title" },
-      link: { selector: "a.dt-download-btn", attr: "href" },
-      size: { selector: ".dt-info-row:contains('Size') .dt-info-value", filters: [{ name: "parseSize" }] },
-      // 详情页给出绝对时间 "(2025-03-10 23:37:21)"，站点时区为 UTC（已与 "N minutes ago" 对照确认）
+      // 详情页同样换为 dt-* 组件；st-seed / st-leech 与 "Size" / "Added" 都在 dl.dt-stats 里。
+      title: { selector: "h1.dt-h1" },
+      link: { selector: "a#dt-dl", attr: "href" },
+      size: { selector: "dl.dt-stats div:contains('Size') dd", filters: [{ name: "parseSize" }] },
       time: {
-        selector: ".dt-info-row:contains('Added') .dt-info-dim",
-        filters: [
-          (query: string) => {
-            const matched = String(query).match(/(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2}):(\d{2})/);
-            return matched
-              ? Date.UTC(+matched[1], +matched[2] - 1, +matched[3], +matched[4], +matched[5], +matched[6])
-              : query;
-          },
-        ],
+        selector: "dl.dt-stats div:contains('Added') time",
+        attr: "datetime",
+        filters: [(query: string) => Date.parse(String(query)) || 0],
       },
-      seeders: { selector: ".dt-seed", filters: [{ name: "parseNumber" }] },
-      leechers: { selector: ".dt-leech", filters: [{ name: "parseNumber" }] },
-      category: { selector: "a.sr-cat-badge" },
+      seeders: { selector: "dl.dt-stats .st-seed dd", filters: [{ name: "parseNumber" }] },
+      leechers: { selector: "dl.dt-stats .st-leech dd", filters: [{ name: "parseNumber" }] },
+      category: { selector: "p.dt-kick a.uk-cat" },
     },
   },
 };
