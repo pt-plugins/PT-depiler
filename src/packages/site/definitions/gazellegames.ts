@@ -15,7 +15,6 @@ import {
 import { AxiosRequestConfig, AxiosResponse } from "axios";
 import {
   parseValidTimeString,
-  parseTimeToLiveToDate,
   extractContent,
   buildCategoryOptionsFromList,
   buildCategoryOptionsFromDict,
@@ -91,24 +90,6 @@ const categoryMap: Record<number, string> = {
 };
 
 const GGN_PROMO_SUBTITLE_TOKEN_RE = /^(?:freeleech!?|neutral\s+leech!?|trumpable|reported)$/i;
-
-const GGN_MONTH_MAP: Record<string, number> = {
-  jan: 0,
-  feb: 1,
-  mar: 2,
-  apr: 3,
-  may: 4,
-  jun: 5,
-  jul: 6,
-  aug: 7,
-  sep: 8,
-  oct: 9,
-  nov: 10,
-  dec: 11,
-};
-
-// GGn 列表与详情页 `span.time[title]` 的标准 UTC 格式（例如 "Dec 12 2026, 04:13:15"）
-const GGN_UTC_TIME_RE = /^([A-Za-z]{3})\s+(\d{1,2})\s+(\d{4}),\s*(\d{2}):(\d{2}):(\d{2})$/;
 
 function parseGgnUrl(href: string): URL | null {
   try {
@@ -204,47 +185,6 @@ function parseGgnTitleAndSubTitle(anchor: HTMLElement): { title: string; subTitl
     : "";
 
   return { title, subTitle };
-}
-
-/**
- * 严格按 UTC 解析 GGn 的英文月名时间戳（避免浏览器本地时区夏令时跳时或 Date.parse 宽松滚日期）
- */
-function parseGgnUtcTitleTime(raw: string): number | undefined {
-  const match = raw.match(GGN_UTC_TIME_RE);
-  if (!match) return undefined;
-  const month = GGN_MONTH_MAP[match[1].toLowerCase()];
-  if (month === undefined) return undefined;
-  const day = Number(match[2]);
-  const year = Number(match[3]);
-  const hour = Number(match[4]);
-  const minute = Number(match[5]);
-  const second = Number(match[6]);
-  if (hour > 23 || minute > 59 || second > 59) return undefined;
-  const ms = Date.UTC(year, month, day, hour, minute, second);
-  const check = new Date(ms);
-  if (check.getUTCFullYear() !== year || check.getUTCMonth() !== month || check.getUTCDate() !== day) {
-    return undefined;
-  }
-  return ms;
-}
-
-/**
- * 解析 GGn `span.time`：优先严格按 UTC 解析 title 属性得到毫秒时间戳；
- * 缺失或非法时回落到相对时间 parseTTL，仍非法则转空串交由基类删除 time 避免整页失败。
- */
-function parseGgnTimeElement(el: HTMLElement): string | number {
-  const titleAttr = el.getAttribute("title")?.trim();
-  if (titleAttr) {
-    const utcMs = parseGgnUtcTitleTime(titleAttr);
-    if (utcMs !== undefined) return utcMs;
-  }
-
-  const rawText = el.textContent?.trim() ?? "";
-  if (!rawText) return "";
-
-  const normalized = rawText.toLowerCase().includes("just now") ? "0 seconds" : rawText;
-  const ttl = parseTimeToLiveToDate(normalized);
-  return typeof ttl === "number" && Number.isFinite(ttl) ? ttl : "";
 }
 
 /**
@@ -409,8 +349,8 @@ const ggnGroupedBrowseSelectors: TGgnListSelectors = {
     selector: "td:nth-child(1) > a[href*='torrentid=']",
   },
   time: {
-    selector: "td:nth-child(2) span.time",
-    elementProcess: parseGgnTimeElement,
+    selector: "td:nth-child(2) span.time[title]",
+    attr: "title",
   },
   author: {
     selector: "td:nth-child(3)",
@@ -540,8 +480,8 @@ export const siteMetadata: ISiteMetadata = {
             row.ownerDocument?.querySelector<HTMLImageElement>("div#group_cover img")?.getAttribute("src") ?? "",
         },
         time: {
-          selector: "td:nth-child(2) span.time",
-          elementProcess: parseGgnTimeElement,
+          selector: "td:nth-child(2) span.time[title]",
+          attr: "title",
         },
         author: {
           selector: ":self",
@@ -599,8 +539,8 @@ export const siteMetadata: ISiteMetadata = {
           selector: "td:nth-child(2) a[href*='torrentid=']",
         },
         time: {
-          selector: "td:nth-child(3) span.time",
-          elementProcess: parseGgnTimeElement,
+          selector: "td:nth-child(3) span.time[title]",
+          attr: "title",
         },
         size: {
           selector: "td:nth-child(4)",
