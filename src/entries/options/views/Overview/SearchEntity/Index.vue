@@ -4,13 +4,7 @@ import { isNavigationFailure, NavigationFailureType, useRoute, useRouter, type L
 import { useRouteQuery } from "@vueuse/router";
 import { useI18n } from "vue-i18n";
 import { useDisplay, type DataTableHeader } from "vuetify";
-import {
-  EResultParseStatus,
-  ETorrentStatus,
-  getTorrentVolumeFactors,
-  normalizeTorrentPromotion,
-  promotionToTags,
-} from "@ptd/site";
+import { EResultParseStatus, ETorrentStatus, getTorrentVolumeFactors, promotionToTags } from "@ptd/site";
 
 import { sanitizeSearchFilter, useMetadataStore } from "@/options/stores/metadata.ts";
 import { useConfigStore } from "@/options/stores/config.ts";
@@ -41,18 +35,6 @@ const configStore = useConfigStore();
 const metadataStore = useMetadataStore();
 const runtimeStore = useRuntimeStore();
 const display = useDisplay();
-
-/**
- * 只对「搜索快照」在加载时做一次归一（数据是 sendMessage 回来的普通对象，尚未进入 Pinia store）。
- *
- * 注意：不要在 setup 里对 runtimeStore.search.searchResult 做实时归一 —— runtime store 用
- * sessionStorage 持久化，且每次 mutation 都会触发整份 state 的序列化；逐条改种子会引发
- * N 次全量写入（devtools 里表现为单次 135s 的 RunTask + 大量 setItem）。
- * 实时搜索结果在 offscreen（getSiteSearchResult）阶段已经归一过了，无需重复计算。
- */
-function normalizeSnapshotPromotions(items: ISearchResultTorrent[] = []) {
-  items.forEach((item) => normalizeTorrentPromotion(item));
-}
 
 const showAdvanceFilterGenerateDialog = ref<boolean>(false);
 const showSearchStatusDialog = ref<boolean>(false);
@@ -206,8 +188,6 @@ watch(
           .getSearchSnapshotData(newParams.snapshot as string)
           .then((data) => {
             if (data) {
-              // 在进入 Pinia store 之前对普通对象做一次归一，避免逐条 mutation 触发 sessionStorage 全量写入
-              normalizeSnapshotPromotions(data.searchResult);
               runtimeStore.search = { ...data, snapshot: newParams.snapshot as string };
             }
             // 如果启用了快速站点筛选，则重置一下筛选器，以防止快速站点筛选中无站点数据

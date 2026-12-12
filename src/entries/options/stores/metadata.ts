@@ -5,6 +5,7 @@ import {
   getHostFromUrl,
   getDefinedSiteMetadata,
   isIndexedMetadataField,
+  normalizeTorrentPromotion,
   type ISearchCategories,
   type ISearchEntryRequestConfig,
   type ISiteMetadata,
@@ -20,6 +21,7 @@ import {
   IDownloaderMetadata,
   IMediaServerMetadata,
   IMetadataPiniaStorageSchema,
+  ISearchData,
   ISearchSolution,
   TDownloaderKey,
   TMediaServerKey,
@@ -308,16 +310,27 @@ export const useMetadataStore = defineStore("metadata", {
       return Object.values(state.snapshots);
     },
 
+    /**
+     * 读取搜索快照数据。优惠信息在离开存储层时即归一（factor 与 tag 双写），
+     * 使快照与实时搜索结果口径一致，视图层不再需要「加载后再修正」。
+     *
+     * 归一发生在返回的普通对象上、进入 Pinia store 之前：runtime store 用 sessionStorage
+     * 持久化且每次 mutation 都会触发整份 state 的序列化，逐条改种子会引发 N 次全量写入
+     * （devtools 里表现为单次 135s 的 RunTask + 大量 setItem）。
+     * 实时搜索结果在 offscreen（getSiteSearchResult）阶段已经归一过了，无需重复计算。
+     */
     getSearchSnapshotData(state) {
-      return async (id: TSearchSnapshotKey) => {
+      return async (id: TSearchSnapshotKey): Promise<ISearchData | undefined> => {
         const snapshotInfo = state.snapshots[id];
-        if (snapshotInfo?.id) {
-          return await sendMessage("getSearchResultSnapshotData", id);
-        } else {
+        if (!snapshotInfo?.id) {
           const runtimeStorage = useRuntimeStore();
           runtimeStorage.showSnackbar("未找到该搜索快照...", { color: "error" });
           return;
         }
+
+        const data = await sendMessage("getSearchResultSnapshotData", id);
+        data?.searchResult?.forEach((item) => normalizeTorrentPromotion(item));
+        return data;
       };
     },
 
