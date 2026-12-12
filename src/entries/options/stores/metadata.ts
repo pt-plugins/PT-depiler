@@ -37,6 +37,15 @@ type TSimplePatchFieldKey = keyof Pick<
   "sites" | "solutions" | "snapshots" | "downloaders" | "mediaServers" | "backupServers"
 >;
 
+/**
+ * 规范化筛选词：去掉 `site:` 关键字。
+ * 站点筛选项随每次搜索重建（doSearch 也会主动清掉），不适合随「上一次的筛选词」或地址栏保存。
+ * setLastSearchFilter 与地址栏 filters 的写回共用这一处规则。
+ */
+export function sanitizeSearchFilter(filter?: string | null): string {
+  return (filter ?? "").replace(/\s*site:\S+/g, "").trim();
+}
+
 export const useMetadataStore = defineStore("metadata", {
   persistWebExt: true,
   state: (): IMetadataPiniaStorageSchema => ({
@@ -575,7 +584,7 @@ export const useMetadataStore = defineStore("metadata", {
     },
 
     async setLastSearchFilter(filter: string) {
-      this.lastSearchFilter = (filter ?? "").replace(/\s*site:\S+/g, "").trim();
+      this.lastSearchFilter = sanitizeSearchFilter(filter);
       await this.$save();
     },
 
