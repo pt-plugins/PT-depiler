@@ -119,7 +119,7 @@ function getRipSubtitle(torrent: Element): string {
   return parts.filter(Boolean).join(" ");
 }
 
-function parseXmlSearch(xml: Document, siteUrl: string, authkey: string, torrentPass: string): ITorrent[] {
+function parseXmlSearch(xml: Document, siteUrl: string, torrentPass: string, authkey: string): ITorrent[] {
   const root = xml.documentElement;
   if (!root || root.localName.toLowerCase() !== "searchresults" || root.getElementsByTagName("parsererror").length) {
     throw new Error("Invalid TV-Vault XML response");
@@ -200,18 +200,19 @@ function parseXmlSearch(xml: Document, siteUrl: string, authkey: string, torrent
     if (imdb) torrent.ext_imdb = imdb;
 
     // XML search may omit <download>. Use the explicitly configured personal credentials only.
+    // torrent_pass 决定链接能否下载；authkey 会轮换，仅在存在时作为补充参数附加。
     const providedDownload = field(element, ["download", "downloadurl"]);
     if (providedDownload) {
       try {
         const parsed = new URL(providedDownload, siteUrl);
         if (parsed.hostname === new URL(siteUrl).hostname) torrent.link = parsed.toString();
       } catch { /* No valid download URL in this record. */ }
-    } else if (authkey && torrentPass) {
+    } else if (torrentPass) {
       const download = new URL("torrents.php", siteUrl);
       download.searchParams.set("action", "download");
       download.searchParams.set("id", id);
-      download.searchParams.set("authkey", authkey);
       download.searchParams.set("torrent_pass", torrentPass);
+      if (authkey) download.searchParams.set("authkey", authkey);
       torrent.link = download.toString();
     }
     return [torrent];
@@ -245,17 +246,19 @@ export const siteMetadata: ISiteMetadata = {
       ),
     })),
   ],
+  // torrent_pass 是稳定的下载凭据，因此排在首位并要求必填；authkey 会定期轮换，放在其后，
+  // 只声明为表单上的选填（缺失时由 getSearchResult 给出明确的 noUserInput 提示）。
   userInputSettingMeta: [
     {
-      name: "authkey",
-      label: "Authkey",
-      hint: "从 TV-Vault 的种子下载链接或 RSS 地址中获取。不要将密钥粘贴到公开对话或代码中。",
+      name: "torrentPass",
+      label: "Torrent Pass（必填，用于搜索）",
+      hint: "从种子下载链接或 RSS 地址中获取，长期不变。不要将密钥粘贴到公开对话或代码中。",
       required: true,
     },
     {
-      name: "torrentPass",
-      label: "Torrent Pass",
-      hint: "选填；从种子下载链接中获取，用于生成下载地址。请勿公开。",
+      name: "authkey",
+      label: "Authkey（不填则无法下载）",
+      hint: "每周轮换，失效后重新粘贴即可。生成下载链接必须提供；从种子下载链接或 RSS 地址中获取。不要将密钥粘贴到公开对话或代码中。",
       required: false,
     },
   ],
@@ -272,10 +275,18 @@ export default class TVVault extends PrivateSite {
       return { status: EResultParseStatus.passParse, data: [] };
     }
 
-    const authkey = this.userConfig.inputSetting?.authkey?.trim();
     const torrentPass = this.userConfig.inputSetting?.torrentPass?.trim() ?? "";
-    if (!authkey) {
-      return { status: EResultParseStatus.noUserInput, statusMsg: "请先配置 TV-Vault Authkey", data: [] };
+    const authkey = this.userConfig.inputSetting?.authkey?.trim() ?? "";
+    // torrent_pass 决定下载链接能否生成；authkey 决定 XML 搜索能否进行（站点只允许走 XML API）。
+    // 在本方法内直接返回 noUserInput 状态：本方法整体覆盖了基类实现，抛 NoUserInputError
+    // 不会再被基类的 try/catch 转成状态，只会让调用方拿到一个未分类的异常。
+    if (!torrentPass || !authkey) {
+      const missing = [!torrentPass && "Torrent Pass", !authkey && "Authkey"].filter(Boolean).join(" / ");
+      return {
+        status: EResultParseStatus.noUserInput,
+        statusMsg: `请先配置 TV-Vault ${missing}（Authkey 会定期轮换，失效后重新粘贴即可）`,
+        data: [],
+      };
     }
 
     const input = keywords.trim();
@@ -341,14 +352,14 @@ export default class TVVault extends PrivateSite {
       }
       const { data } = await this.request<string>({ url: "/xmlsearch.php", params, responseType: "text" }, false);
       const xml = new DOMParser().parseFromString(data, "application/xml");
-      const parsed = parseXmlSearch(xml, this.url, authkey, torrentPass);
+      const parsed = parseXmlSearch(xml, this.url, torrentPass, authkey);
       return { status: parsed.length ? EResultParseStatus.success : EResultParseStatus.noResults, data: parsed };
     } catch (error) {
       const message = error instanceof Error ? error.message : "";
       const code = message.match(/^TV-Vault XML search error (\d+)$/)?.[1];
       const reason: Record<string, string> = {
         "1": "未提供 API 身份验证信息",
-        "2": "Authkey 无效或账户已停用",
+        "2": "Authkey 无效或已被轮换，请在站点设置中更新 Authkey",
         "3": "当前账户无权使用 XML 搜索",
         "10": "至少需要一个搜索条件",
         "100": "请求过于频繁，请稍后再试",

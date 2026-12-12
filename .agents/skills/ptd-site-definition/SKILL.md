@@ -53,6 +53,25 @@ description: 为 PT-depiler 仓库新增或修改 PT/BT 站点定义文件（src
   - 默认 `rows` 只覆盖 7.0.0+ 的 `torrent-search--list__results` 结构，6.x 站点要补 `table.data-table > tbody > tr` 候选。
 - 若同时修改了公共类型/schema，必须同步检查其余定义文件是否受影响（`definitions/` 下 415 个定义文件、11 个 schema）。
 
+## 站点「复活 / 改名」：先证明它就是我方已有定义
+
+收到「站点复活了，换成了新域名」这类报告时，**默认不要新建定义文件**，先做两步：
+
+1. **按站点身份找既有定义**：用中文名/英文名 grep 一遍 `definitions/`，再核对 `name` 与 `aka`（旧域名、旧缩写通常都沉淀在 `aka` 里）。2026-12 实例：issue「樱花已复活」给出的新域是 `pt.yinghuapt.top`，按 host 查无结果；但既有定义 `yinguskg` 的 `aka` 里就有 `ying.us.kg` —— 它正是「樱花」，不是新站。
+2. **域名归属反查**：新域名是否已被**另一个**定义的 `urls` 占用（rot13 还原后比较主域）。若已占用，说明这是「两个不同站点」或「第三方库张冠李戴」，**不得**因为域名能打开就下复活结论（2026-12 实例：`lemonhd.net` 属于 `lemonhdnet`「柠檬不甜」，与已停运的 `lemonhd`「柠檬不酸」是两个站）。
+
+确认是同一站点后，按这个顺序改：旧域移入 `legacyUrls` → 撤销 `isDead` → 补站点真实图标（若原来声明的是 `_default_nexusphp.png` 这类默认图）→ 在注释里写明 issue 编号与实测证据（状态码、页面标题、引擎特征）。
+
+## `replaces` 字段：暂不实现（2026-12-06 决策）
+
+Jackett 的 `replaces` 是**站点身份别名表**（旧 id 与旧域名混写），运行期只做两件事：把用户旧的 `oldId.json` 配置改名为 `newId.json`、把旧 id 解析到新定义并给出「已改名」警告。**我方暂不实现**：
+
+- 它的全部价值是「定义文件名变更时迁移用户数据」，而我方历史上几乎都沿用同一 id（旧名放 `aka`），需求极低。
+- 真要实现，影响面是 **6 个存储键、12 处引用点**：`metadata.sites` / `metadata.lastUserInfo` / `metadata.solutions[*].solutions[*].siteId`（嵌套两层）/ `metadata.downloaders[*].excludedSites` / `metadata.siteHostMap` 与 `siteNameMap`（派生缓存）/ `userInfo[siteId]`（历史数据，断了补不回来）/ `searchResultSnapshot` 的 `searchResult[].site` 与 `searchPlan[*].siteId` / `keepUploadTask[*].site` / `torrentFavorite` 的 **key**（`${site}-${id}` 把站点嵌进了键，只改字段等于没迁）。
+- 仓库**没有存储迁移框架**（`extStorage` 只是 `chrome.storage.local` 的薄封装），还需自己保证幂等、处理「新旧 id 都有数据」的合并冲突、处理 `sites[id].url` 可能是失效旧域、以及「删旧键」这个不可逆操作要配备份与保留期。
+
+因此**不要为了某个站点的域名变化去提 `replaces`**；确有必要改定义 id 时，先与用户确认范围，并把上面这份影响面当 checklist。
+
 ## 按需读取
 
 | 场景                                                                                            | 读取                                                                                             |
@@ -99,6 +118,7 @@ pnpm check:site-definition src/packages/site/definitions/<id>.ts   # 只校验�
 - [ ] `category` 的每个 key 在站点内唯一，value 与站点真实分类一致
 - [ ] `userInfo.process[*]` 的字段声明符合分层约定：definition 侧用 `selectors`（键即字段清单），没有和 `fields` 重复声明；覆写引擎步骤时展开了 `...SchemaMetadata.userInfo!.process![n]`
 - [ ] 所有选择器/接口路径都有真实依据，没有猜测值
+- [ ] 若是「复活 / 改名」：已确认它就是既有定义（name/aka 命中）、新域未被其它定义占用、旧域进了 `legacyUrls`、`isDead` 已撤销
 - [ ] Unit3D JSON API 站：分类用 `categories`、`author` 取字符串 `uploader`、`freeleech` 按 `1 − free/100` 计费、`featured` 只做徽章；`/api/user` 只用于 9.0.0+ 站点
 - [ ] Unit3D 列表行选择器与站点版本匹配（6.x 的 `div.data-table-wrapper > table.data-table` 需要 `table.data-table > tbody > tr` 候选）
 - [ ] Torznab 站：`schema: "Torznab"` 由 definition 显式声明（`schemas/Torznab.ts` 的 `SchemaMetadata` 不含 `schema`——Torznab 是通用 API 协议而非站点架构，缺省会按 `type` 回落基类）；主架构为其它引擎的站只复用 helper 不换继承；`size` 已由 `parseTorznabSize` 兼容纯字节/带单位两种口径（只有 `<size>` 元素型 feed 才需覆写）；category 的数字→名称映射必须用 `torznabCategoryName` 覆写（默认只给数字 id），取第一个/最后一个已核对；错误响应是 HTTP 200 + 根级 `<error>`（引擎已翻译，勿只看状态码）

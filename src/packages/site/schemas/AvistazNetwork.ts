@@ -19,7 +19,7 @@ import {
 } from "../types";
 import { parseSizeString } from "../utils";
 
-const enableAvistazUserInfoFetching = import.meta.env.VITE_ENABLE_AVISTAZ_USER_INFO_FETCHING === "true";
+export const enableAvistazUserInfoFetching = import.meta.env.VITE_ENABLE_AVISTAZ_USER_INFO_FETCHING === "true";
 
 interface AuthSuccessResp {
   token: string;
@@ -301,9 +301,105 @@ export const listHistoryPageMetadata = {
   } satisfies TSchemaMetadataListSelectors,
 };
 
+/**
+ * 默认用户信息配置，仅在开启 `VITE_ENABLE_AVISTAZ_USER_INFO_FETCHING=true` 时挂载到 `SchemaMetadata.userInfo`。
+ * 单独导出供子类（如 animez）复用 selectors，避免默认构建下访问 `SchemaMetadata.userInfo` 报错。
+ */
+export const avzNetUserInfo: TSchemaMetadata<"userInfo">["userInfo"] = {
+  pickLast: ["name"],
+  selectors: {
+    name: {
+      selector: ":self",
+      elementProcess: (document: Document) =>
+        getProfileTableValue(document, "Username") ||
+        getText(
+          Sizzle(
+            ".ratio-bar a[href*='/profile/'] .user-group, .ratio-bar a[href*='/profile/'] .badge-user",
+            document,
+          )[0],
+        ),
+    },
+    levelName: {
+      selector: ":self",
+      elementProcess: (document: Document) =>
+        getProfileTableValue(document, "Rank") ||
+        getText(
+          Sizzle(
+            ".ratio-bar .container > div:nth-child(2) .user-group, .ratio-bar li:nth-child(2) .badge-user",
+            document,
+          )[0],
+        ),
+    },
+    uploaded: {
+      selector: ":self",
+      elementProcess: (document: Document) =>
+        getProfileTableValue(document, "Uploaded") || getRatioBarValue(document, "Upload"),
+      filters: [{ name: "parseSize" }],
+    },
+    downloaded: {
+      selector: ":self",
+      elementProcess: (document: Document) =>
+        getProfileTableValue(document, "Downloaded") || getRatioBarValue(document, "Download"),
+      filters: [{ name: "parseSize" }],
+    },
+    ratio: {
+      selector: ":self",
+      elementProcess: (document: Document) =>
+        getProfileTableValue(document, "Ratio") || getRatioBarValue(document, "Ratio"),
+      filters: [{ name: "parseNumber" }],
+    },
+    bonus: {
+      selector: ":self",
+      elementProcess: (document: Document) =>
+        getProfileTableValue(document, "Bonus Points") || getRatioBarValue(document, "Bonus"),
+      filters: [{ name: "parseNumber" }],
+    },
+    bonusPerHour: {
+      selector: ":self",
+      elementProcess: getBonusPerHour,
+      filters: [{ name: "parseNumber" }],
+    },
+    joinTime: {
+      selector: ":self",
+      elementProcess: (document: Document) => getProfileTableValue(document, "Joined"),
+      filters: [(value: string) => value.split("(")[0].trim(), { name: "parseTime", args: ["dd MMM yyyy hh:mm a"] }],
+    },
+    lastAccessAt: {
+      selector: ":self",
+      elementProcess: (document: Document) => getProfileTableValue(document, "Last Access"),
+      filters: [(value: string) => value.split("(")[0].trim(), { name: "parseTime", args: ["dd MMM yyyy hh:mm a"] }],
+    },
+    uploads: {
+      selector: ":self",
+      elementProcess: (document: Document) => getProfileCounterValue(document, ["Uploads", "Total Uploads"]),
+      filters: [{ name: "parseNumber" }],
+    },
+    snatches: {
+      selector: ":self",
+      elementProcess: (document: Document) => getProfileCounterValue(document, ["Downloads"]),
+      filters: [{ name: "parseNumber" }],
+    },
+    seeding: {
+      selector: ":self",
+      elementProcess: (document: Document) => getProfileCounterValue(document, ["Seeds", "Seeding"]),
+      filters: [{ name: "parseNumber" }],
+    },
+    leeching: {
+      selector: ":self",
+      elementProcess: (document: Document) => getProfileCounterValue(document, ["Leeching", "Peers"]),
+      filters: [{ name: "parseNumber" }],
+    },
+    hnrUnsatisfied: {
+      selector: ":self",
+      elementProcess: (document: Document) => getProfileCounterValue(document, ["Hit & Run"]),
+      filters: [{ name: "parseNumber" }],
+    },
+  },
+};
+
 /** 本引擎一定会提供的键；列出来之后消费方读它们不必再写非空断言 */
 type TMetadataKeys =
-  "version" | "schema" | "type" | "timezoneOffset" | "search" | "list" | "detail" | "userInfo" | "userInputSettingMeta";
+  "version" | "schema" | "type" | "timezoneOffset" | "search" | "list" | "detail" | "userInputSettingMeta";
 
 export const SchemaMetadata: TSchemaMetadata<TMetadataKeys> = {
   version: 0,
@@ -400,97 +496,13 @@ export const SchemaMetadata: TSchemaMetadata<TMetadataKeys> = {
     },
   },
 
-  userInfo: {
-    pickLast: ["name"],
-    selectors: {
-      name: {
-        selector: ":self",
-        elementProcess: (document: Document) =>
-          getProfileTableValue(document, "Username") ||
-          getText(
-            Sizzle(
-              ".ratio-bar a[href*='/profile/'] .user-group, .ratio-bar a[href*='/profile/'] .badge-user",
-              document,
-            )[0],
-          ),
-      },
-      levelName: {
-        selector: ":self",
-        elementProcess: (document: Document) =>
-          getProfileTableValue(document, "Rank") ||
-          getText(
-            Sizzle(
-              ".ratio-bar .container > div:nth-child(2) .user-group, .ratio-bar li:nth-child(2) .badge-user",
-              document,
-            )[0],
-          ),
-      },
-      uploaded: {
-        selector: ":self",
-        elementProcess: (document: Document) =>
-          getProfileTableValue(document, "Uploaded") || getRatioBarValue(document, "Upload"),
-        filters: [{ name: "parseSize" }],
-      },
-      downloaded: {
-        selector: ":self",
-        elementProcess: (document: Document) =>
-          getProfileTableValue(document, "Downloaded") || getRatioBarValue(document, "Download"),
-        filters: [{ name: "parseSize" }],
-      },
-      ratio: {
-        selector: ":self",
-        elementProcess: (document: Document) =>
-          getProfileTableValue(document, "Ratio") || getRatioBarValue(document, "Ratio"),
-        filters: [{ name: "parseNumber" }],
-      },
-      bonus: {
-        selector: ":self",
-        elementProcess: (document: Document) =>
-          getProfileTableValue(document, "Bonus Points") || getRatioBarValue(document, "Bonus"),
-        filters: [{ name: "parseNumber" }],
-      },
-      bonusPerHour: {
-        selector: ":self",
-        elementProcess: getBonusPerHour,
-        filters: [{ name: "parseNumber" }],
-      },
-      joinTime: {
-        selector: ":self",
-        elementProcess: (document: Document) => getProfileTableValue(document, "Joined"),
-        filters: [(value: string) => value.split("(")[0].trim(), { name: "parseTime", args: ["dd MMM yyyy hh:mm a"] }],
-      },
-      lastAccessAt: {
-        selector: ":self",
-        elementProcess: (document: Document) => getProfileTableValue(document, "Last Access"),
-        filters: [(value: string) => value.split("(")[0].trim(), { name: "parseTime", args: ["dd MMM yyyy hh:mm a"] }],
-      },
-      uploads: {
-        selector: ":self",
-        elementProcess: (document: Document) => getProfileCounterValue(document, ["Uploads", "Total Uploads"]),
-        filters: [{ name: "parseNumber" }],
-      },
-      snatches: {
-        selector: ":self",
-        elementProcess: (document: Document) => getProfileCounterValue(document, ["Downloads"]),
-        filters: [{ name: "parseNumber" }],
-      },
-      seeding: {
-        selector: ":self",
-        elementProcess: (document: Document) => getProfileCounterValue(document, ["Seeds", "Seeding"]),
-        filters: [{ name: "parseNumber" }],
-      },
-      leeching: {
-        selector: ":self",
-        elementProcess: (document: Document) => getProfileCounterValue(document, ["Leeching", "Peers"]),
-        filters: [{ name: "parseNumber" }],
-      },
-      hnrUnsatisfied: {
-        selector: ":self",
-        elementProcess: (document: Document) => getProfileCounterValue(document, ["Hit & Run"]),
-        filters: [{ name: "parseNumber" }],
-      },
-    },
-  },
+  /*
+    应站点要求，默认构建不提供任何形式的用户信息（userInfo 为 undefined，hasUserInfo 为 false，站点表现为纯搜索）；
+    仅在非上游自编译显式开启 `VITE_ENABLE_AVISTAZ_USER_INFO_FETCHING=true` 时挂载 `userInfo`。
+    > User information will never be available in any form or API, as we respect the privacy and confidentiality of user information.
+    @refs: https://github.com/pt-plugins/PT-Plugin-Plus/issues/996#issuecomment-1057856310
+  */
+  userInfo: enableAvistazUserInfoFetching ? avzNetUserInfo : undefined,
 
   userInputSettingMeta: [
     {
@@ -529,6 +541,11 @@ export default class AvistazNetwork extends PrivateSite {
       site: this.metadata.id,
     };
 
+    if (!this.allowQueryUserInfo) {
+      flushUserInfo.status = EResultParseStatus.passParse;
+      return flushUserInfo;
+    }
+
     if (!enableAvistazUserInfoFetching) {
       return {
         ...flushUserInfo,
@@ -536,11 +553,6 @@ export default class AvistazNetwork extends PrivateSite {
         name: this.userConfig.inputSetting?.username,
         levelName: "应站点要求，不启用用户数据获取",
       };
-    }
-
-    if (!this.allowQueryUserInfo) {
-      flushUserInfo.status = EResultParseStatus.passParse;
-      return flushUserInfo;
     }
 
     // 对 AvistazNetwork，如果定义了 process，则按照 AbstractPrivateSite 的方式处理

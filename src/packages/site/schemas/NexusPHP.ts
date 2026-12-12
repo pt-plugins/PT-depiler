@@ -1,5 +1,5 @@
 import Sizzle from "sizzle";
-import { mergeWith, toMerged, omit } from "es-toolkit";
+import { mergeWith, toMerged } from "es-toolkit";
 import { set } from "es-toolkit/compat";
 
 import PrivateSite from "./AbstractPrivateSite";
@@ -403,9 +403,26 @@ export function createUserLevelRequirements(
   });
 }
 
-export const defaultUserLevelRequirements = xiaomloveDefaultUserLevelRequirements.map((level) => {
-  return omit(level as ILevelRequirement, ["bonus"]);
-}) as ILevelRequirement[];
+/**
+ * `xiaomloveDefaultUserLevelRequirements` 去掉「做种积分（seed_points）」门槛后的版本。
+ *
+ * xiaomlove 的升级判定见 `include/cleanup.php` 的 `promotion()`：
+ *   `class = 上一级 AND downloaded >= X AND seed_points >= getMinSeedPoints(等级) AND uploaded/downloaded >= R AND added < …`
+ * 其中 `seed_points` 门槛默认是 40000/80000/150000/… （`app/Models/User.php` 的 `User::$classes` 的 `min_seed_points`），
+ * 站点可以在「站点设定 → 账号设定」里把各级 `{class}_min_seed_points` 改成 0 来取消该条件（此时 FAQ 里通常只剩
+ * 注册周数 + 下载量 + 分享率，`getMinSeedPoints()` 返回 0，SQL 恒真）。
+ *
+ * - 站点把各级 `{class}_min_seed_points` 置 0（升级只看注册时长 / 下载量 / 分享率）时用这份表；
+ * - 需要完整还原 xiaomlove 默认（含 seed_points 门槛）的站点，直接用 `xiaomloveDefaultUserLevelRequirements`。
+ */
+export const defaultUserLevelRequirements: ILevelRequirement[] = xiaomloveDefaultUserLevelRequirements.map(
+  (rawLevel) => {
+    // `xiaomloveDefaultUserLevelRequirements` 是 `as const` 的联合字面量类型，Peasant/User 两级没有 seedingBonus
+    // 字段，不能直接解构；先收敛回 ILevelRequirement 再剥离。下划线前缀表示该字段是刻意丢弃的。
+    const { seedingBonus: _dropped, ...level } = rawLevel as ILevelRequirement;
+    return level;
+  },
+);
 
 /**
  * NexusPHP 模板默认配置，对于大多数NPHP站点都通用

@@ -206,7 +206,19 @@ export const siteMetadata: ISiteMetadata = {
     selectors: {
       id: { selector: "a[tid]", attr: "tid" },
       title: { selector: "h1" },
-      link: { selector: 'td > a[href*="/dl/"][onclick*="copyToClip"]', attr: "href" },
+      link: {
+        // #1789：站点已移除下载锚点上的 onclick="copyToClip(...)"，改为按详情页表格的行结构定位
+        // 标签文本会随站点语言（changelang）变成 Torrent / トレント / 토렌트，不能用 :contains 匹配
+        selector: [
+          // 优先「Torrent URL / 种子链接」行：标签单元格是 td.heading，后一个 td 内是带个人 passkey 的单种直链
+          "td.heading + td a[href*='/dl/']",
+          // 其次「Torrent / 下载种子文件」行：标签单元格是 td.rowhead，取 .torrent 直链并排除 /zip/ 打包链接
+          "td.rowhead + td a[href*='/dl/']:not([href*='/zip/'])",
+          // 兜底：旧版页面带 onclick="copyToClip(...)" 的锚点（#1128 / #1129 引入，保留以兼容旧页面）
+          'td > a[href*="/dl/"][onclick*="copyToClip"]',
+        ],
+        attr: "href",
+      },
     },
   },
 

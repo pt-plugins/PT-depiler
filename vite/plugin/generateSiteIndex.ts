@@ -67,11 +67,17 @@ function collectSourceFiles(root: string): string[] {
   return files.sort();
 }
 
-function computeSourceHash(root: string): string {
+function computeSourceHash(config: ResolvedConfig): string {
   const hash = crypto.createHash("sha256");
   hash.update(`v${INDEX_FORMAT_VERSION}`);
-  for (const file of collectSourceFiles(root)) {
-    hash.update(path.relative(root, file).replace(/\\/g, "/"));
+  // 站点定义 / schema 允许通过 VITE_* 编译期宏控制元数据（如 VITE_ENABLE_AVISTAZ_USER_INFO_FETCHING），
+  // 必须纳入缓存 key，否则切换宏编译时会命中旧磁盘索引。
+  const viteEnvEntries = Object.entries(config.env)
+    .filter(([key]) => key.startsWith("VITE_"))
+    .sort(([a], [b]) => a.localeCompare(b));
+  hash.update(JSON.stringify(viteEnvEntries));
+  for (const file of collectSourceFiles(config.root)) {
+    hash.update(path.relative(config.root, file).replace(/\\/g, "/"));
     hash.update(fs.readFileSync(file));
   }
   return hash.digest("hex").slice(0, 32);
@@ -194,6 +200,7 @@ export async function buildAllSiteMetadata() {
     configFile: false,
     root,
     mode: config.mode,
+    envDir: config.envDir,
     logLevel: "error",
     publicDir: false,
     define: config.define,
@@ -252,7 +259,7 @@ export function vitePluginGenerateSiteIndex(): Plugin {
 
   const loadIndex = (): Promise<TSiteMetadataIndex> => {
     indexPromise ??= (async () => {
-      const sourceHash = computeSourceHash(config.root);
+      const sourceHash = computeSourceHash(config);
       const cacheFile = path.join(config.root, CACHE_FILE);
 
       const cached = readCachedIndex(cacheFile, sourceHash);
