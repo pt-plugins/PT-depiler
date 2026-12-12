@@ -92,7 +92,7 @@
     "oxlint": "^1.95.0",
     "prettier": "^3.10.1",
     "sass": "^1.108.2",
-    "subset-font": "^2.9.0",
+    "subset-font": "^2.10.0",
     "tsx": "^4.23.15",
     "typescript": "~6.0.3",
     "vite": "^8.3.8",
