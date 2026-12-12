@@ -126,17 +126,21 @@ export async function setSiteLastUserInfo(userData: IUserInfo) {
      * 刷新失败（CF 拦截、需要登录、解析错误等）时，保留最近一次成功刷新的数值字段（上传量、下载量、魔力值等），
      * 仅用错误对象中「有值」的字段（status/updateAt 及部分解析成功的新鲜字段）覆盖，
      * 避免临时性错误导致 MyData 表格数值消失。历史存储（userInfo）仍只在成功时写入，不受影响。
+     * 与既有流程有差异，需在设置中显式开启（默认关闭）。原始存储未经默认值合并，旧配置需兜底为 false。
      * refs: https://github.com/pt-plugins/PT-depiler/issues/769
      */
     if (userData.status !== EResultParseStatus.success) {
-      // 仅保留「有值」的字段参与覆盖：半解析出的 null / "" 不应当清掉旧数值
-      //（判定语义同 AbstractPrivateSite 的 hasUserInfoValue，该函数未导出，这里内联同款实现）
-      const fresh = pickBy(userData, (value) => value != null && (typeof value !== "string" || value.trim() !== ""));
-      // 合并基准取 userInfo 历史存储里最近一次成功记录，而不是 metadata.lastUserInfo（后者可能已是失败合并体），
-      // 连续失败时也能保住数值
-      const lastSuccess = await getLastSuccessUserInfo(site);
-      if (lastSuccess) {
-        userData = toMerged(lastSuccess, fresh) as IUserInfo;
+      const configStoreRaw = ((await sendMessage("getExtStorage", "config")) ?? {}) as IConfigPiniaStorageSchema;
+      if (configStoreRaw.userInfo?.keepLastUserInfoOnFailure === true) {
+        // 仅保留「有值」的字段参与覆盖：半解析出的 null / "" 不应当清掉旧数值
+        //（判定语义同 AbstractPrivateSite 的 hasUserInfoValue，该函数未导出，这里内联同款实现）
+        const fresh = pickBy(userData, (value) => value != null && (typeof value !== "string" || value.trim() !== ""));
+        // 合并基准取 userInfo 历史存储里最近一次成功记录，而不是 metadata.lastUserInfo（后者可能已是失败合并体），
+        // 连续失败时也能保住数值
+        const lastSuccess = await getLastSuccessUserInfo(site);
+        if (lastSuccess) {
+          userData = toMerged(lastSuccess, fresh) as IUserInfo;
+        }
       }
     }
 

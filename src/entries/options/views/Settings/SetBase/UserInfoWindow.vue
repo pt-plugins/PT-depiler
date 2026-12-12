@@ -59,6 +59,13 @@ onMounted(async () => {
         hide-details
       />
 
+      <v-switch
+        v-model="configStore.userInfo.keepLastUserInfoOnFailure"
+        :label="t('userInfo.keepLastUserInfoOnFailure')"
+        color="success"
+        hide-details
+      />
+
       <!-- 自动刷新 -->
       <v-switch
         v-model="configStore.userInfo.autoReflush.enabled"

@@ -1590,6 +1590,7 @@
   },
   "userInfo": {
     "alwaysPickLastUserInfo": "刷新用户数据时尽可能使用已有的历史信息",
+    "keepLastUserInfoOnFailure": "刷新用户数据失败时，沿用最近一次成功抓取的数值",
     "autoExtendCookies": {
       "enabled": "是否启用自动延长cookies周期？",
       "extensionDuration": "自动延长其有效期",

@@ -1593,6 +1593,7 @@
   },
   "userInfo": {
     "alwaysPickLastUserInfo": "",
+    "keepLastUserInfoOnFailure": "When refreshing user data fails, fall back to the most recent successful values",
     "autoExtendCookies": {
       "enabled": "Enable auto-extend cookies period?",
       "extensionDuration": "Extension duration",
