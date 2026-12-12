@@ -41,6 +41,25 @@
     "title": "调试页面！！！！"
   },
   "DownloadHistory": {
+    "alreadyExists": "已存在",
+    "stage": {
+      "download_link": "生成种子下载链接",
+      "torrent_fetch": "获取种子文件",
+      "torrent_parse": "解析种子文件",
+      "downloader_auth": "登录下载器",
+      "downloader_request": "请求下载器",
+      "downloader_add": "添加下载任务"
+    },
+    "reason": {
+      "http_error": "服务端拒绝请求，请结合状态码和请求地址检查登录状态、权限或访问限制",
+      "timeout": "请求超时，请检查网络和服务状态",
+      "network_error": "网络连接失败，请检查地址和连接状态",
+      "request_failed": "请求失败，请检查服务配置和日志",
+      "auth_rejected": "下载器登录失败，请检查账号和凭据",
+      "invalid_torrent": "站点返回的内容不是有效种子文件，请检查登录状态或站点验证页面",
+      "invalid_response": "下载器返回了非预期内容，请检查反向代理的登录验证及服务状态",
+      "add_rejected": "下载器拒绝添加，未确认存在相同种子；请检查下载器日志、保存路径和分类"
+    },
     "AdvanceFilterGenerateDialog": {
       "downloader": "下载器"
     },
@@ -50,6 +69,7 @@
       "title": "重新下载 {0} 条记录"
     },
     "detail": {
+      "alreadyExists": "下载器中已有相同种子，已跳过重复添加并保留原任务设置。",
       "errorMessage": "失败原因"
     },
     "filterPlaceholder": "过滤下载记录",
