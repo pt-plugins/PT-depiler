@@ -13,7 +13,7 @@ import { ETorrentStatus, getTorrentVolumeFactors, preDefinedTorrentTagNameSet, s
 import { formatDate, formatSize } from "@/options/utils.ts";
 import { useConfigStore } from "@/options/stores/config.ts";
 import { useRuntimeStore } from "@/options/stores/runtime.ts";
-import { tableCustomFilter } from "@/options/views/Overview/SearchEntity/utils/filter.ts";
+import { recordUserSearchFilter, tableCustomFilter } from "@/options/views/Overview/SearchEntity/utils/filter.ts";
 import { setDateRangeByDatePicker, getThisDateUnitRange } from "@/options/directives/useAdvanceFilter.ts";
 
 import SiteName from "@/options/components/SiteName.vue";
@@ -29,6 +29,7 @@ const {
   advanceItemPropsRef,
   advanceFilterDictRef,
   reBuildFilterCountRef,
+  tableWaitFilterRef,
   toggleKeywordStateFn,
   reBuildAdvanceFilter,
   updateTableFilterValueFn,
@@ -79,6 +80,8 @@ const showPromoFilters = computed(() => ["factor", "both"].includes(configStore.
 
 function updateTableFilter() {
   updateTableFilterValueFn();
+  // 对话框生成的筛选词算用户主动设置，可写回 lastSearchFilter（ #1480 ）
+  recordUserSearchFilter(tableWaitFilterRef.value);
   showDialog.value = false;
 }
 

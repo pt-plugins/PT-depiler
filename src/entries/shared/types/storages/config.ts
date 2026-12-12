@@ -230,7 +230,7 @@ export interface IConfigPiniaStorageSchema {
     // 是否将 tt\d{7,8} 的搜索词视为 IMDb 搜索
     treatTTQueryAsImdbSearch: boolean;
 
-    // 是否保存上一次使用的筛选词
+    // 是否保存上一次使用的筛选词（只记录用户主动设置的筛选词，见 recordUserSearchFilter）
     saveLastFilter: boolean;
     // 当搜索词为 imdb 时，且站点搜索结果返回 imdbId 时，滤去 imdb 不匹配的结果
     forceImdbIdMatchFilter: boolean;
