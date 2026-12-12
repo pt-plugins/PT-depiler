@@ -295,6 +295,7 @@ export const useConfigStore = defineStore("config", {
         },
       },
       alwaysPickLastUserInfo: true,
+      keepLastUserInfoOnFailure: false,
       showDeadSiteInOverview: false,
       showPassedSiteInOverview: false,
     },

@@ -193,6 +193,8 @@ export interface IConfigPiniaStorageSchema {
       };
     };
     alwaysPickLastUserInfo: boolean; // 在获取用户信息时，带入最新一次的 userInfo 作为初始值
+    // 刷新失败（CF 拦截、需要登录、解析错误等）时，保留最近一次成功抓取的数值字段，避免 MyData 表格数值消失
+    keepLastUserInfoOnFailure: boolean;
     // 是否在概览中展示已被标记为死亡 （isDead） 的站点
     showDeadSiteInOverview: boolean;
     // 是否在概览中展示已被标记为离线 （isOffline） 或不允许查询用户信息 （ allowQueryUserInfo === false ） 的站点
