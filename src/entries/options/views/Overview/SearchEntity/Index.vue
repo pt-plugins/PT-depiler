@@ -1,13 +1,7 @@
 <script setup lang="ts">
 import { computed, onScopeDispose, ref, shallowRef, watch } from "vue";
-import {
-  isNavigationFailure,
-  NavigationFailureType,
-  useRoute,
-  useRouter,
-  type LocationQuery,
-  type LocationQueryRaw,
-} from "vue-router";
+import { isNavigationFailure, NavigationFailureType, useRoute, useRouter, type LocationQueryRaw } from "vue-router";
+import { useRouteQuery } from "@vueuse/router";
 import { useI18n } from "vue-i18n";
 import { useDisplay, type DataTableHeader } from "vuetify";
 import {
@@ -165,15 +159,18 @@ const tableSelectedRaw = shallowRef<ISearchResultTorrent[]>([]);
  *
  * 筛选词变化后写回两处，这样收藏页面即可同时保存搜索词与筛选词：
  *  - store：utils/filter.ts 在 saveLastFilter 开启时调用 setLastSearchFilter；
- *  - 地址栏：下方 watch(tableFilterRef)，只更新 filters，不新增历史记录。
+ *  - 地址栏：routeFilters（useRouteQuery），见下方 syncFiltersToRoute。
  *
  * 搜索快照只恢复结果集、不保存筛选词，所以上面的优先级在快照页同样适用。
  */
 
-/** 地址栏带了 filters 时返回它的值（`?filters` / `?filters=` 视为空串），没带时返回 undefined */
-function getRouteFilters(query: LocationQuery): string | undefined {
-  if (query.filters === undefined) return undefined;
-  return (Array.isArray(query.filters) ? query.filters[0] : query.filters) ?? "";
+/** 地址栏里的筛选词：与 route.query.filters 双向绑定，写回用 replace、不新增历史记录 */
+const routeFilters = useRouteQuery("filters");
+
+/** 地址栏 filters 的值（`?filters` / `?filters=` 视为空串），没带时返回 undefined */
+function getRouteFilters(value: typeof routeFilters.value): string | undefined {
+  if (value === undefined) return undefined;
+  return (Array.isArray(value) ? value[0] : value) ?? "";
 }
 
 /** 把筛选词应用到输入框与高级筛选字典；需在 doSearch 之后调用，否则会被其中的站点筛选重置覆盖 */
@@ -190,18 +187,13 @@ function removeRouteFlush() {
 }
 
 /**
- * 把当前筛选词写回地址栏：只更新 filters（为空时移除），其余参数原样保留，
- * 但不携带 flush —— 它是一次性的强制搜索信号，不能随 query 同步残留。
+ * 把当前筛选词写回地址栏：只更新 filters（为空时移除）。
+ * 地址栏里还有 flush 时先不写 —— useRouteQuery 写回会把地址栏里的其它参数原样带上，而 flush 是一次性的
+ * 强制搜索信号，不能随 query 同步残留；清掉之后上面的 watch 会再执行到这里。
  */
 function syncFiltersToRoute() {
-  const filters = sanitizeSearchFilter(tableFilterRef.value);
-  if (route.query.flush === undefined && (getRouteFilters(route.query) ?? "") === filters) return; // 地址栏已一致
-
-  const query: LocationQueryRaw = { ...route.query };
-  delete query.flush;
-  if (filters) query.filters = filters;
-  else delete query.filters;
-  router.replace({ query });
+  if (route.query.flush !== undefined) return;
+  routeFilters.value = sanitizeSearchFilter(tableFilterRef.value) || undefined;
 }
 
 watch(
@@ -240,16 +232,16 @@ watch(
       }
     }
 
-    const routeFilters = getRouteFilters(newParams);
-    if (routeFilters !== undefined) {
-      // 与当前筛选词一致时不动输入框：多半是下方写回地址栏引起的，此时输入框里可能有更新的输入
-      if (routeFilters !== sanitizeSearchFilter(tableFilterRef.value)) applyFilters(routeFilters);
-      // 带了 flush：搜索已触发，把它清掉。这里不能走 syncFiltersToRoute —— 刚应用的筛选词要等防抖后
-      // 才进 tableFilterRef，用它写回会先把地址栏里的 filters 丢掉
-      if (newParams.flush) removeRouteFlush();
-    } else {
-      // 没带 filters：保持当前筛选词并写回地址栏（顺带清掉 flush）
+    // 搜索触发后把一次性的 flush 从地址栏清掉，下一次带 flush 的跳转才会再次触发
+    if (newParams.flush) removeRouteFlush();
+
+    const filters = getRouteFilters(routeFilters.value);
+    if (filters === undefined) {
+      // 没带 filters：保持当前筛选词并写回地址栏
       syncFiltersToRoute();
+    } else if (filters !== sanitizeSearchFilter(tableFilterRef.value)) {
+      // 与当前筛选词一致时不动输入框：多半是写回地址栏引起的，此时输入框里可能有更新的输入
+      applyFilters(filters);
     }
   },
   { immediate: true },
