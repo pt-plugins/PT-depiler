@@ -551,7 +551,11 @@ export const useMetadataStore = defineStore("metadata", {
       await this.$save();
     },
 
-    async saveSearchSnapshotData(name: string) {
+    /**
+     * 保存搜索快照。filter 为保存时结果页的筛选词（ #1480 ），随快照元信息一起保存，
+     * 这样重新打开快照时可以恢复当时的视图；快照数据本身（结果集）仍由 sendMessage 落到 storage。
+     */
+    async saveSearchSnapshotData(name: string, filter?: string) {
       const runtimeStorage = useRuntimeStore();
       const searchSnapshotData = runtimeStorage.search;
 
@@ -566,6 +570,7 @@ export const useMetadataStore = defineStore("metadata", {
         name,
         createdAt: Date.now(),
         recordCount: searchSnapshotData.searchResult.length,
+        filter: sanitizeSearchFilter(filter),
       };
 
       // 保存搜索快照数据
@@ -574,8 +579,16 @@ export const useMetadataStore = defineStore("metadata", {
       await this.$save();
     },
 
-    async editSearchSnapshotDataName(id: TSearchSnapshotKey, name: string) {
-      this.snapshots[id].name = name;
+    /**
+     * 编辑快照的名称与筛选词（ #1480 ）。filter 传入空串表示该快照明确不使用筛选词，
+     * 不传则保持原值（旧快照的元信息里没有 filter 字段，仍走 lastSearchFilter 兜底）。
+     */
+    async editSearchSnapshotMetadata(id: TSearchSnapshotKey, data: { name: string; filter?: string }) {
+      const snapshot = this.snapshots[id];
+      if (!snapshot) return;
+
+      snapshot.name = data.name;
+      if (data.filter !== undefined) snapshot.filter = sanitizeSearchFilter(data.filter);
       await this.$save();
     },
 
