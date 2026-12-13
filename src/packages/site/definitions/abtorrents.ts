@@ -187,20 +187,22 @@ export const siteMetadata: ISiteMetadata = {
     pickLast: ["id", "name"],
     process: [
       {
-        // U-232 的 userdetails.php 顶端校验 $_GET["id"]，无 id 时渲染错误页（无 #general 标签页），
-        // 故先在登录页取 id，再带 id 请求资料页（与 bwtorrents/ilolicon 等 U-232 站点一致）。
+        // 先在登录页取 id，再带 id 请求资料页。选择器以 issue #1806 附件的实测登录页
+        // （userdetails.html）为准：顶部 #userstats 栏的统计链接与导航 Profile 链接
+        // 均为当前用户自己的 userdetails.php?id=<id>（实测 70740），优先取统计栏
+        // 作用域内的链接，取不到再回落到页面内首个 userdetails 链接（Profile）。
         requestConfig: { url: "/index.php" },
         selectors: {
           id: {
-            selector: "a[href*='userdetails.php?id=']",
+            selector: ["#userstats a[href*='userdetails.php?id=']", "a[href*='userdetails.php?id=']"],
             attr: "href",
             filters: [{ name: "querystring", args: ["id"] }],
           },
         },
       },
       {
-        // 站点升级模板后，上传/下载/做种等统计直接展示在 userdetails.php 顶部统计栏，
-        // 入站时间在 General 标签页。旧版取自 /mybonus.php 的 #slidingDiv 已不存在。
+        // 上传/下载/做种等统计在 userdetails.php 顶部 #userstats 统计栏，入站时间在
+        // General 标签页 div#general 内。旧版取自 /mybonus.php 的 #slidingDiv 已不存在。
         requestConfig: { url: "/userdetails.php" },
         assertion: { id: "params.id" },
         selectors: {
