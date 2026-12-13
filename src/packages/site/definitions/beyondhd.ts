@@ -6,6 +6,7 @@ import type { AxiosRequestConfig, AxiosResponse } from "axios";
 
 import {
   EResultParseStatus,
+  ETorrentStatus,
   type ISearchInput,
   type ISiteMetadata,
   type IUserInfo,
@@ -16,6 +17,158 @@ import {
 } from "../types";
 import PrivateSite from "../schemas/AbstractPrivateSite.ts";
 import { buildCategoryOptionsFromList, convertIsoDurationToSeconds } from "../utils";
+
+// Beyond-HD 普通列表页（/torrents）与热门页（/torrents/popular）共用的 DOM 选择器
+const bhdListCommonSelectors: NonNullable<ISiteMetadata["list"]>[number]["selectors"] = {
+  keywords: {
+    selector: ":self",
+    elementProcess: (doc: Document) => {
+      const input =
+        doc.querySelector<HTMLInputElement>("form.form-torrent-search input[name='search']") ??
+        doc.querySelector<HTMLInputElement>("input#query");
+      const inputVal = input?.value?.trim();
+      if (inputVal) return inputVal;
+      try {
+        return new URL(doc.URL).searchParams.get("search")?.trim() ?? "";
+      } catch {
+        return "";
+      }
+    },
+  },
+  rows: { selector: "div.table-torrents table > tbody > tr:has(a.torrent-name)" },
+  id: {
+    selector: "a.torrent-name",
+    elementProcess: (el: HTMLAnchorElement) => {
+      const attrId = el.getAttribute("torrent")?.trim();
+      if (attrId && /^\d+$/.test(attrId)) return attrId;
+      const href = el.getAttribute("href")?.trim() ?? "";
+      const path = href.split(/[?#]/, 1)[0].replace(/\/+$/, "");
+      return path.match(/\.(\d+)$/)?.[1] || href;
+    },
+  },
+  title: { selector: "a.torrent-name" },
+  url: { selector: "a.torrent-name", attr: "href" },
+  link: { selector: "a[href*='/download/']", attr: "href" },
+  cover: {
+    selector: "img.torrent-poster-img-small",
+    attr: "src",
+    filters: [(src: string) => (src.includes("/img/person.png") ? "" : src)],
+  },
+  time: {
+    selector: "span.text-age",
+    filters: [
+      { name: "parseTTL" },
+      // 非标准相对时间解析失败时 parseTTL 返回原串，转为空串由基类删除 time，避免 parseTimeWithZone 抛错清空整页
+      (val: number | string) => (typeof val === "number" && Number.isFinite(val) ? val : ""),
+    ],
+  },
+  size: {
+    selector: "span.text-size",
+    filters: [{ name: "parseSize" }],
+  },
+  author: {
+    selector: ["span.font-smaller a.beta-link-hide", "span.font-smaller i.fa-user-secret"],
+    text: "N/A",
+    elementProcess: (el: HTMLElement) => (el.tagName === "A" ? el.textContent?.trim() || undefined : "ANONYMOUS"),
+  },
+  category: {
+    selector: "td[id^='resulttorrent'] i.torrent-icon",
+    attr: "title",
+    filters: [(title: string) => title.replace(/\s+Torrent$/i, "").trim()],
+  },
+  seeders: { selector: ["td.torrent-seeders span[title='Seeders']", "td.torrent-seeders"] },
+  leechers: { selector: ["td.torrent-leechers span[title='Leechers']", "td.torrent-leechers"] },
+  comments: {
+    selector: "span.commenttorrentbuttons span[id^='commenttorrentcount']",
+    filters: [{ name: "parseNumber" }],
+  },
+  status: {
+    // 实站核对：BHD 列表页状态图标位于末列直接子 <i>（绿苗 Seeding、粉红下箭头 Not Seeding=下载中、青勾 Snatched、灰叉 Not Snatched）
+    selector:
+      "td:last-child > i.fa-seedling, td:last-child > i.fa-arrow-down, td:last-child > i.fa-check[title='Snatched'], td:last-child > i.fa-times",
+    text: ETorrentStatus.unknown,
+    case: {
+      "i.fa-seedling": ETorrentStatus.seeding,
+      "i.fa-arrow-down": ETorrentStatus.downloading,
+      "i.fa-check[title='Snatched']": ETorrentStatus.completed,
+    },
+  },
+  progress: {
+    selector: "td:last-child > i.fa-seedling, td:last-child > i.fa-check[title='Snatched']",
+    text: 0,
+    case: {
+      "i.fa-seedling, i.fa-check[title='Snatched']": 100,
+    },
+  },
+  tags: [
+    {
+      name: "Free",
+      selector:
+        "span.meta-stat a[href*='free=1'], span.meta-stat a[href*='freeleech=1'], span.meta-stat a[href*='nl=1'], span.meta-stat i.fas.fa-star[title*='100%'], span.meta-stat i.fa-peace[title*='100% Free']",
+      color: "blue",
+    },
+    {
+      // Limited UL 仅表示免费下载且上传计分有上限，单独保留非 Free 名称的说明标签避免被 normalizeTorrentPromotion 折叠丢弃
+      name: "Limited UL",
+      selector: "span.meta-stat a[href*='nl=1'], span.meta-stat i.fa-peace[title*='100% Free']",
+      color: "blue-lighten-3",
+    },
+    {
+      name: "75%",
+      selector: "span.meta-stat a[href*='dl25=1'], span.meta-stat i.fas.fa-star[title*='25% Free']",
+      color: "lime-darken-3",
+    },
+    {
+      name: "50%",
+      selector: "span.meta-stat a[href*='dl50=1'], span.meta-stat i.fas.fa-star[title*='50% Free']",
+      color: "orange",
+    },
+    {
+      name: "25%",
+      selector: "span.meta-stat a[href*='dl75=1'], span.meta-stat i.fas.fa-star[title*='75% Free']",
+      color: "purple",
+    },
+    {
+      name: "可退款",
+      selector: "span.meta-stat a[href*='refund=1'], span.meta-stat i.fa-percentage[title='Refundable']",
+      color: "gray",
+    },
+    {
+      name: "Rescue",
+      selector: "span.meta-stat a[href*='rescue=1'], span.meta-stat i.fa-life-ring[title='Rescuable']",
+    },
+    {
+      name: "Rewind",
+      selector: "span.meta-stat a[href*='rewind=1'], span.meta-stat i.fa-popcorn[title='Rewind']",
+    },
+    {
+      name: "Reboot",
+      selector: "span.meta-stat a[href*='reboot=1'], span.meta-stat i.fa-redo[title='Rebootable']",
+    },
+    {
+      name: "完结",
+      selector: "a[href*='pack=1'], i.fa-tv-retro[title='TV Pack']",
+    },
+    {
+      // 注意：非匿名上传者的 span.font-smaller 也带 .badge-internal，限定在分类列 td[id^='resulttorrent'] 内的官标/Quality Seal
+      name: "官方",
+      selector:
+        "td[id^='resulttorrent'] span.badge-null.badge-internal, td[id^='resulttorrent'] i[title$='Quality Seal']",
+      color: "blue-darken-2",
+    },
+    {
+      name: "置顶",
+      selector: "td.bg-pinned, i.fa-thumbtack",
+      color: "red",
+    },
+    {
+      // BHD 全站实行 H&R 规则，借由 rows 必有的 a.torrent-name 标记，避免 `*` 全子树遍历
+      name: "H&R",
+      selector: "a.torrent-name",
+      color: "red",
+    },
+  ],
+};
 
 export const siteMetadata: ISiteMetadata = {
   version: 2,
@@ -215,8 +368,22 @@ export const siteMetadata: ISiteMetadata = {
     },
   },
 
-  // 该站种子列表页并不提供种子下载直链，且无法拼接获得
-  list: [],
+  list: [
+    {
+      // /torrents/popular 第 10 列为 Rank 而非完成数，单独匹配以省略 completed 字段
+      urlPattern: ["^https?://[^/?#]+/torrents/popular/?(?:[?#].*)?$"],
+      mergeSearchSelectors: false,
+      selectors: bhdListCommonSelectors,
+    },
+    {
+      urlPattern: ["^https?://[^/?#]+/torrents/?(?:[?#].*)?$"],
+      mergeSearchSelectors: false,
+      selectors: {
+        ...bhdListCommonSelectors,
+        completed: { selector: "td.torrent-completes span[title='Times Completed']" },
+      },
+    },
+  ],
 
   detail: {
     urlPattern: ["/torrents/(.+)\\.(\\d+)"],
@@ -639,9 +806,13 @@ export default class BeyondHD extends PrivateSite {
 
   protected override parseTorrentRowForTags(
     torrent: Partial<ITorrent>,
-    row: IBhdRawTorrent,
+    row: Element | IBhdRawTorrent,
     searchConfig: ISearchInput,
   ): Partial<ITorrent> {
+    if (row instanceof Element) {
+      return super.parseTorrentRowForTags(torrent, row, searchConfig);
+    }
+
     const tags: ITorrentTag[] = [];
 
     const statusTags: Record<string, { name: string; color?: string }> = {
@@ -649,8 +820,7 @@ export default class BeyondHD extends PrivateSite {
       promo25: { name: "75%", color: "lime-darken-3" },
       promo50: { name: "50%", color: "orange" },
       promo75: { name: "25%", color: "purple" },
-      freeleech: { name: "Freeleech", color: "blue" },
-      limited: { name: "Freeleech(UL)", color: "blue-lighten-3" },
+      freeleech: { name: "Free", color: "blue" },
       rewind: { name: "Rewind" },
       refund: { name: "Refund" },
       rescue: { name: "Rescue" },
@@ -662,6 +832,10 @@ export default class BeyondHD extends PrivateSite {
       if (key in row && (row as Record<string, any>)[key] === 1) {
         tags.push(statusTags[key as keyof typeof statusTags]);
       }
+    }
+
+    if (row.limited === 1) {
+      tags.push({ name: "Free", color: "blue" }, { name: "Limited UL", color: "blue-lighten-3" });
     }
 
     // TODO: 增加更多中文化tag，与NPHP体验一致

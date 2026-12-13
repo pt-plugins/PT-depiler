@@ -42,8 +42,10 @@ export const siteMetadata: ISiteMetadata = {
   tags: ["综合"],
 
   type: "public",
-  urls: ["https://torrenttip253.top/"],
+  urls: ["https://torrenttip256.top/"],
   legacyUrls: [
+    "https://torrenttip254.top/",
+    "https://torrenttip255.top/",
     "https://torrenttip232.top/",
     "https://torrenttip233.top/",
     "https://torrenttip234.top/",

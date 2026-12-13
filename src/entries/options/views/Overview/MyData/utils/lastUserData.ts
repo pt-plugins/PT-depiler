@@ -59,10 +59,10 @@ export async function initTableData() {
       siteMeta.type === "public" ||
       // 根据配置决定是否显示已死亡站点的用户信息
       (!configStore.userInfo.showDeadSiteInOverview && siteMeta.isDead) ||
-      // 根据配置决定是否显示设置了离线模式或不允许查询用户信息的站点
+      // 根据配置决定是否显示设置了离线模式、不支持或不允许查询用户信息的站点
       (!siteMeta.isDead &&
         !configStore.userInfo.showPassedSiteInOverview &&
-        (siteUserConfig.isOffline || siteUserConfig.allowQueryUserInfo === false))
+        (siteUserConfig.isOffline || !siteMeta.hasUserInfo || siteUserConfig.allowQueryUserInfo === false))
     ) {
       continue;
     }

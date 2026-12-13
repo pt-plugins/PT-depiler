@@ -22,5 +22,9 @@ export const siteMetadata: ISiteMetadata = {
   type: "private",
   schema: "Unit3D",
 
-  urls: ["https://unwalled.cc/"],
+  // 2026-12-11 域名迁移：.cc 已 302 到 GitHub Pages 的「Moving」占位页（183B，无标题），
+  // .me 实测 200 跳 /login，标题「Login - Unwalled」。
+  urls: ["https://unwalled.me/"],
+
+  legacyUrls: ["https://unwalled.cc/"],
 };

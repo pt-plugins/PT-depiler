@@ -1,17 +1,12 @@
 <script setup lang="ts">
-import { computed, ref, shallowRef, watch } from "vue";
-import { useRoute } from "vue-router";
+import { computed, onScopeDispose, ref, shallowRef, watch } from "vue";
+import { isNavigationFailure, NavigationFailureType, useRoute, useRouter, type LocationQueryRaw } from "vue-router";
+import { useRouteQuery } from "@vueuse/router";
 import { useI18n } from "vue-i18n";
 import { useDisplay, type DataTableHeader } from "vuetify";
-import {
-  EResultParseStatus,
-  ETorrentStatus,
-  getTorrentVolumeFactors,
-  normalizeTorrentPromotion,
-  promotionToTags,
-} from "@ptd/site";
+import { EResultParseStatus, ETorrentStatus, getTorrentVolumeFactors, promotionToTags } from "@ptd/site";
 
-import { useMetadataStore } from "@/options/stores/metadata.ts";
+import { sanitizeSearchFilter, useMetadataStore } from "@/options/stores/metadata.ts";
 import { useConfigStore } from "@/options/stores/config.ts";
 import { useRuntimeStore } from "@/options/stores/runtime.ts";
 import { useTableColumnFit } from "@/options/directives/useTableColumnFit.ts";
@@ -35,22 +30,11 @@ import { doSearch, retrySearch, searchPlanStatus, searchQueue } from "./utils/se
 
 const { t } = useI18n();
 const route = useRoute();
+const router = useRouter();
 const configStore = useConfigStore();
 const metadataStore = useMetadataStore();
 const runtimeStore = useRuntimeStore();
 const display = useDisplay();
-
-/**
- * 只对「搜索快照」在加载时做一次归一（数据是 sendMessage 回来的普通对象，尚未进入 Pinia store）。
- *
- * 注意：不要在 setup 里对 runtimeStore.search.searchResult 做实时归一 —— runtime store 用
- * sessionStorage 持久化，且每次 mutation 都会触发整份 state 的序列化；逐条改种子会引发
- * N 次全量写入（devtools 里表现为单次 135s 的 RunTask + 大量 setItem）。
- * 实时搜索结果在 offscreen（getSiteSearchResult）阶段已经归一过了，无需重复计算。
- */
-function normalizeSnapshotPromotions(items: ISearchResultTorrent[] = []) {
-  items.forEach((item) => normalizeTorrentPromotion(item));
-}
 
 const showAdvanceFilterGenerateDialog = ref<boolean>(false);
 const showSearchStatusDialog = ref<boolean>(false);
@@ -146,25 +130,76 @@ const { tableFilterRef, tableWaitFilterRef, tableFilterFn, buildAdvanceItemProps
 // 使用 shallowRef 优化：种子对象数组不需要深度响应式，提升性能
 const tableSelectedRaw = shallowRef<ISearchResultTorrent[]>([]);
 
+/**
+ * 筛选词 × 地址栏 filters × metadataStore.lastSearchFilter（ #1480 ）
+ *
+ * 读取时的优先级，自高到低：
+ *  1. 地址栏 filters：写在链接里（收藏 / 分享 / 前进后退 / 手动修改），进入页面或变化时以它为准；
+ *     没带 filters 的跳转不改变当前筛选词；
+ *  2. 上一次的筛选词：仅在地址栏没有 filters 且开启 saveLastFilter 时作为初始值，见 utils/filter.ts；
+ *  3. 都没有时为空。
+ *
+ * 筛选词变化后写回两处，这样收藏页面即可同时保存搜索词与筛选词：
+ *  - store：utils/filter.ts 在 saveLastFilter 开启时调用 setLastSearchFilter；
+ *  - 地址栏：routeFilters（useRouteQuery），见下方 syncFiltersToRoute。
+ *
+ * 搜索快照只恢复结果集、不保存筛选词，所以上面的优先级在快照页同样适用。
+ */
+
+/** 地址栏里的筛选词：与 route.query.filters 双向绑定，写回用 replace、不新增历史记录 */
+const routeFilters = useRouteQuery("filters");
+
+/** 地址栏 filters 的值（`?filters` / `?filters=` 视为空串），没带时返回 undefined */
+function getRouteFilters(value: typeof routeFilters.value): string | undefined {
+  if (value === undefined) return undefined;
+  return (Array.isArray(value) ? value[0] : value) ?? "";
+}
+
+/** 把筛选词应用到输入框与高级筛选字典；需在 doSearch 之后调用，否则会被其中的站点筛选重置覆盖 */
+function applyFilters(filters: string) {
+  buildFilterDictFn(filters);
+  tableWaitFilterRef.value = filters;
+}
+
+/** 搜索已触发：把一次性的强制搜索信号 flush 从地址栏清掉，其余参数不动 */
+function removeRouteFlush() {
+  const query: LocationQueryRaw = { ...route.query };
+  delete query.flush;
+  router.replace({ query });
+}
+
+/**
+ * 把当前筛选词写回地址栏：只更新 filters（为空时移除）。
+ * 地址栏里还有 flush 时先不写 —— useRouteQuery 写回会把地址栏里的其它参数原样带上，而 flush 是一次性的
+ * 强制搜索信号，不能随 query 同步残留；清掉之后上面的 watch 会再执行到这里。
+ */
+function syncFiltersToRoute() {
+  if (route.query.flush !== undefined) return;
+  routeFilters.value = sanitizeSearchFilter(tableFilterRef.value) || undefined;
+}
+
 watch(
   () => route.query,
   (newParams, oldParams) => {
     if (newParams.snapshot) {
-      metadataStore
-        .getSearchSnapshotData(newParams.snapshot as string)
-        .then((data) => {
-          if (data) {
-            // 在进入 Pinia store 之前对普通对象做一次归一，避免逐条 mutation 触发 sessionStorage 全量写入
-            normalizeSnapshotPromotions(data.searchResult);
-            runtimeStore.search = { ...data, snapshot: newParams.snapshot as string };
-          }
-          // 如果启用了快速站点筛选，则重置一下筛选器，以防止快速站点筛选中无站点数据
-          if (configStore.searchEntity.quickSiteFilter) {
-            buildAdvanceItemPropsFn();
-          }
-        })
-        .catch(() => {});
+      // 筛选词写回地址栏时 snapshot 不变，此时不必重复加载快照
+      if (newParams.snapshot !== oldParams?.snapshot) {
+        metadataStore
+          .getSearchSnapshotData(newParams.snapshot as string)
+          .then((data) => {
+            if (data) {
+              runtimeStore.search = { ...data, snapshot: newParams.snapshot as string };
+            }
+            // 如果启用了快速站点筛选，则重置一下筛选器，以防止快速站点筛选中无站点数据
+            if (configStore.searchEntity.quickSiteFilter) {
+              buildAdvanceItemPropsFn();
+            }
+          })
+          .catch(() => {});
+      }
     } else {
+      // flush 是 Topbar 等组件留下的一次性强制搜索信号：只要这次跳转带了它就重新搜索，哪怕 search / plan 没变。
+      // 搜索触发后在下方把它从地址栏清掉，下一次带 flush 的跳转才会再次触发
       if (
         newParams.flush ||
         (newParams.search && newParams.search != oldParams?.search) ||
@@ -176,8 +211,36 @@ watch(
         doSearch((newParams.search as string) ?? "", (newParams.plan as string) ?? "default", true);
       }
     }
+
+    // 搜索触发后把一次性的 flush 从地址栏清掉，下一次带 flush 的跳转才会再次触发
+    if (newParams.flush) removeRouteFlush();
+
+    const filters = getRouteFilters(routeFilters.value);
+    if (filters === undefined) {
+      // 没带 filters：保持当前筛选词并写回地址栏
+      syncFiltersToRoute();
+    } else if (filters !== sanitizeSearchFilter(tableFilterRef.value)) {
+      // 与当前筛选词一致时不动输入框：多半是写回地址栏引起的，此时输入框里可能有更新的输入
+      applyFilters(filters);
+    }
   },
   { immediate: true },
+);
+
+// 筛选词变化后写回地址栏；用防抖后的 tableFilterRef，避免输入过程中频繁 replace
+watch(tableFilterRef, syncFiltersToRoute);
+
+/**
+ * 清 flush 的 replace 在途时可能被取消：vue-router 的 push 先登记目标、再判断是否重复导航，
+ * 所以搜索刚触发就再按一次回车（同关键词 → 重复导航）会把正在进行的清理取消掉，flush 留在地址栏，
+ * 之后同关键词的强制搜索全成了重复导航。重复导航不触发上面的 watch，在这里补清一次
+ */
+onScopeDispose(
+  router.afterEach((_to, _from, failure) => {
+    if (route.query.flush !== undefined && isNavigationFailure(failure, NavigationFailureType.duplicated)) {
+      removeRouteFlush();
+    }
+  }),
 );
 
 const isSearchingParsed = ref<boolean>(searchQueue.isPaused);
@@ -236,6 +299,19 @@ const sizeGroupPalette = ["#F44336", "#2196F3", "#4CAF50", "#FF9800", "#9C27B0",
 // sizeKey 以表格中实际展示的大小文本为准：web 解析出的 1.02 GiB 与 API 给出的 bytes 只要展示一致就会同组
 const getSizeKey = (size?: number) => (size ? String(formatSize(size)) : "");
 
+/**
+ * 色条分组只依赖「表格当前显示的行」（ #1790 ）：VDataTable 不暴露内部 filteredItems，
+ * 但会通过 update:currentItems 抛回当前页已筛选、已排序的 item（内部项，种子本体在 .raw 上），
+ * 直接拿它分组即可，既不用自己再跑一遍 tableFilterFn，也天然与表格的筛选 / 排序 / 分页一致。
+ * 作用域是「当前页」：翻页后颜色按该页的种子重新编号（同大小的种子在按大小排序时总是相邻，
+ * 只有正好被页边界拆开的一对才拿不到同一种颜色）。
+ */
+const tableCurrentItems = shallowRef<ISearchResultTorrent[]>([]);
+
+function updateTableCurrentItems(items: any[] = []) {
+  tableCurrentItems.value = items.map((item) => item?.raw ?? item).filter(Boolean);
+}
+
 const sizeGroupColors = computed(() => {
   const colors = new Map<string, string>();
   const sortBy = configStore.tableBehavior.SearchEntity.sortBy;
@@ -245,8 +321,10 @@ const sizeGroupColors = computed(() => {
     return colors;
   }
 
+  // 只统计表格当前显示的行（ #1790 ）：否则筛选后相邻两行可能落到同一个颜色下标上，看起来像是
+  // 「同大小」，反而失去了区分作用 —— 按当前可见的种子重新编号，相邻分组必然不同色
   const groups = new Map<string, { size: number; count: number }>();
-  for (const item of runtimeStore.search.searchResult) {
+  for (const item of tableCurrentItems.value) {
     if (!item.size) continue;
     const key = getSizeKey(item.size);
     const group = groups.get(key);
@@ -257,11 +335,13 @@ const sizeGroupColors = computed(() => {
     }
   }
 
-  // 按 size 升序编号（仅在 count > 1 时才画出色条）
+  // 按 size 升序编号，且只有 count > 1 的分组才画出色条；色条下标只在这些「画得出来」的分组之间递增，
+  // 这样筛选后相邻的两个分组一定不同色（ #1790 ）
+  let colorIndex = 0;
   [...groups.entries()]
     .sort(([, a], [, b]) => a.size - b.size)
-    .forEach(([key, { count }], index) => {
-      if (count > 1) colors.set(key, sizeGroupPalette[index % sizeGroupPalette.length]!);
+    .forEach(([key, { count }]) => {
+      if (count > 1) colors.set(key, sizeGroupPalette[colorIndex++ % sizeGroupPalette.length]!);
     });
 
   return colors;
@@ -566,6 +646,7 @@ const { tableRef: fitTableRef, fittedHeaders, tableClass: fitTableClass } = useT
         return-object
         @update:itemsPerPage="(v) => configStore.updateTableBehavior('SearchEntity', 'itemsPerPage', v)"
         @update:sortBy="(v) => configStore.updateTableBehavior('SearchEntity', 'sortBy', v)"
+        @update:currentItems="updateTableCurrentItems"
       >
         <!-- 站点图标 -->
         <template #item.site="{ item }">

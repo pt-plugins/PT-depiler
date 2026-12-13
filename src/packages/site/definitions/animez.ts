@@ -2,7 +2,12 @@
  * @JackettDefinitions https://github.com/Jackett/Jackett/blob/master/src/Jackett.Common/Indexers/Definitions/AnimeZ.cs
  */
 import { ISearchInput, ISiteMetadata, ITorrent, ITorrentTag, IUserInfo } from "../types";
-import AvistazNetwork, { SchemaMetadata, IAvzNetRawTorrent } from "../schemas/AvistazNetwork.ts";
+import AvistazNetwork, {
+  SchemaMetadata,
+  IAvzNetRawTorrent,
+  avzNetUserInfo,
+  enableAvistazUserInfoFetching,
+} from "../schemas/AvistazNetwork.ts";
 import { definedFilters } from "../utils/filter.ts";
 
 const profileRootSelector = "main > div > div > div:first-child";
@@ -110,69 +115,71 @@ export const siteMetadata: ISiteMetadata = {
 
   userInputSettingMeta: [...SchemaMetadata.userInputSettingMeta!],
 
-  userInfo: {
-    pickLast: ["name"],
-    selectors: {
-      ...SchemaMetadata.userInfo.selectors!,
-      name: {
-        selector: ":self",
-        elementProcess: (document: Document) =>
-          getText(document.querySelector(`${profileHeaderSelector} > div:first-child`)) ||
-          document.title.split(" - ")[0],
-      },
-      levelName: {
-        selector: ":self",
-        elementProcess: (document: Document) =>
-          getText(document.querySelector(`${profileHeaderSelector} > div:nth-child(2) > span.badge.badge-sm`)) ||
-          getText(document.querySelector(`${profileHeaderSelector} span.badge.badge-sm`)),
-      },
-      uploaded: {
-        selector: ":self",
-        elementProcess: (document: Document) => getAnimeZDatagridValue(document, "Uploaded"),
-        filters: [{ name: "parseSize" }],
-      },
-      downloaded: {
-        selector: ":self",
-        elementProcess: (document: Document) => getAnimeZDatagridValue(document, "Downloaded"),
-        filters: [{ name: "parseSize" }],
-      },
-      ratio: {
-        selector: ":self",
-        elementProcess: (document: Document) => getAnimeZDatagridValue(document, "Ratio"),
-        filters: [parseAnimeZNumber],
-      },
-      bonus: {
-        selector: ":self",
-        elementProcess: (document: Document) => getAnimeZDatagridValue(document, "Bonus Points"),
-        filters: [{ name: "parseNumber" }],
-      },
-      uploads: {
-        selector: ":self",
-        elementProcess: (document: Document) => getAnimeZDatagridValue(document, "Uploads"),
-        filters: [{ name: "parseNumber" }],
-      },
-      seeding: {
-        selector: ":self",
-        elementProcess: (document: Document) => getAnimeZDatagridValue(document, "Seeding"),
-        filters: [{ name: "parseNumber" }],
-      },
-      leeching: {
-        selector: ":self",
-        elementProcess: (document: Document) => getAnimeZDatagridValue(document, "Leeching"),
-        filters: [{ name: "parseNumber" }],
-      },
-      joinTime: {
-        selector: ":self",
-        elementProcess: (document: Document) => getAnimeZDatagridValue(document, "Member Since"),
-        filters: [{ name: "parseTime", args: ["MMMM dd, yyyy"] }],
-      },
-      lastAccessAt: {
-        selector: ":self",
-        elementProcess: (document: Document) => getAnimeZDatagridValue(document, "Last Seen"),
-        filters: [{ name: "parseTTL" }],
-      },
-    },
-  },
+  userInfo: enableAvistazUserInfoFetching
+    ? {
+        pickLast: ["name"],
+        selectors: {
+          ...avzNetUserInfo.selectors!,
+          name: {
+            selector: ":self",
+            elementProcess: (document: Document) =>
+              getText(document.querySelector(`${profileHeaderSelector} > div:first-child`)) ||
+              document.title.split(" - ")[0],
+          },
+          levelName: {
+            selector: ":self",
+            elementProcess: (document: Document) =>
+              getText(document.querySelector(`${profileHeaderSelector} > div:nth-child(2) > span.badge.badge-sm`)) ||
+              getText(document.querySelector(`${profileHeaderSelector} span.badge.badge-sm`)),
+          },
+          uploaded: {
+            selector: ":self",
+            elementProcess: (document: Document) => getAnimeZDatagridValue(document, "Uploaded"),
+            filters: [{ name: "parseSize" }],
+          },
+          downloaded: {
+            selector: ":self",
+            elementProcess: (document: Document) => getAnimeZDatagridValue(document, "Downloaded"),
+            filters: [{ name: "parseSize" }],
+          },
+          ratio: {
+            selector: ":self",
+            elementProcess: (document: Document) => getAnimeZDatagridValue(document, "Ratio"),
+            filters: [parseAnimeZNumber],
+          },
+          bonus: {
+            selector: ":self",
+            elementProcess: (document: Document) => getAnimeZDatagridValue(document, "Bonus Points"),
+            filters: [{ name: "parseNumber" }],
+          },
+          uploads: {
+            selector: ":self",
+            elementProcess: (document: Document) => getAnimeZDatagridValue(document, "Uploads"),
+            filters: [{ name: "parseNumber" }],
+          },
+          seeding: {
+            selector: ":self",
+            elementProcess: (document: Document) => getAnimeZDatagridValue(document, "Seeding"),
+            filters: [{ name: "parseNumber" }],
+          },
+          leeching: {
+            selector: ":self",
+            elementProcess: (document: Document) => getAnimeZDatagridValue(document, "Leeching"),
+            filters: [{ name: "parseNumber" }],
+          },
+          joinTime: {
+            selector: ":self",
+            elementProcess: (document: Document) => getAnimeZDatagridValue(document, "Member Since"),
+            filters: [{ name: "parseTime", args: ["MMMM dd, yyyy"] }],
+          },
+          lastAccessAt: {
+            selector: ":self",
+            elementProcess: (document: Document) => getAnimeZDatagridValue(document, "Last Seen"),
+            filters: [{ name: "parseTTL" }],
+          },
+        },
+      }
+    : undefined,
 
   levelRequirements: [
     {
