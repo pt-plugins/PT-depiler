@@ -5,7 +5,7 @@
  */
 import type { ISiteMetadata, ITorrent } from "../types";
 import { ETorrentStatus } from "../types";
-import { buildCategoryOptionsFromDict, parseSizeString } from "../utils";
+import { buildCategoryOptionsFromDict } from "../utils";
 import PrivateSite from "../schemas/AbstractPrivateSite";
 
 // U-232 V4.5 分类，取自 Jackett 定义（PTPP 未提供分类表）
@@ -187,56 +187,35 @@ export const siteMetadata: ISiteMetadata = {
     pickLast: ["id", "name"],
     process: [
       {
-        requestConfig: { url: "/mybonus.php" },
+        // 先在登录页取 id，再带 id 请求资料页。选择器以 issue #1806 附件的实测登录页
+        // （userdetails.html）为准：顶部 #userstats 栏的统计链接与导航 Profile 链接
+        // 均为当前用户自己的 userdetails.php?id=<id>（实测 70740），优先取统计栏
+        // 作用域内的链接，取不到再回落到页面内首个 userdetails 链接（Profile）。
+        requestConfig: { url: "/index.php" },
         selectors: {
           id: {
-            selector: "a[class*='user']",
-            attr: "class",
-            filters: [(value: string) => (value.match(/\d+/) ?? [""])[0]],
+            selector: ["#userstats a[href*='userdetails.php?id=']", "a[href*='userdetails.php?id=']"],
+            attr: "href",
+            filters: [{ name: "querystring", args: ["id"] }],
           },
-          name: { selector: ".user" },
-          levelName: { selector: "#slidingDiv > div:nth-child(2) > span.slide_b > b" },
-          bonus: {
-            selector: "thead > tr:first-child",
-            elementProcess: (element: HTMLElement) => {
-              const text = element.textContent ?? "";
-              const match = text.match(/current (.*) ]/);
-              return (match ? match[1] : text).trim() || undefined;
-            },
-          },
-          uploaded: {
-            selector: "#slidingDiv > div:nth-child(9) > span:nth-child(2)",
-            filters: [{ name: "parseSize" }],
-          },
-          downloaded: {
-            selector: "#slidingDiv > div:nth-child(10) > span:nth-child(2)",
-            filters: [{ name: "parseSize" }],
-          },
-          seeding: {
-            selector: "#slidingDiv > div:nth-child(11) > span:nth-child(2)",
-            filters: [{ name: "parseNumber" }],
-          },
-          leeching: {
-            selector: "#slidingDiv > div:nth-child(12) > span:nth-child(2)",
-            filters: [{ name: "parseNumber" }],
-          },
-          bonusPerHour: { selector: "tbody:nth-of-type(2) > tr:first-child > td:nth-child(2)" },
         },
       },
       {
+        // 上传/下载/做种等统计在 userdetails.php 顶部 #userstats 统计栏，入站时间在
+        // General 标签页 div#general 内。旧版取自 /mybonus.php 的 #slidingDiv 已不存在。
         requestConfig: { url: "/userdetails.php" },
         assertion: { id: "params.id" },
         selectors: {
+          name: { selector: "span.user > b" },
+          levelName: { selector: "img[src*='pic/class/']", attr: "alt" },
+          bonus: { selector: "span[title='Seedbonus/Karma'] > a", filters: [{ name: "parseNumber" }] },
+          uploaded: { selector: "a[title='Uploaded'] > span", filters: [{ name: "parseSize" }] },
+          downloaded: { selector: "a[title='Downloaded'] > span", filters: [{ name: "parseSize" }] },
+          seeding: { selector: "a[title='Seeding Torrents'] > span", filters: [{ name: "parseNumber" }] },
+          leeching: { selector: "a[title='Leeching Torrents'] > span", filters: [{ name: "parseNumber" }] },
           joinTime: {
-            selector: "#general > table > tbody > tr:nth-child(1) > td:nth-child(2)",
-            filters: [{ name: "parseTime" }],
-          },
-          seedingSize: {
-            selector: "div[id*='seeding'] > span",
-            elementProcess: (element: HTMLElement) => {
-              const match = (element.textContent ?? "").match(/:\s*(.*)/);
-              return match ? parseSizeString(match[1]) : undefined;
-            },
+            selector: "div#general > table tr:first-child > td:nth-child(2)",
+            filters: [{ name: "parseTime", args: ["MMM dd yyyy, h:mm a"] }],
           },
         },
       },
