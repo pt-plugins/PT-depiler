@@ -165,11 +165,7 @@ export async function setSiteLastUserInfo(userData: IUserInfo, deferHistory: boo
     // 存储用户信息到 userInfo 中（仅当获取成功时）
     // deferHistory：批量刷新时不在每个站点上整份读写，交给本轮结束的 setSiteUserInfoHistory
     if (!deferHistory && userData.status === EResultParseStatus.success) {
-      const userInfoStore = ((await sendMessage("getExtStorage", "userInfo")) ?? {}) as TUserInfoStorageSchema;
-      userInfoStore[site] ??= {};
-      const dateTime = format(userData.updateAt, "yyyy-MM-dd");
-      userInfoStore[site][dateTime] = userData;
-      await sendMessage("setExtStorage", { key: "userInfo", value: userInfoStore });
+      await setSiteUserInfoHistory([userData], { immediate: true });
     }
 
     // 返回最终落盘的数据（含刷新失败保留旧值时的浅拷贝合并结果）
@@ -177,38 +173,104 @@ export async function setSiteLastUserInfo(userData: IUserInfo, deferHistory: boo
   }))!;
 }
 
+interface IPendingUserInfoHistory {
+  key: string;
+  site: string;
+  date: string;
+  userData: IUserInfo;
+}
+
 /**
- * 批量写入本轮成功抓取的用户信息历史。
+ * 待写入的历史记录：key 为 `site#yyyy-MM-dd`，同一站点同一天只保留最后一次。
  *
- * 单个站点一次全量「读—改—写」的代价与整份 userInfo 体积成正比（实测 13.9 MB 时
- * 一次 set ≈ 3.4 s、一次 get ≈ 0.6 s），70 个站点串行就是 200 秒级别的刷新（#1819）。
- * 合并成一次写入后，一轮的代价从 O(站点数 × 历史体积) 降回 O(历史体积)。
+ * offscreen 基本常驻，所以先在内存里攒批再提交：单次提交要把整份 userInfo 读出来再写回去，
+ * 一次全量读写的代价与历史体积成正比（本地实测 13.9 MB 时一次 set 约 3.4 s、一次 get 约 0.6 s），
+ * 逐站点提交就是 70 次这样的读写，即 #1819 里一轮 200 秒的来源。
  */
-export async function setSiteUserInfoHistory(entries: IUserInfo[]): Promise<void> {
-  if (entries.length === 0) {
+const pendingUserInfoHistory = new Map<string, IPendingUserInfoHistory>();
+
+/** 攒批窗口：每隔 5 秒或攒够 5 条以上就提交一次，尽量少丢已被强杀打断的进度 */
+const USER_INFO_HISTORY_FLUSH_INTERVAL_MS = 5_000;
+const USER_INFO_HISTORY_FLUSH_THRESHOLD = 5;
+
+let userInfoHistoryFlushTimer: ReturnType<typeof setTimeout> | undefined;
+
+/**
+ * userInfo 的读改写链：攒批提交、单站立即写入、删除历史都排在这条链上。
+ * 三者都是「读整份、改、写回整份」，串行才能避免后写覆盖先写。
+ */
+let userInfoWriteChain: Promise<void> = Promise.resolve();
+
+function runOnUserInfoWriteChain(task: () => Promise<void>): Promise<void> {
+  const run = userInfoWriteChain.then(task);
+  userInfoWriteChain = run.catch(() => {});
+  return run;
+}
+
+function scheduleUserInfoHistoryFlush(delay: number = USER_INFO_HISTORY_FLUSH_INTERVAL_MS) {
+  if (userInfoHistoryFlushTimer !== undefined || pendingUserInfoHistory.size === 0) {
+    return;
+  }
+  userInfoHistoryFlushTimer = setTimeout(() => {
+    userInfoHistoryFlushTimer = undefined;
+    void commitPendingUserInfoHistory();
+  }, delay);
+}
+
+/** 把缓冲区里的记录合并进存储并落盘 */
+async function commitPendingUserInfoHistory(): Promise<void> {
+  if (userInfoHistoryFlushTimer !== undefined) {
+    clearTimeout(userInfoHistoryFlushTimer);
+    userInfoHistoryFlushTimer = undefined;
+  }
+  if (pendingUserInfoHistory.size === 0) {
     return;
   }
 
-  return (await setSiteLastUserInfoQueue.add(async () => {
+  // 先把当前批次摘出来：提交期间新到的记录留在缓冲区，等下一次提交
+  const batch = [...pendingUserInfoHistory.values()];
+  pendingUserInfoHistory.clear();
+
+  await runOnUserInfoWriteChain(async () => {
     const userInfoStore = ((await sendMessage("getExtStorage", "userInfo")) ?? {}) as TUserInfoStorageSchema;
-    let written = 0;
-
-    for (const userData of entries) {
-      if (userData.status !== EResultParseStatus.success) {
-        continue; // 历史库只记录成功结果，与原逐站点流程保持一致
-      }
-      userInfoStore[userData.site] ??= {};
-      userInfoStore[userData.site][format(userData.updateAt, "yyyy-MM-dd")] = userData;
-      written += 1;
+    for (const { site, date, userData } of batch) {
+      userInfoStore[site] ??= {};
+      userInfoStore[site][date] = userData;
     }
-
-    if (written === 0) {
-      return;
-    }
-
-    logger({ msg: `setSiteUserInfoHistory for ${written} sites` });
     await sendMessage("setExtStorage", { key: "userInfo", value: userInfoStore });
-  }))!;
+    logger({ msg: `setSiteUserInfoHistory for ${batch.length} records` });
+  });
+}
+
+/**
+ * 写入用户信息历史。
+ *
+ * 默认进缓冲区，攒够 `USER_INFO_HISTORY_FLUSH_THRESHOLD` 条或等到下一次 5 秒窗口再一次性提交；
+ * `immediate` 用于单站手动刷新：调用方随后要看历史，不能等攒批。
+ */
+export async function setSiteUserInfoHistory(
+  entries: IUserInfo[],
+  options: { immediate?: boolean } = {},
+): Promise<void> {
+  for (const userData of entries) {
+    if (userData.status !== EResultParseStatus.success) {
+      continue; // 历史库只记录成功结果，与原逐站点流程保持一致
+    }
+    const date = format(userData.updateAt, "yyyy-MM-dd");
+    const key = `${userData.site}#${date}`;
+    pendingUserInfoHistory.set(key, { key, site: userData.site, date, userData });
+  }
+
+  if (pendingUserInfoHistory.size === 0) {
+    return;
+  }
+
+  if (options.immediate || pendingUserInfoHistory.size > USER_INFO_HISTORY_FLUSH_THRESHOLD) {
+    await commitPendingUserInfoHistory();
+    return;
+  }
+
+  scheduleUserInfoHistoryFlush();
 }
 
 onMessage("setSiteUserInfoHistory", async ({ data: entries }) => {
@@ -226,9 +288,16 @@ onMessage("getSiteUserInfo", async ({ data: siteId }) => {
 });
 
 onMessage("removeSiteUserInfo", async ({ data: { siteId, date } }) => {
-  const userInfoStore = ((await sendMessage("getExtStorage", "userInfo")) ?? {}) as TUserInfoStorageSchema;
+  // 先丢掉缓冲区里、即将被删除的那几天，避免稍后提交时又写回去
   for (const day of date) {
-    unset(userInfoStore, `${siteId}.${day}`);
+    pendingUserInfoHistory.delete(`${siteId}#${day}`);
   }
-  await sendMessage("setExtStorage", { key: "userInfo", value: userInfoStore! });
+
+  await runOnUserInfoWriteChain(async () => {
+    const userInfoStore = ((await sendMessage("getExtStorage", "userInfo")) ?? {}) as TUserInfoStorageSchema;
+    for (const day of date) {
+      unset(userInfoStore, `${siteId}.${day}`);
+    }
+    await sendMessage("setExtStorage", { key: "userInfo", value: userInfoStore! });
+  });
 });
