@@ -199,7 +199,14 @@ interface ProtocolMap extends TMessageMap {
   clearDownloadHistory(): void;
 
   // 2.4 用户信息 ( utils/userInfo )
-  getSiteUserInfoResult(siteId: TSiteID): IUserInfo;
+  /**
+   * 抓取并落盘某站点的用户信息。
+   * 后台批量刷新传 `{ siteId, deferHistory: true }`：只更新 `metadata.lastUserInfo`（小对象、UI 立即要用），
+   * 历史留到本轮结束由 `setSiteUserInfoHistory` 一次性写入，避免每个站点都整份读写一次 userInfo（#1819）。
+   */
+  getSiteUserInfoResult(data: TSiteID | { siteId: TSiteID; deferHistory?: boolean }): IUserInfo;
+  /** 批量写入本轮成功站点的历史记录：整份 userInfo 只读写一次 */
+  setSiteUserInfoHistory(entries: IUserInfo[]): void;
   setSiteLastUserInfo(userInfo: IUserInfo): void;
   cancelUserInfoQueue(): void;
   getSiteUserInfo(siteId: TSiteID): Record<string, IUserInfo>;

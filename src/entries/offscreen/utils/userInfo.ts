@@ -64,7 +64,13 @@ async function getLastSuccessUserInfo(siteId: string): Promise<IUserInfo | undef
   return maxDate ? userInfoSite[maxDate] : undefined;
 }
 
-export async function getSiteUserInfoResult(siteId: string) {
+/**
+ * 抓取某站点的用户信息并落盘。
+ *
+ * `deferHistory` 给后台批量刷新用：只更新 `metadata.lastUserInfo`（小对象），
+ * 历史记录留到本轮结束由 `setSiteUserInfoHistory` 一次写入，避免每站点整份读写 userInfo（#1819）。
+ */
+export async function getSiteUserInfoResult(siteId: string, deferHistory: boolean = false) {
   const task = flushQueue.add(async () => {
     logger({ msg: `getSiteUserInfoResult for ${siteId}` });
 
@@ -105,13 +111,17 @@ export async function getSiteUserInfoResult(siteId: string) {
     }
 
     // 直接返回实际落盘结果：刷新失败保留旧值时，setSiteLastUserInfo 返回的是合并旧值后的最终数据
-    return await setSiteLastUserInfo(userInfo as IUserInfo);
+    return await setSiteLastUserInfo(userInfo as IUserInfo, deferHistory);
   });
 
   return (await normalizeUserInfoQueueCancellation(task))!;
 }
 
-onMessage("getSiteUserInfoResult", async ({ data: siteId }) => await getSiteUserInfoResult(siteId));
+onMessage("getSiteUserInfoResult", async ({ data }) => {
+  const siteId = typeof data === "string" ? data : data.siteId;
+  const deferHistory = typeof data === "string" ? false : (data.deferHistory ?? false);
+  return await getSiteUserInfoResult(siteId, deferHistory);
+});
 
 /** 真正的失败状态：仅这些状态在开启 keepLastUserInfoOnFailure 时保留旧值；waiting/working/noResults/passParse 不触发。 */
 const FAILURE_STATUS_TO_KEEP_LAST_USER_INFO = new Set<EResultParseStatus>([
@@ -122,7 +132,7 @@ const FAILURE_STATUS_TO_KEEP_LAST_USER_INFO = new Set<EResultParseStatus>([
   EResultParseStatus.noUserInput,
 ]);
 
-export async function setSiteLastUserInfo(userData: IUserInfo): Promise<IUserInfo> {
+export async function setSiteLastUserInfo(userData: IUserInfo, deferHistory: boolean = false): Promise<IUserInfo> {
   return (await setSiteLastUserInfoQueue.add(async () => {
     logger({ msg: `setSiteLastUserInfo for ${userData.site}`, data: userData });
     const site = userData.site;
@@ -153,7 +163,8 @@ export async function setSiteLastUserInfo(userData: IUserInfo): Promise<IUserInf
     await sendMessage("setExtStorage", { key: "metadata", value: metadataStore });
 
     // 存储用户信息到 userInfo 中（仅当获取成功时）
-    if (userData.status === EResultParseStatus.success) {
+    // deferHistory：批量刷新时不在每个站点上整份读写，交给本轮结束的 setSiteUserInfoHistory
+    if (!deferHistory && userData.status === EResultParseStatus.success) {
       const userInfoStore = ((await sendMessage("getExtStorage", "userInfo")) ?? {}) as TUserInfoStorageSchema;
       userInfoStore[site] ??= {};
       const dateTime = format(userData.updateAt, "yyyy-MM-dd");
@@ -165,6 +176,44 @@ export async function setSiteLastUserInfo(userData: IUserInfo): Promise<IUserInf
     return userData;
   }))!;
 }
+
+/**
+ * 批量写入本轮成功抓取的用户信息历史。
+ *
+ * 单个站点一次全量「读—改—写」的代价与整份 userInfo 体积成正比（实测 13.9 MB 时
+ * 一次 set ≈ 3.4 s、一次 get ≈ 0.6 s），70 个站点串行就是 200 秒级别的刷新（#1819）。
+ * 合并成一次写入后，一轮的代价从 O(站点数 × 历史体积) 降回 O(历史体积)。
+ */
+export async function setSiteUserInfoHistory(entries: IUserInfo[]): Promise<void> {
+  if (entries.length === 0) {
+    return;
+  }
+
+  return (await setSiteLastUserInfoQueue.add(async () => {
+    const userInfoStore = ((await sendMessage("getExtStorage", "userInfo")) ?? {}) as TUserInfoStorageSchema;
+    let written = 0;
+
+    for (const userData of entries) {
+      if (userData.status !== EResultParseStatus.success) {
+        continue; // 历史库只记录成功结果，与原逐站点流程保持一致
+      }
+      userInfoStore[userData.site] ??= {};
+      userInfoStore[userData.site][format(userData.updateAt, "yyyy-MM-dd")] = userData;
+      written += 1;
+    }
+
+    if (written === 0) {
+      return;
+    }
+
+    logger({ msg: `setSiteUserInfoHistory for ${written} sites` });
+    await sendMessage("setExtStorage", { key: "userInfo", value: userInfoStore });
+  }))!;
+}
+
+onMessage("setSiteUserInfoHistory", async ({ data: entries }) => {
+  await setSiteUserInfoHistory(entries);
+});
 
 // 消息协议声明为 void：这里显式丢弃 setSiteLastUserInfo 的返回值，不改变消息协议签名
 onMessage("setSiteLastUserInfo", async ({ data: userData }) => {
