@@ -11,7 +11,7 @@ import { useConfigStore } from "@/options/stores/config.ts";
 import { useRuntimeStore } from "@/options/stores/runtime.ts";
 import { useTableColumnFit } from "@/options/directives/useTableColumnFit.ts";
 import { formatDate, formatSize, formatTimeAgo } from "@/options/utils.ts";
-import type { ISearchResultTorrent } from "@/shared/types.ts";
+import type { ISearchResultTorrent, TSearchSnapshotKey } from "@/shared/types.ts";
 
 import SiteName from "@/options/components/SiteName.vue";
 import SiteFavicon from "@/options/components/SiteFavicon/Index.vue";
@@ -25,7 +25,7 @@ import SaveSnapshotDialog from "./SaveSnapshotDialog.vue";
 import AdvanceFilterGenerateDialog from "./AdvanceFilterGenerateDialog.vue";
 
 // 主要助手方法
-import { tableCustomFilter } from "./utils/filter";
+import { recordUserSearchFilter, tableCustomFilter } from "./utils/filter";
 import { doSearch, retrySearch, searchPlanStatus, searchQueue } from "./utils/search";
 
 const { t } = useI18n();
@@ -131,19 +131,23 @@ const { tableFilterRef, tableWaitFilterRef, tableFilterFn, buildAdvanceItemProps
 const tableSelectedRaw = shallowRef<ISearchResultTorrent[]>([]);
 
 /**
- * 筛选词 × 地址栏 filters × metadataStore.lastSearchFilter（ #1480 ）
+ * 筛选词 × 地址栏 filters × 快照保存的筛选词 × metadataStore.lastSearchFilter（ #1480 ）
  *
  * 读取时的优先级，自高到低：
  *  1. 地址栏 filters：写在链接里（收藏 / 分享 / 前进后退 / 手动修改），进入页面或变化时以它为准；
  *     没带 filters 的跳转不改变当前筛选词；
- *  2. 上一次的筛选词：仅在地址栏没有 filters 且开启 saveLastFilter 时作为初始值，见 utils/filter.ts；
- *  3. 都没有时为空。
+ *  2. 快照保存的筛选词：切换到某个快照时以它为准（仅在该快照带了筛选词时），见 applySnapshotFilter；
+ *  3. 上一次的筛选词：仅在地址栏没有 filters、快照也没有筛选词且开启 saveLastFilter 时作为初始值，
+ *     见 utils/filter.ts；
+ *  4. 都没有时为空。
  *
  * 筛选词变化后写回两处，这样收藏页面即可同时保存搜索词与筛选词：
- *  - store：utils/filter.ts 在 saveLastFilter 开启时调用 setLastSearchFilter；
+ *  - store：仅「用户主动设置」的筛选词（手动输入、高级筛选对话框生成）在 saveLastFilter 开启时写回
+ *    lastSearchFilter，见 recordUserSearchFilter；从地址栏 / 快照恢复的值不会被存成「上一次使用」；
  *  - 地址栏：routeFilters（useRouteQuery），见下方 syncFiltersToRoute。
  *
- * 搜索快照只恢复结果集、不保存筛选词，所以上面的优先级在快照页同样适用。
+ * 快照的筛选词只在「创建快照」时从当前筛选词采集（写入快照元信息），之后可在快照列表的编辑对话框中修改；
+ * 在快照页改动筛选词不会反写快照，只影响当前视图（与地址栏 / lastSearchFilter 的既有数据流一致）。
  */
 
 /** 地址栏里的筛选词：与 route.query.filters 双向绑定，写回用 replace、不新增历史记录 */
@@ -155,10 +159,24 @@ function getRouteFilters(value: typeof routeFilters.value): string | undefined {
   return (Array.isArray(value) ? value[0] : value) ?? "";
 }
 
+/** 地址栏 snapshot 的值（数组取第一个，空值视为没带） */
+function getRouteSnapshot(value: typeof route.query.snapshot | undefined): string | undefined {
+  return (Array.isArray(value) ? value[0] : value) || undefined;
+}
+
 /** 把筛选词应用到输入框与高级筛选字典；需在 doSearch 之后调用，否则会被其中的站点筛选重置覆盖 */
 function applyFilters(filters: string) {
   buildFilterDictFn(filters);
   tableWaitFilterRef.value = filters;
+}
+
+/**
+ * 输入框里的筛选词变化：这是用户手动输入（含点清除按钮），先登记来源再重建高级筛选字典。
+ * 只有这类用户主动设置的筛选词才会写回 lastSearchFilter；`applyFilters` 恢复地址栏 / 快照的值不算。
+ */
+function onFilterInput(value: string) {
+  recordUserSearchFilter(value);
+  buildFilterDictFn(value);
 }
 
 /** 搜索已触发：把一次性的强制搜索信号 flush 从地址栏清掉，其余参数不动 */
@@ -178,17 +196,49 @@ function syncFiltersToRoute() {
   routeFilters.value = sanitizeSearchFilter(tableFilterRef.value) || undefined;
 }
 
+/**
+ * 切换到快照时应用快照里保存的筛选词（ #1480 ）。
+ * metadataStore 的恢复是异步的，所以先等 store 就绪再取，否则拿到的还是默认的空快照列表。
+ *
+ * 只在「切换到该快照」时调用：之后在快照页里增删筛选词是用户自己的操作，不再被快照反覆盖。
+ */
+async function applySnapshotFilter(snapshotId: TSearchSnapshotKey) {
+  await metadataStore.$onReady();
+
+  // 等待期间可能已经离开这个快照，或地址栏已经给出了优先级更高的 filters
+  if (getRouteSnapshot(route.query.snapshot) !== snapshotId) return;
+  if (getRouteFilters(routeFilters.value) !== undefined) return;
+
+  const savedFilter = metadataStore.snapshots[snapshotId]?.filter;
+  if (typeof savedFilter !== "string") {
+    // 旧快照没有保存过筛选词：保持当前筛选词（由 lastSearchFilter 兜底）并写回地址栏
+    syncFiltersToRoute();
+    return;
+  }
+
+  const filters = sanitizeSearchFilter(savedFilter);
+  if (filters !== sanitizeSearchFilter(tableFilterRef.value)) {
+    applyFilters(filters);
+  } else {
+    // 与当前筛选词一致时不动输入框（可能有更新的输入），但地址栏仍要写回
+    syncFiltersToRoute();
+  }
+}
+
 watch(
   () => route.query,
   (newParams, oldParams) => {
-    if (newParams.snapshot) {
+    const snapshotId = getRouteSnapshot(newParams.snapshot);
+    const snapshotChanged = snapshotId !== undefined && snapshotId !== getRouteSnapshot(oldParams?.snapshot);
+
+    if (snapshotId) {
       // 筛选词写回地址栏时 snapshot 不变，此时不必重复加载快照
-      if (newParams.snapshot !== oldParams?.snapshot) {
+      if (snapshotChanged) {
         metadataStore
-          .getSearchSnapshotData(newParams.snapshot as string)
+          .getSearchSnapshotData(snapshotId)
           .then((data) => {
             if (data) {
-              runtimeStore.search = { ...data, snapshot: newParams.snapshot as string };
+              runtimeStore.search = { ...data, snapshot: snapshotId };
             }
             // 如果启用了快速站点筛选，则重置一下筛选器，以防止快速站点筛选中无站点数据
             if (configStore.searchEntity.quickSiteFilter) {
@@ -216,12 +266,19 @@ watch(
     if (newParams.flush) removeRouteFlush();
 
     const filters = getRouteFilters(routeFilters.value);
-    if (filters === undefined) {
+    if (filters !== undefined) {
+      // 地址栏 filters 优先：分享 / 收藏的链接里可能同时带着快照与筛选词
+      if (filters !== sanitizeSearchFilter(tableFilterRef.value)) {
+        // 与当前筛选词一致时不动输入框：多半是写回地址栏引起的，此时输入框里可能有更新的输入
+        applyFilters(filters);
+      }
+    } else if (snapshotChanged && snapshotId) {
+      // 刚切到某个快照：交给快照里保存的筛选词（等 store 就绪后再判定）
+      // noinspection JSIgnoredPromiseFromCall
+      applySnapshotFilter(snapshotId).catch(() => {});
+    } else {
       // 没带 filters：保持当前筛选词并写回地址栏
       syncFiltersToRoute();
-    } else if (filters !== sanitizeSearchFilter(tableFilterRef.value)) {
-      // 与当前筛选词一致时不动输入框：多半是写回地址栏引起的，此时输入框里可能有更新的输入
-      applyFilters(filters);
     }
   },
   { immediate: true },
@@ -616,7 +673,7 @@ const { tableRef: fitTableRef, fittedHeaders, tableClass: fitTableClass } = useT
           prepend-inner-icon="mdi-filter"
           single-line
           @click:prepend-inner="showAdvanceFilterGenerateDialog = true"
-          @update:model-value="(val) => buildFilterDictFn(val)"
+          @update:model-value="onFilterInput"
         />
       </v-row>
     </v-card-title>
@@ -728,7 +785,7 @@ const { tableRef: fitTableRef, fittedHeaders, tableClass: fitTableClass } = useT
 
   <AdvanceFilterGenerateDialog v-model="showAdvanceFilterGenerateDialog" />
   <SearchStatusDialog v-model="showSearchStatusDialog" />
-  <SaveSnapshotDialog v-model="showSaveSnapshotDialog" />
+  <SaveSnapshotDialog v-model="showSaveSnapshotDialog" :filter="tableWaitFilterRef" />
 </template>
 
 <style scoped lang="scss">

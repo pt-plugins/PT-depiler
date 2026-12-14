@@ -120,7 +120,16 @@ const titleDisplayModeOptions = computed(() => [
             color="success"
             hide-details
             @update:model-value="(v) => clearLastFilter(v as boolean)"
-          />
+          >
+            <template #append>
+              <v-tooltip location="bottom" max-width="400">
+                <template v-slot:activator="{ props }">
+                  <v-icon color="info" icon="mdi-help-circle" v-bind="props" />
+                </template>
+                {{ t("SetBase.searchEntity.saveLastSearchFilterMessage") }}
+              </v-tooltip>
+            </template>
+          </v-switch>
 
           <v-switch
             v-model="configStore.searchEntity.forceImdbIdMatchFilter"
