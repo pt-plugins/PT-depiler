@@ -1,7 +1,6 @@
 import { format, isValid } from "date-fns";
 import { defineJobScheduler } from "@webext-core/job-scheduler";
 import { EResultParseStatus, type TSiteID } from "@ptd/site/types/base.ts";
-import type { IUserInfo } from "@ptd/site/types/userinfo.ts";
 
 import { extStorage } from "@/storage.ts";
 import { isUserInfoQueueCancelledError, onMessage, sendMessage } from "@/messages.ts";
@@ -74,8 +73,6 @@ function autoFlushUserInfo(retryIndex: number = 0) {
 
     let processedSiteCount = 0;
     const failFlushSites: TSiteID[] = [];
-    /** 本轮成功抓取的记录：历史留到循环结束后一次性写入，避免每个站点都整份读写一次 userInfo */
-    const flushedUserInfo: IUserInfo[] = [];
 
     /**
      * 由于是后台任务，所以我们不使用 promise 来并行处理，以确保 flushQueue 中永远只有一个任务在运行，
@@ -94,10 +91,12 @@ function autoFlushUserInfo(retryIndex: number = 0) {
             isValid(lastUserInfo.updateAt) &&
             format(lastUserInfo.updateAt, "yyyy-MM-dd") === curDateFormat;
           if (!refreshedToday) {
-            const userInfoResult = await sendMessage("getSiteUserInfoResult", { siteId, deferHistory: true });
-            if (userInfoResult.status === EResultParseStatus.success) {
-              flushedUserInfo.push(userInfoResult);
-            } else if (userInfoResult.status !== EResultParseStatus.passParse) {
+            // defer：结果先攒在 offscreen，每 5 秒或 8 条再统一提交（#1819）
+            const userInfoResult = await sendMessage("getSiteUserInfoResult", { siteId, defer: true });
+            if (
+              userInfoResult.status !== EResultParseStatus.success &&
+              userInfoResult.status !== EResultParseStatus.passParse
+            ) {
               failFlushSites.push(siteId);
             }
             processedSiteCount += 1;
@@ -110,18 +109,6 @@ function autoFlushUserInfo(retryIndex: number = 0) {
           }
           failFlushSites.push(siteId);
         }
-      }
-    }
-
-    // 本轮成功的记录一次性写入历史：整份 userInfo 只读、写各一次（#1819 实测 70 站一次性写入约 4 秒）
-    if (flushedUserInfo.length > 0) {
-      try {
-        await sendMessage("setSiteUserInfoHistory", flushedUserInfo);
-      } catch (e) {
-        sendMessage("logger", {
-          msg: `Failed to write user info history for ${flushedUserInfo.length} sites: ${e instanceof Error ? e.message : String(e)}`,
-          level: "error",
-        }).catch(() => {});
       }
     }
 
