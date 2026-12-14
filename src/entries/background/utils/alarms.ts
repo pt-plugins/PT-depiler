@@ -1,4 +1,4 @@
-import { format } from "date-fns";
+import { format, isValid } from "date-fns";
 import { defineJobScheduler } from "@webext-core/job-scheduler";
 import { EResultParseStatus, type TSiteID } from "@ptd/site/types/base.ts";
 
@@ -82,9 +82,15 @@ function autoFlushUserInfo(retryIndex: number = 0) {
     for (const [siteId, siteConfig] of Object.entries(metadataStore.sites)) {
       if (!siteConfig.isOffline && siteConfig.allowQueryUserInfo) {
         try {
-          // 检查当天的记录是否存在
-          const thisSiteUserInfo = (await sendMessage("getSiteUserInfo", siteId)) ?? {};
-          if (typeof thisSiteUserInfo[curDateFormat] === "undefined") {
+          // 今天已成功刷新过则跳过：读循环前的 metadata 快照，不再逐站整份读历史库（#1819）。
+          // 只认 success —— 历史库只在成功时写记录，否则失败站点会被误判为已刷新，retry 随之失效。
+          const lastUserInfo = metadataStore.lastUserInfo?.[siteId];
+          const refreshedToday =
+            lastUserInfo?.status === EResultParseStatus.success &&
+            typeof lastUserInfo.updateAt === "number" &&
+            isValid(lastUserInfo.updateAt) &&
+            format(lastUserInfo.updateAt, "yyyy-MM-dd") === curDateFormat;
+          if (!refreshedToday) {
             const userInfoResult = await sendMessage("getSiteUserInfoResult", siteId);
             if (
               userInfoResult.status !== EResultParseStatus.success &&
