@@ -5,7 +5,7 @@ import { backupDataToZipBlob, hasBackupRetentionToApply, pruneBackupFiles } from
 import AbstractBackupServer from "@ptd/backupServer/AbstractBackupServer.ts";
 
 import { onMessage, sendMessage } from "@/messages.ts";
-import type { IExtensionStorageSchema, TExtensionStorageKey } from "@/storage.ts";
+import type { IExtensionStorageSchema, TExtensionStorageKey } from "@/background/utils/storage.ts";
 import type {
   IRestoreOptions,
   IMetadataPiniaStorageSchema,

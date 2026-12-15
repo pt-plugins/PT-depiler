@@ -1,7 +1,9 @@
 import { onMessage } from "@/messages.ts";
 import { fixAllStoredUserInfo } from "./utils/fixer.ts";
 
+// 副作用导入：base 先注册，其余 utils 随后（storage.ts 也会被 base.ts 依赖先行加载）
 import "./utils/base.ts";
+import "./utils/storage.ts";
 import "./utils/cookies.ts";
 import "./utils/offscreen.ts";
 import "./utils/contextMenus.ts";

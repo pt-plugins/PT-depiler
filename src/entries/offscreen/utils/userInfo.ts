@@ -5,13 +5,13 @@ import type { IUserInfo } from "@ptd/site";
 import { EResultParseStatus } from "@ptd/site";
 
 import { onMessage, sendMessage, USER_INFO_QUEUE_CANCELLED } from "@/messages.ts";
+import type { TPatchExtStorageOp } from "@/background/utils/storage.ts";
 import type { IMetadataPiniaStorageSchema, IConfigPiniaStorageSchema, TUserInfoStorageSchema } from "@/shared/types.ts";
 
 import { logger } from "./logger.ts";
 import { getSiteInstance } from "./site.ts";
 
 const flushQueue = new PQueue({ concurrency: 1 }); // 默认设置为 1，避免并发搜索
-const setSiteLastUserInfoQueue = new PQueue({ concurrency: 1 }); // 专门用于 setSiteLastUserInfo 的队列
 
 flushQueue.addEventListener("active", async () => {
   const configStoreRaw = (await sendMessage("getExtStorage", "config")) as IConfigPiniaStorageSchema;
@@ -130,110 +130,11 @@ const FAILURE_STATUS_TO_KEEP_LAST_USER_INFO = new Set<EResultParseStatus>([
 ]);
 
 /**
- * 待落盘的结果：按站点去重，保留该站点最近一次尝试（失败也保留，`metadata.lastUserInfo` 需要它）。
- *
- * offscreen 基本常驻，所以先在内存里攒批再提交：单次提交要把整份 userInfo 读出来再写回去，
- * 代价与历史体积成正比（实测 13.9 MB 时一次 set 约 3.4 s、一次 get 约 0.6 s），
- * 逐站点提交就是 70 次这样的读写，即 #1819 里一轮 200 秒的来源。
- */
-const pendingUserInfoResult = new Map<string, IUserInfo>();
-
-/** 攒批窗口：每隔 5 秒或攒够 8 条以上就提交一次，尽量少丢已被强杀打断的进度 */
-const USER_INFO_FLUSH_INTERVAL_MS = 5_000;
-const USER_INFO_FLUSH_THRESHOLD = 8;
-
-let userInfoFlushTimer: ReturnType<typeof setTimeout> | undefined;
-
-/** 整份 userInfo 的写链：攒批提交、单站立即写入、删除历史都排在这条链上，避免互相覆盖 */
-let userInfoHistoryWriteChain: Promise<void> = Promise.resolve();
-
-function runOnHistoryWriteChain(task: () => Promise<void>): Promise<void> {
-  const run = userInfoHistoryWriteChain.then(task);
-  userInfoHistoryWriteChain = run.catch(() => {});
-  return run;
-}
-
-function scheduleUserInfoFlush(delay: number = USER_INFO_FLUSH_INTERVAL_MS) {
-  if (userInfoFlushTimer !== undefined || pendingUserInfoResult.size === 0) {
-    return;
-  }
-  userInfoFlushTimer = setTimeout(() => {
-    userInfoFlushTimer = undefined;
-    void commitPendingUserInfoResult();
-  }, delay);
-}
-
-/** 把缓冲区里的结果落盘 */
-async function commitPendingUserInfoResult(): Promise<void> {
-  if (userInfoFlushTimer !== undefined) {
-    clearTimeout(userInfoFlushTimer);
-    userInfoFlushTimer = undefined;
-  }
-  if (pendingUserInfoResult.size === 0) {
-    return;
-  }
-
-  // 先把当前批次摘出来：提交期间新到的结果留在缓冲区，等下一次提交
-  const batch = [...pendingUserInfoResult.values()];
-  pendingUserInfoResult.clear();
-
-  logger({ msg: `commit user info for ${batch.length} sites` });
-  await writeUserInfoResults(batch);
-}
-
-/**
- * 写历史：只记录成功结果，整份 userInfo 一次读改写。
- *
- * 所有历史写入都排在同一条链上，避免「读整份、改、写回整份」互相覆盖。
- */
-async function writeUserInfoHistory(entries: IUserInfo[]): Promise<void> {
-  const successes = entries.filter((entry) => entry.status === EResultParseStatus.success);
-  if (successes.length === 0) {
-    return;
-  }
-
-  await runOnHistoryWriteChain(async () => {
-    const userInfoStore = ((await sendMessage("getExtStorage", "userInfo")) ?? {}) as TUserInfoStorageSchema;
-    for (const userData of successes) {
-      userInfoStore[userData.site] ??= {};
-      userInfoStore[userData.site][format(userData.updateAt, "yyyy-MM-dd")] = userData;
-    }
-    await sendMessage("setExtStorage", { key: "userInfo", value: userInfoStore });
-  });
-}
-
-/** 写 `metadata.lastUserInfo`：所有站点最近一次尝试（含失败），小对象、单次写入 */
-async function writeLastUserInfo(entries: IUserInfo[]): Promise<void> {
-  if (entries.length === 0) {
-    return;
-  }
-
-  await setSiteLastUserInfoQueue.add(async () => {
-    const metadataStore = ((await sendMessage("getExtStorage", "metadata")) ?? {}) as IMetadataPiniaStorageSchema;
-    (metadataStore as IMetadataPiniaStorageSchema).lastUserInfo ??= {};
-    for (const userData of entries) {
-      (metadataStore as IMetadataPiniaStorageSchema).lastUserInfo[userData.site] = userData;
-    }
-    await sendMessage("setExtStorage", { key: "metadata", value: metadataStore });
-  });
-}
-
-/**
- * 落盘一批结果：先历史，后 `metadata.lastUserInfo`。
- *
- * 顺序是刻意的：中途被杀时最坏是「历史有、metadata 没有」，下一轮会重新抓一遍补上；
- * 反过来则会出现「metadata 说今天已刷新、历史却没有」，且当天不会再补。
- */
-async function writeUserInfoResults(entries: IUserInfo[]): Promise<void> {
-  await writeUserInfoHistory(entries);
-  await writeLastUserInfo(entries);
-}
-
-/**
  * 落盘一次抓取结果。
  *
- * - `defer`：进缓冲区，攒够 8 条或等满 5 秒再统一提交（后台批量刷新用）；
- * - 否则立即写入，先历史、后 metadata（单站手动刷新用，调用方随后要看结果）。
+ * 真正的写入在 SW 侧（它持有 userInfo 的内存副本并按 5 秒 / 8 条攒批）：
+ * - `defer`：交给 SW 的写入队列攒批（后台批量刷新用）；
+ * - 否则让 SW 立即提交（单站手动刷新用，调用方随后要看结果）。
  */
 async function setSiteLastUserInfo(userData: IUserInfo, defer: boolean = false): Promise<IUserInfo> {
   /**
@@ -253,17 +154,19 @@ async function setSiteLastUserInfo(userData: IUserInfo, defer: boolean = false):
     }
   }
 
-  if (defer) {
-    pendingUserInfoResult.set(userData.site, userData);
-    if (pendingUserInfoResult.size > USER_INFO_FLUSH_THRESHOLD) {
-      await commitPendingUserInfoResult();
-    } else {
-      scheduleUserInfoFlush();
-    }
-    return userData;
+  // 落盘在 SW 侧：它持有 extStorage 的内存副本，并按 5 秒 / 8 次攒批写回存储（#1819）
+  const ops: TPatchExtStorageOp[] = [];
+  if (userData.status === EResultParseStatus.success) {
+    // 历史只记录成功结果
+    ops.push({
+      key: "userInfo",
+      path: [userData.site, format(userData.updateAt, "yyyy-MM-dd")],
+      value: userData,
+    });
   }
-
-  await writeUserInfoResults([userData]);
+  // metadata.lastUserInfo 记录最近一次尝试（含失败）
+  ops.push({ key: "metadata", path: ["lastUserInfo", userData.site], value: userData });
+  await sendMessage("patchExtStorage", { ops, immediate: !defer });
   return userData;
 }
 
@@ -273,17 +176,11 @@ onMessage("getSiteUserInfo", async ({ data: siteId }) => {
 });
 
 onMessage("removeSiteUserInfo", async ({ data: { siteId, date } }) => {
-  // 先丢掉缓冲区里、即将被删除的那几天，避免稍后提交时又写回去
-  const pending = pendingUserInfoResult.get(siteId);
-  if (pending && date.includes(format(pending.updateAt, "yyyy-MM-dd"))) {
-    pendingUserInfoResult.delete(siteId);
+  // getExtStorage / setExtStorage 对 userInfo 走 SW 的内存缓存：读到的包含未落盘的结果，
+  // 写回时 SW 会先 flush 队列再整份替换，删除的那几天不会被稍后的提交写回来。
+  const userInfoStore = ((await sendMessage("getExtStorage", "userInfo")) ?? {}) as TUserInfoStorageSchema;
+  for (const day of date) {
+    unset(userInfoStore, `${siteId}.${day}`);
   }
-
-  await runOnHistoryWriteChain(async () => {
-    const userInfoStore = ((await sendMessage("getExtStorage", "userInfo")) ?? {}) as TUserInfoStorageSchema;
-    for (const day of date) {
-      unset(userInfoStore, `${siteId}.${day}`);
-    }
-    await sendMessage("setExtStorage", { key: "userInfo", value: userInfoStore! });
-  });
+  await sendMessage("setExtStorage", { key: "userInfo", value: userInfoStore });
 });

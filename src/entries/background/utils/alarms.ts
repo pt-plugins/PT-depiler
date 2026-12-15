@@ -2,7 +2,7 @@ import { format, isValid } from "date-fns";
 import { defineJobScheduler } from "@webext-core/job-scheduler";
 import { EResultParseStatus, type TSiteID } from "@ptd/site/types/base.ts";
 
-import { extStorage } from "@/storage.ts";
+import { getExtStorage, patchExtStorage } from "./storage.ts";
 import { isUserInfoQueueCancelledError, onMessage, sendMessage } from "@/messages.ts";
 import { IDownloadTorrentOption, IMetadataPiniaStorageSchema } from "@/shared/types.ts";
 
@@ -21,7 +21,7 @@ function autoFlushUserInfo(retryIndex: number = 0) {
   return async () => {
     await setupOffscreenDocument();
 
-    const configStore = (await extStorage.getItem("config"))!;
+    const configStore = (await getExtStorage("config"))!;
 
     // 获取自动刷新参数
     const {
@@ -38,7 +38,7 @@ function autoFlushUserInfo(retryIndex: number = 0) {
 
     const curDate = new Date();
     const curDateFormat = format(curDate, "yyyy-MM-dd");
-    let metadataStore = (await extStorage.getItem("metadata"))!;
+    let metadataStore = (await getExtStorage("metadata"))!;
 
     // 如果不是重试，则要检查是否满足刷新条件
     if (retryIndex === 0) {
@@ -51,7 +51,7 @@ function autoFlushUserInfo(retryIndex: number = 0) {
         return;
       }
 
-      metadataStore = (await extStorage.getItem("metadata"))!;
+      metadataStore = (await getExtStorage("metadata"))!;
       const lastFlushDateFormat = format(metadataStore.lastUserInfoAutoFlushAt, "yyyy-MM-dd");
 
       // 如果不是同一天，则不检查距离上次刷新时间是否超过了设定的间隔，这样能保证至少每天刷新一次（即启动浏览器后第一次检查）
@@ -78,7 +78,7 @@ function autoFlushUserInfo(retryIndex: number = 0) {
      * 由于是后台任务，所以我们不使用 promise 来并行处理，以确保 flushQueue 中永远只有一个任务在运行，
      * 防止用户设置的并发数过大而被浏览器block
      */
-    metadataStore = (await extStorage.getItem("metadata"))!; // 遍历 metadataStore 中添加的站点
+    metadataStore = (await getExtStorage("metadata"))!; // 遍历 metadataStore 中添加的站点
     for (const [siteId, siteConfig] of Object.entries(metadataStore.sites)) {
       if (!siteConfig.isOffline && siteConfig.allowQueryUserInfo) {
         try {
@@ -117,10 +117,11 @@ function autoFlushUserInfo(retryIndex: number = 0) {
       data: { failFlushSites },
     }).catch(() => {});
 
-    // 将刷新时间存入 metadataStore
-    metadataStore = (await extStorage.getItem("metadata"))!;
-    metadataStore.lastUserInfoAutoFlushAt = new Date().getTime(); // 刷新时间应该是实际完成时间
-    await extStorage.setItem("metadata", metadataStore);
+    // 先把积压的结果落盘，再把刷新时间写入 metadata（immediate 会 flush 写入队列）
+    await patchExtStorage({
+      ops: [{ key: "metadata", path: ["lastUserInfoAutoFlushAt"], value: new Date().getTime() }],
+      immediate: true,
+    });
 
     // 如果本次有失败的刷新操作，则设置重试
     if (failFlushSites.length > 0 && retryIndex < retryMax) {
@@ -153,7 +154,7 @@ function autoBackup() {
   return async () => {
     await setupOffscreenDocument();
 
-    const metadataStore = (await extStorage.getItem("metadata")) as IMetadataPiniaStorageSchema | undefined;
+    const metadataStore = (await getExtStorage("metadata")) as IMetadataPiniaStorageSchema | undefined;
     if (!metadataStore?.backupServers) {
       return;
     }
