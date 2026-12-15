@@ -1,18 +1,31 @@
 /**
- * @TVVaultAPI https://tv-vault.me/kb.php?id=61 (login required; user-provided documentation excerpts)
+ * @TVVaultAPI https://tv-vault.me/kb.php?id=61 (需登录；依据用户提供的接口文档摘录)
  * @JackettRemoval https://github.com/Jackett/Jackett/pull/12496
- * TV-Vault prohibits automated HTML scraping. Search exclusively through its XML API.
+ *
+ * TV-Vault 禁止自动抓取 HTML 页面，仅允许通过 `/xmlsearch.php` 的 XML API 搜索，且单次间隔需大于 5 分钟。
+ *
+ * 鉴权说明：
+ * - 搜索请求必须携带 `torrent_pass`（实测 `xmlsearch.php` 认 `torrent_pass` / `authkey` / `auth`，
+ *   忽略 `passkey` / `token`）；搜索不发送 `authkey`，避免其每周轮换失效后顶掉有效的 `torrent_pass`。
+ * - 下载链接必须同时携带 `authkey` 与 `torrent_pass`（缺少 `authkey` 会触发站内异常访问警告），
+ *   因此 `authkey` 留空时不输出 `torrent.link`。
  */
-import type { ISearchEntryRequestConfig, ISearchResult, ISiteMetadata, ITorrent } from "../types";
+import type {
+  ISearchCategoryOptions,
+  ISearchEntryRequestConfig,
+  ISearchResult,
+  ISiteMetadata,
+  ITorrent,
+} from "../types";
 import { EResultParseStatus } from "../types";
 import PrivateSite from "../schemas/AbstractPrivateSite.ts";
-import { parseSizeString } from "../utils/filesize.ts";
+import { createDocument, parseSizeString } from "../utils";
 
-const SEARCH_INTERVAL_SECONDS = 5 * 60 + 1; // API searches must be more than five minutes apart.
-let lastSearchAt = 0; // Unix timestamp in seconds, shared by site instances in this runtime.
+const SEARCH_INTERVAL_SECONDS = 5 * 60 + 1; // 站点要求两次 API 搜索间隔大于 5 分钟
+let lastSearchAt = 0; // 运行期内共享的上次搜索时间（秒），用于阻止并发竞态
 
-// Category IDs and form field names come from the user-provided TV-Vault search form.
-const genres = [
+// 分类 ID 与筛选项来自 TV-Vault 搜索表单
+const genres: ISearchCategoryOptions[] = [
   { name: "Action", value: 1 },
   { name: "Advertising", value: 2 },
   { name: "Animation", value: 3 },
@@ -32,191 +45,217 @@ const genres = [
   { name: "Western", value: 17 },
   { name: "Other", value: 14 },
 ];
-const allowedGenreIds = new Set(genres.map(({ value }) => value));
+const allowedGenreIds = new Set(genres.map(({ value }) => Number(value)));
 
-const ripFilters = [
-  { key: "container", name: "Container", options: ["AVI", "MPG", "MKV", "MP4", "TS", "VOB/IFO", "m2ts/bdmv", "ISO", "Audio", "CBR", "ePUB", "PDF", "Subtitle", "Multiple", "Other"] },
-  { key: "format", name: "Video format", options: ["XviD", "DivX", "H.264", "AV1", "VC-1", "H.265", "MPEG-2", "MPEG-1", "VP8/9", "Unknown", "Multiple", "Other", ""] },
-  { key: "aformat", name: "Audio format", options: ["AC3", "AAC", "DTS", "E-AC3", "MP3", "MP2", "FLAC", "(L)PCM", "Vorbis", "Opus", "Unknown", "Multiple", "Other", ""] },
-  { key: "media", name: "Media", options: ["DVD", "HDTV", "PDTV", "TV", "VHS", "Blu-ray", "HD-DVD", "LaserDisc", "Master", "Kinescope", "Web", "ScreenCap", "CD", "Scan", "Unknown", "Multiple", "Other"] },
-  { key: "hdrvideo", name: "High Dynamic Range", options: [
-    { name: "No: 8-bit", value: "0" }, { name: "All HDR types", value: "10" },
-    { name: "General 10-bit", value: "1" }, { name: "Dolby Vision", value: "3" },
-    { name: "10-bit (via MediaInfo)", value: "2" }, { name: "DoVi (via MediaInfo)", value: "4" },
-  ] },
-  { key: "subtitles", name: "Subtitles", options: [
-    { name: "No Subs", value: "0" }, { name: "Subs Avail", value: "1" }, { name: "Autoset (MI)", value: "2" },
-  ] },
-  { key: "commentary", name: "Commentary", options: [
-    { name: "No Comm", value: "0" }, { name: "Comm Avail", value: "1" }, { name: "Autoset (MI)", value: "2" },
-  ] },
-  { key: "excludecontainer", name: "Exclude Container", options: ["AVI", "MPG", "MKV", "MP4", "TS", "VOB/IFO", "m2ts/bdmv", "ISO", "Audio", "CBR", "ePUB", "PDF", "Subtitle", "Multiple", "Other"] },
-  { key: "order_by", name: "Order by", options: [
-    { name: "Name", value: "s1" }, { name: "Year", value: "s2" }, { name: "Added", value: "s3" },
-    { name: "Size", value: "s4" }, { name: "Snatched", value: "s5" }, { name: "Seeders", value: "s6" },
-    { name: "Leechers", value: "s7" }, { name: "Comments", value: "s8" },
-  ] },
-  { key: "order_way", name: "Order direction", options: [
-    { name: "Descending", value: "desc" }, { name: "Ascending", value: "asc" },
-  ] },
-] as const;
+const containerOptions = [
+  "AVI",
+  "MPG",
+  "MKV",
+  "MP4",
+  "TS",
+  "VOB/IFO",
+  "m2ts/bdmv",
+  "ISO",
+  "Audio",
+  "CBR",
+  "ePUB",
+  "PDF",
+  "Subtitle",
+  "Multiple",
+  "Other",
+];
 
-// XML field names have not been verified: the sample pasted into chat lost its XML tags.
-function field(element: Element | null, names: string[]): string {
+type TRipFilterOption = string | { name: string; value: string };
+
+const ripFilters: ReadonlyArray<{ key: string; name: string; options: readonly TRipFilterOption[] }> = [
+  { key: "container", name: "Container", options: containerOptions },
+  {
+    key: "format",
+    name: "Video format",
+    options: [
+      "XviD",
+      "DivX",
+      "H.264",
+      "AV1",
+      "VC-1",
+      "H.265",
+      "MPEG-2",
+      "MPEG-1",
+      "VP8/9",
+      "Unknown",
+      "Multiple",
+      "Other",
+      "",
+    ],
+  },
+  {
+    key: "aformat",
+    name: "Audio format",
+    options: [
+      "AC3",
+      "AAC",
+      "DTS",
+      "E-AC3",
+      "MP3",
+      "MP2",
+      "FLAC",
+      "(L)PCM",
+      "Vorbis",
+      "Opus",
+      "Unknown",
+      "Multiple",
+      "Other",
+      "",
+    ],
+  },
+  {
+    key: "media",
+    name: "Media",
+    options: [
+      "DVD",
+      "HDTV",
+      "PDTV",
+      "TV",
+      "VHS",
+      "Blu-ray",
+      "HD-DVD",
+      "LaserDisc",
+      "Master",
+      "Kinescope",
+      "Web",
+      "ScreenCap",
+      "CD",
+      "Scan",
+      "Unknown",
+      "Multiple",
+      "Other",
+    ],
+  },
+  {
+    key: "hdrvideo",
+    name: "High Dynamic Range",
+    options: [
+      { name: "No: 8-bit", value: "0" },
+      { name: "All HDR types", value: "10" },
+      { name: "General 10-bit", value: "1" },
+      { name: "Dolby Vision", value: "3" },
+      { name: "10-bit (via MediaInfo)", value: "2" },
+      { name: "DoVi (via MediaInfo)", value: "4" },
+    ],
+  },
+  {
+    key: "subtitles",
+    name: "Subtitles",
+    options: [
+      { name: "No Subs", value: "0" },
+      { name: "Subs Avail", value: "1" },
+      { name: "Autoset (MI)", value: "2" },
+    ],
+  },
+  {
+    key: "commentary",
+    name: "Commentary",
+    options: [
+      { name: "No Comm", value: "0" },
+      { name: "Comm Avail", value: "1" },
+      { name: "Autoset (MI)", value: "2" },
+    ],
+  },
+  { key: "excludecontainer", name: "Exclude Container", options: containerOptions },
+  {
+    key: "order_by",
+    name: "Order by",
+    options: [
+      { name: "Name", value: "s1" },
+      { name: "Year", value: "s2" },
+      { name: "Added", value: "s3" },
+      { name: "Size", value: "s4" },
+      { name: "Snatched", value: "s5" },
+      { name: "Seeders", value: "s6" },
+      { name: "Leechers", value: "s7" },
+      { name: "Comments", value: "s8" },
+    ],
+  },
+  {
+    key: "order_way",
+    name: "Order direction",
+    options: [
+      { name: "Descending", value: "desc" },
+      { name: "Ascending", value: "asc" },
+    ],
+  },
+];
+
+const ripFilterValues = new Map<string, Set<string>>(
+  ripFilters.map(({ key, options }) => [
+    key,
+    new Set(options.map((option) => (typeof option === "string" ? option : option.value))),
+  ]),
+);
+const knownRipValues = (["container", "format", "aformat", "media"] as const).map((key) => ripFilterValues.get(key)!);
+
+const DETAIL_FIELDS = ["details", "detailsurl", "link", "url"];
+const RIP_CONTAINER_RE = /^(rip|ripinfo|ripspecifics|releaseinfo|specs|properties|mediainfo)$/i;
+const RIP_FIELD_GROUPS = [
+  ["container"],
+  ["format", "videoformat", "codec", "video", "videocodec"],
+  ["aformat", "audioformat", "audio", "audiocodec"],
+  ["media", "source"],
+];
+const API_ERROR_REASONS: Record<string, string> = {
+  "1": "未提供 API 身份验证信息",
+  "2": "Torrent Pass 无效或账户已停用，请在站点设置中更新",
+  "3": "当前账户无权使用 XML 搜索",
+  "10": "至少需要一个搜索条件",
+  "100": "请求过于频繁，请稍后再试",
+  "101": "此搜索成本过高，请缩小范围或延长间隔",
+  "250": "此搜索类型暂不可用",
+};
+
+/** 从 XML 节点的直接子节点或属性中按候选名（小写）提取文本值 */
+function getXmlField(element: Element | null, names: readonly string[]): string {
   if (!element) return "";
-  const wanted = names.map((name) => name.toLowerCase());
   for (const child of Array.from(element.children)) {
-    if (wanted.includes(child.localName.toLowerCase())) return child.textContent?.trim() ?? "";
+    if (names.includes(child.localName.toLowerCase())) return child.textContent?.trim() ?? "";
   }
   for (const attribute of Array.from(element.attributes)) {
-    if (wanted.includes(attribute.name.toLowerCase())) return attribute.value.trim();
+    if (names.includes(attribute.name.toLowerCase())) return attribute.value.trim();
   }
   return "";
 }
 
-function numberField(element: Element | null, names: string[]): number | undefined {
-  const raw = field(element, names).replace(/,/g, "");
-  return raw && Number.isFinite(Number(raw)) ? Number(raw) : undefined;
+function getXmlNumberField(element: Element | null, names: readonly string[]): number | undefined {
+  const raw = getXmlField(element, names).replace(/,/g, "");
+  const num = Number(raw);
+  return raw && Number.isFinite(num) ? num : undefined;
 }
 
+/** 仅从当前种子节点及其直接规格容器提取媒体参数作为副标题，避免混入剧集介绍文本 */
 function getRipSubtitle(torrent: Element): string {
-  const formats = ["container", "format", "aformat", "media"] as const;
-  // The form field names are not necessarily the names used in XML responses. Inspect only this
-  // torrent and its immediate metadata containers, never the enclosing show description.
-  const containers = [
-    torrent,
-    ...Array.from(torrent.children).filter((child) =>
-      /^(rip|ripinfo|ripspecifics|releaseinfo|specs|properties|mediainfo)$/i.test(child.localName),
-    ),
-  ];
-  const parts = [
-    ["container"],
-    ["format", "videoformat", "codec", "video", "videocodec"],
-    ["aformat", "audioformat", "audio", "audiocodec"],
-    ["media", "source"],
-  ].map((names) => containers.map((container) => field(container, names)).find(Boolean) ?? "");
-  if (parts.filter(Boolean).length >= 3) return parts.filter(Boolean).join(" ");
+  const containers = [torrent, ...Array.from(torrent.children).filter((c) => RIP_CONTAINER_RE.test(c.localName))];
+  const parts = RIP_FIELD_GROUPS.map((names) => containers.map((c) => getXmlField(c, names)).find(Boolean) ?? "");
+  const direct = parts.filter(Boolean);
+  if (direct.length >= 3) return direct.join(" ");
 
-  // Some XML responses provide only a combined value, e.g. MKV/H.264/AC3/Web.
-  const known = formats.map((key) => new Set<string>(ripFilters.find((item) => item.key === key)!.options.map((option) =>
-    typeof option === "string" ? option : option.value,
-  )));
+  // 兼容合并格式（如 MKV/H.264/AC3/Web）或站方自定义子标签名
   const candidates = [
-    field(torrent, ["rip", "ripinfo", "ripspecifics", "releaseformat", "format", "specs"]),
-    ...containers.flatMap((container) => Array.from(container.getElementsByTagName("*"))
-      .filter((child) => !child.children.length)
-      .map((child) => child.textContent?.trim() ?? "")),
+    getXmlField(torrent, ["rip", "ripinfo", "ripspecifics", "releaseformat", "format", "specs"]),
+    ...containers.flatMap((c) =>
+      Array.from(c.getElementsByTagName("*"))
+        .filter((child) => !child.children.length)
+        .map((child) => child.textContent?.trim() ?? ""),
+    ),
   ];
   for (const candidate of candidates) {
     const segments = candidate.split("/").map((part) => part.trim());
-    if (segments.length === 4 && segments.every((part, index) => known[index].has(part))) {
+    if (segments.length === 4 && segments.every((part, index) => knownRipValues[index].has(part))) {
       return segments.join(" ");
     }
   }
-  // A response may expose the four values as separate XML elements with site-specific tag names.
-  const recognized = known.map((choices, index) => parts[index] || candidates.find((candidate) => candidate && choices.has(candidate)) || "");
-  if (recognized.filter(Boolean).length >= 3) return recognized.filter(Boolean).join(" ");
-  return parts.filter(Boolean).join(" ");
-}
-
-function parseXmlSearch(xml: Document, siteUrl: string, torrentPass: string, authkey: string): ITorrent[] {
-  const root = xml.documentElement;
-  if (!root || root.localName.toLowerCase() !== "searchresults" || root.getElementsByTagName("parsererror").length) {
-    throw new Error("Invalid TV-Vault XML response");
-  }
-
-  const error = Array.from(root.getElementsByTagName("*")).find(
-    (element) => element.localName.toLowerCase() === "searcherror",
-  );
-  if (error && error.getAttribute("value") !== "0") {
-    // Do not include the response in errors; it could contain a personal credential.
-    const code = error.getAttribute("value") ?? "unknown";
-    throw new Error(`TV-Vault XML search error ${code}`);
-  }
-
-  const torrents = Array.from(root.getElementsByTagName("*")).filter((element) => {
-    if (["torrent", "release"].includes(element.localName.toLowerCase())) return true;
-    const details = field(element, ["details", "detailsurl", "link", "url"]);
-    try {
-      return new URL(details).searchParams.has("torrentid");
-    } catch {
-      return false;
-    }
-  });
-
-  return torrents.flatMap((element): ITorrent[] => {
-    let group: Element | null = element.parentElement;
-    while (group && !["group", "show", "series", "torrentgroup"].includes(group.localName.toLowerCase())) {
-      const groupLink = field(group, ["details", "detailsurl", "link", "url"]);
-      if (groupLink && /torrents\.php\?id=\d+(?:$|&amp;|&)/.test(groupLink) && !groupLink.includes("torrentid=")) break;
-      group = group.parentElement;
-    }
-
-    const rawDetails = field(element, ["details", "detailsurl", "link", "url"]);
-    let detailId = "";
-    let groupId = field(group, ["id", "groupid", "showid"]);
-    try {
-      const parsed = new URL(rawDetails, siteUrl);
-      // Never follow an untrusted host with personal download credentials.
-      if (parsed.hostname !== new URL(siteUrl).hostname) return [];
-      detailId = parsed.searchParams.get("torrentid") ?? parsed.searchParams.get("id") ?? "";
-      groupId ||= parsed.searchParams.get("id") ?? "";
-    } catch {
-      return [];
-    }
-    const id = field(element, ["torrentid"]) || detailId || field(element, ["id"]);
-    if (!id || !/^\d+$/.test(id)) return [];
-
-    const details = new URL("torrents.php", siteUrl);
-    details.searchParams.set("id", groupId || id);
-    if (groupId && groupId !== id) details.searchParams.set("torrentid", id);
-
-    const groupTitle = field(group, ["name", "title", "groupname", "showname"]);
-    const releaseTitle = field(element, ["name", "title", "description", "release", "releasename"]);
-    const title = [groupTitle, groupTitle && releaseTitle.startsWith(groupTitle) ? "" : releaseTitle].filter(Boolean).join(" ");
-    if (!title) return [];
-
-    const rawSize = field(element, ["size", "bytes", "filesize", "sizebytes"]);
-    const subTitle = getRipSubtitle(element);
-    const numericSize = Number(rawSize);
-    const size = /^\d+$/.test(rawSize) ? numericSize : parseSizeString(rawSize);
-    const time = numberField(element, ["timestamp", "addedtimestamp", "uploadedtimestamp", "time", "added", "date"]);
-
-    const torrent: ITorrent = {
-      site: "tvvault",
-      id,
-      title,
-      ...(subTitle ? { subTitle } : {}),
-      url: details.toString(),
-      category: "TV",
-      ...(size > 0 ? { size } : {}),
-      ...(time && time > 0 ? { time: time < 1e12 ? time * 1000 : time } : {}),
-      seeders: numberField(element, ["seeders", "seeds"]),
-      leechers: numberField(element, ["leechers", "leeches"]),
-      completed: numberField(element, ["snatches", "snatched", "grabs", "completed"]),
-    };
-
-    const imdb = field(group, ["imdbid", "imdb"]);
-    if (imdb) torrent.ext_imdb = imdb;
-
-    // XML search may omit <download>. Use the explicitly configured personal credentials only.
-    // torrent_pass 决定链接能否下载；authkey 会轮换，仅在存在时作为补充参数附加。
-    const providedDownload = field(element, ["download", "downloadurl"]);
-    if (providedDownload) {
-      try {
-        const parsed = new URL(providedDownload, siteUrl);
-        if (parsed.hostname === new URL(siteUrl).hostname) torrent.link = parsed.toString();
-      } catch { /* No valid download URL in this record. */ }
-    } else if (torrentPass) {
-      const download = new URL("torrents.php", siteUrl);
-      download.searchParams.set("action", "download");
-      download.searchParams.set("id", id);
-      download.searchParams.set("torrent_pass", torrentPass);
-      if (authkey) download.searchParams.set("authkey", authkey);
-      torrent.link = download.toString();
-    }
-    return [torrent];
-  });
+  const recognized = knownRipValues
+    .map((choices, index) => parts[index] || candidates.find((c) => c && choices.has(c)) || "")
+    .filter(Boolean);
+  return (recognized.length >= 3 ? recognized : direct).join(" ");
 }
 
 export const siteMetadata: ISiteMetadata = {
@@ -226,9 +265,27 @@ export const siteMetadata: ISiteMetadata = {
   description: "TV-Vault is a private tracker for classic television shows (XML search API only).",
   tags: ["电视剧"],
   timezoneOffset: "+0000",
+
   type: "private",
   schema: "AbstractPrivateSite",
+
   urls: ["https://tv-vault.me/"],
+
+  userInputSettingMeta: [
+    {
+      name: "torrentPass",
+      label: "Torrent Pass（必填）",
+      hint: "用于 XML 搜索，需配合 Authkey 生成下载链接。从种子下载链接或 RSS 地址的 torrent_pass 参数获取，长期有效，请勿泄露。",
+      required: true,
+    },
+    {
+      name: "authkey",
+      label: "Authkey（选填）",
+      hint: "仅用于生成下载链接；留空不影响搜索，但不会输出下载链接（避免触发站内异常访问警告）。从种子下载链接或 RSS 地址的 authkey 参数获取，每周轮换，失效后更新即可，请勿泄露。",
+      required: false,
+    },
+  ],
+
   category: [
     {
       name: "题材分类",
@@ -242,28 +299,15 @@ export const siteMetadata: ISiteMetadata = {
       options: options.map((option) =>
         typeof option === "string"
           ? { name: option || (key === "format" ? "(no video)" : "(no audio)"), value: option }
-          : { name: option.name, value: option.value },
+          : option,
       ),
     })),
   ],
-  // torrent_pass 是稳定的下载凭据，因此排在首位并要求必填；authkey 会定期轮换，放在其后，
-  // 只声明为表单上的选填（缺失时由 getSearchResult 给出明确的 noUserInput 提示）。
-  userInputSettingMeta: [
-    {
-      name: "torrentPass",
-      label: "Torrent Pass（必填，用于搜索）",
-      hint: "从种子下载链接或 RSS 地址中获取，长期不变。不要将密钥粘贴到公开对话或代码中。",
-      required: true,
-    },
-    {
-      name: "authkey",
-      label: "Authkey（不填则无法下载）",
-      hint: "每周轮换，失效后重新粘贴即可。生成下载链接必须提供；从种子下载链接或 RSS 地址中获取。不要将密钥粘贴到公开对话或代码中。",
-      required: false,
-    },
-  ],
-  search: { skipWhiteSpacePlaceholder: true },
-  // No background HTML scraping, user-info queries, or automatic content-script list parsing.
+
+  // 站点禁止抓取网页，仅保留 XML 搜索能力（不配置 userInfo / list / detail）
+  search: {
+    skipWhiteSpacePlaceholder: true,
+  },
 };
 
 export default class TVVault extends PrivateSite {
@@ -277,24 +321,21 @@ export default class TVVault extends PrivateSite {
 
     const torrentPass = this.userConfig.inputSetting?.torrentPass?.trim() ?? "";
     const authkey = this.userConfig.inputSetting?.authkey?.trim() ?? "";
-    // torrent_pass 决定下载链接能否生成；authkey 决定 XML 搜索能否进行（站点只允许走 XML API）。
-    // 在本方法内直接返回 noUserInput 状态：本方法整体覆盖了基类实现，抛 NoUserInputError
-    // 不会再被基类的 try/catch 转成状态，只会让调用方拿到一个未分类的异常。
-    if (!torrentPass || !authkey) {
-      const missing = [!torrentPass && "Torrent Pass", !authkey && "Authkey"].filter(Boolean).join(" / ");
+    // 本方法整体覆盖基类实现，抛 NoUserInputError 不会被基类捕获，因此直接返回 noUserInput
+    if (!torrentPass) {
       return {
         status: EResultParseStatus.noUserInput,
-        statusMsg: `请先配置 TV-Vault ${missing}（Authkey 会定期轮换，失效后重新粘贴即可）`,
+        statusMsg: "请先配置 TV-Vault Torrent Pass（搜索请求必须携带该参数）",
         data: [],
       };
     }
 
     const input = keywords.trim();
     const selected = searchEntry.requestConfig?.params ?? {};
-    const imdbSearch = /^(?:imdb|imdbid)[|=]/i.test(input);
-    const imdbId = imdbSearch ? input.replace(/^(?:imdb|imdbid)[|=]/i, "").trim() : "";
-    const query = imdbSearch ? (imdbId.startsWith("tt") ? imdbId : `tt${imdbId}`) : input;
-    if ((imdbSearch && !/^tt\d+$/i.test(query)) || (!imdbSearch && query.length < 3)) {
+    const imdbPrefix = /^(?:imdb|imdbid)[|=]/i.exec(input);
+    const imdbId = imdbPrefix ? input.slice(imdbPrefix[0].length).trim() : "";
+    const query = imdbPrefix ? (imdbId.startsWith("tt") ? imdbId : `tt${imdbId}`) : input;
+    if ((imdbPrefix && !/^tt\d+$/i.test(query)) || (!imdbPrefix && query.length < 3)) {
       return {
         status: EResultParseStatus.passParse,
         statusMsg: "TV-Vault 搜索需要至少三个字符，IMDb 搜索需要 tt 开头的有效编号",
@@ -309,7 +350,7 @@ export default class TVVault extends PrivateSite {
       data: [],
     });
 
-    // Reserve synchronously before the first await so searches in this runtime cannot race.
+    // 在首个 await 前同步占位，防止同一运行期内并发搜索绕过冷却
     if (lastSearchAt > 0 && currentTime < lastSearchAt + SEARCH_INTERVAL_SECONDS) {
       return rateLimitResult(lastSearchAt);
     }
@@ -317,16 +358,23 @@ export default class TVVault extends PrivateSite {
 
     try {
       const stored = await this.retrieveRuntimeSettings<number>("xmlSearchLastRequestAt");
-      // Earlier versions stored milliseconds under the same key; migrate without bypassing their cooldown.
-      const saved = typeof stored === "number" && Number.isFinite(stored) && stored > 0
-        ? Math.floor(stored > 1e12 ? stored / 1000 : stored)
-        : 0;
+      // 兼容早期以毫秒写入的缓存值，换算为秒且不跳过冷却
+      const saved =
+        typeof stored === "number" && Number.isFinite(stored) && stored > 0
+          ? Math.floor(stored > 1e12 ? stored / 1000 : stored)
+          : 0;
       if (saved > 0 && currentTime < saved + SEARCH_INTERVAL_SECONDS) {
         return rateLimitResult(saved);
       }
-      // Save the request timestamp before contacting the API. Failed requests also consume this slot.
+      // 发请求前先记录时间戳，失败请求同样计入间隔配额
       await this.storeRuntimeSettings("xmlSearchLastRequestAt", currentTime);
-      const params: Record<string, string | number> = { query: "get", authkey, enablegrouping: 1 };
+
+      const params: Record<string, string | number> = {
+        query: "get",
+        torrent_pass: torrentPass,
+        enablegrouping: 1,
+        [imdbPrefix ? "imdbid" : "searchstr"]: query,
+      };
       const categorySelection = selected.filter_cat;
       if (categorySelection && typeof categorySelection === "object" && !Array.isArray(categorySelection)) {
         for (const [id, checked] of Object.entries(categorySelection)) {
@@ -337,40 +385,152 @@ export default class TVVault extends PrivateSite {
         const match = /^filter_cat\[(\d+)\]$/.exec(key);
         if (match && allowedGenreIds.has(Number(match[1])) && checked == 1) params[key] = 1;
       }
-      for (const { key, options } of ripFilters) {
-        if (!Object.prototype.hasOwnProperty.call(selected, key)) continue;
+      for (const [key, allowed] of ripFilterValues) {
+        if (!Object.hasOwn(selected, key)) continue;
         const value = selected[key];
-        if (typeof value !== "string" && typeof value !== "number") continue;
-        if (options.some((option) => String(typeof option === "string" ? option : option.value) === String(value))) {
+        if ((typeof value === "string" || typeof value === "number") && allowed.has(String(value))) {
           params[key] = value;
         }
       }
-      if (imdbSearch) {
-        params.imdbid = query;
-      } else {
-        params.searchstr = query;
-      }
+
       const { data } = await this.request<string>({ url: "/xmlsearch.php", params, responseType: "text" }, false);
-      const xml = new DOMParser().parseFromString(data, "application/xml");
-      const parsed = parseXmlSearch(xml, this.url, torrentPass, authkey);
+      // 认证失败时站点返回纯文本提示（"TVV Search Engine::XML Class ..."），仅匹配已知短语且不回显原文
+      const raw = typeof data === "string" ? data : String(data ?? "");
+      const authFailure = /Authorization missing/i.test(raw)
+        ? "站点未收到 Torrent Pass，请在站点设置中补齐"
+        : /Authorization token invalid or account disabled/i.test(raw)
+          ? "Torrent Pass 被站点拒绝（无效或账户已停用），请在站点设置中更新"
+          : "";
+      if (authFailure) {
+        return { status: EResultParseStatus.noUserInput, statusMsg: authFailure, data: [] };
+      }
+
+      const xml = createDocument(raw, "application/xml");
+      const parsed = this.parseXmlSearch(xml, torrentPass, authkey);
       return { status: parsed.length ? EResultParseStatus.success : EResultParseStatus.noResults, data: parsed };
     } catch (error) {
-      const message = error instanceof Error ? error.message : "";
-      const code = message.match(/^TV-Vault XML search error (\d+)$/)?.[1];
-      const reason: Record<string, string> = {
-        "1": "未提供 API 身份验证信息",
-        "2": "Authkey 无效或已被轮换，请在站点设置中更新 Authkey",
-        "3": "当前账户无权使用 XML 搜索",
-        "10": "至少需要一个搜索条件",
-        "100": "请求过于频繁，请稍后再试",
-        "101": "此搜索成本过高，请缩小范围或延长间隔",
-        "250": "此搜索类型暂不可用",
-      };
+      const code = (error instanceof Error ? error.message : "").match(/^TV-Vault XML search error (\d+)$/)?.[1];
       return {
         status: EResultParseStatus.parseError,
-        statusMsg: code ? (reason[code] ?? `TV-Vault API 错误 ${code}`) : "TV-Vault XML 搜索失败，请检查站点权限与返回格式",
+        statusMsg: code
+          ? (API_ERROR_REASONS[code] ?? `TV-Vault API 错误 ${code}`)
+          : "TV-Vault XML 搜索失败，请检查站点权限与返回格式",
         data: [],
       };
     }
+  }
+
+  private parseXmlSearch(xml: Document, torrentPass: string, authkey: string): ITorrent[] {
+    const root = xml.documentElement;
+    if (!root || root.localName.toLowerCase() !== "searchresults" || root.getElementsByTagName("parsererror").length) {
+      throw new Error("Invalid TV-Vault XML response");
+    }
+
+    const elements = Array.from(root.getElementsByTagName("*"));
+    const error = elements.find((element) => element.localName.toLowerCase() === "searcherror");
+    if (error && error.getAttribute("value") !== "0") {
+      // 错误信息不附带响应正文，避免意外泄露个人凭据
+      throw new Error(`TV-Vault XML search error ${error.getAttribute("value") ?? "unknown"}`);
+    }
+
+    const siteHost = new URL(this.url).hostname;
+    const torrents = elements.filter((element) => {
+      if (["torrent", "release"].includes(element.localName.toLowerCase())) return true;
+      try {
+        return new URL(getXmlField(element, DETAIL_FIELDS)).searchParams.has("torrentid");
+      } catch {
+        return false;
+      }
+    });
+
+    return torrents.flatMap((element): ITorrent[] => {
+      let group: Element | null = element.parentElement;
+      while (group && !["group", "show", "series", "torrentgroup"].includes(group.localName.toLowerCase())) {
+        const groupLink = getXmlField(group, DETAIL_FIELDS);
+        if (groupLink && /torrents\.php\?id=\d+(?:$|&amp;|&)/.test(groupLink) && !groupLink.includes("torrentid=")) {
+          break;
+        }
+        group = group.parentElement;
+      }
+
+      let detailId = "";
+      let groupId = getXmlField(group, ["id", "groupid", "showid"]);
+      try {
+        const parsed = new URL(getXmlField(element, DETAIL_FIELDS), this.url);
+        // 拒绝非本站域名的链接，防止个人凭据外泄
+        if (parsed.hostname !== siteHost) return [];
+        detailId = parsed.searchParams.get("torrentid") ?? parsed.searchParams.get("id") ?? "";
+        groupId ||= parsed.searchParams.get("id") ?? "";
+      } catch {
+        return [];
+      }
+      const id = getXmlField(element, ["torrentid"]) || detailId || getXmlField(element, ["id"]);
+      if (!id || !/^\d+$/.test(id)) return [];
+
+      const details = new URL("torrents.php", this.url);
+      details.searchParams.set("id", groupId || id);
+      if (groupId && groupId !== id) details.searchParams.set("torrentid", id);
+
+      const groupTitle = getXmlField(group, ["name", "title", "groupname", "showname"]);
+      const releaseTitle = getXmlField(element, ["name", "title", "description", "release", "releasename"]);
+      const title = [groupTitle, groupTitle && releaseTitle.startsWith(groupTitle) ? "" : releaseTitle]
+        .filter(Boolean)
+        .join(" ");
+      if (!title) return [];
+
+      const rawSize = getXmlField(element, ["size", "bytes", "filesize", "sizebytes"]);
+      const subTitle = getRipSubtitle(element);
+      const size = /^\d+$/.test(rawSize) ? Number(rawSize) : parseSizeString(rawSize);
+      const time = getXmlNumberField(element, [
+        "timestamp",
+        "addedtimestamp",
+        "uploadedtimestamp",
+        "time",
+        "added",
+        "date",
+      ]);
+
+      const torrent: ITorrent = {
+        site: this.metadata.id,
+        id,
+        title,
+        ...(subTitle ? { subTitle } : {}),
+        url: details.toString(),
+        category: "TV",
+        ...(size > 0 ? { size } : {}),
+        ...(time && time > 0 ? { time: time < 1e12 ? time * 1000 : time } : {}),
+        seeders: getXmlNumberField(element, ["seeders", "seeds"]),
+        leechers: getXmlNumberField(element, ["leechers", "leeches"]),
+        completed: getXmlNumberField(element, ["snatches", "snatched", "grabs", "completed"]),
+      };
+
+      const imdb = getXmlField(group, ["imdbid", "imdb"]);
+      if (imdb) torrent.ext_imdb = imdb;
+
+      // XML 结果可能省略 <download>；下载链接必须同时带 authkey 与 torrent_pass，未填 authkey 时不输出
+      if (authkey) {
+        const providedDownload = getXmlField(element, ["download", "downloadurl"]);
+        if (providedDownload) {
+          try {
+            const parsed = new URL(providedDownload, this.url);
+            if (parsed.hostname === siteHost) {
+              if (parsed.pathname.endsWith("/torrents.php") && parsed.searchParams.get("action") === "download") {
+                if (!parsed.searchParams.get("authkey")) parsed.searchParams.set("authkey", authkey);
+                if (torrentPass && !parsed.searchParams.get("torrent_pass")) {
+                  parsed.searchParams.set("torrent_pass", torrentPass);
+                }
+              }
+              torrent.link = parsed.toString();
+            }
+          } catch {
+            // 忽略无效的下载地址
+          }
+        } else if (torrentPass) {
+          const qs = new URLSearchParams({ action: "download", id, authkey, torrent_pass: torrentPass });
+          torrent.link = `${new URL("torrents.php", this.url)}?${qs}`;
+        }
+      }
+      return [torrent];
+    });
   }
 }
