@@ -30,9 +30,9 @@ export type TExtensionStorageKey = keyof IExtensionStorageSchema;
  */
 export const extStorage = defineExtensionStorage<IExtensionStorageSchema>(chrome.storage.local);
 
-/** patchExtStorage 的一次修改：把 key 对应的内存对象按 path 设成 value（path 为空表示整份替换） */
+/** patchExtStorage 的一次修改：把 storage 对应的内存对象按 path 设成 value（path 为空表示整份替换） */
 export interface TPatchExtStorageOp {
-  key: TExtensionStorageKey;
+  storage: TExtensionStorageKey;
   path: (string | number)[];
   value: unknown;
 }
@@ -119,19 +119,19 @@ export async function flushExtStoragePatches(): Promise<void> {
 async function applyPatch(op: TPatchExtStorageOp) {
   if (op.path.length === 0) {
     // 空 path 表示整份替换
-    storageCache.set(op.key, op.value);
-    dirtyKeys.add(op.key);
+    storageCache.set(op.storage, op.value);
+    dirtyKeys.add(op.storage);
     return;
   }
 
-  let root: any = storageCache.has(op.key) ? storageCache.get(op.key) : await extStorage.getItem(op.key);
+  let root: any = storageCache.has(op.storage) ? storageCache.get(op.storage) : await extStorage.getItem(op.storage);
   if (root === null || root === undefined || typeof root !== "object") {
     root = {};
   }
   // es-toolkit/compat 的 set 与 lodash 行为一致：沿 path 创建缺失的中间层，叶子整体替换
   set(root, op.path, op.value);
-  storageCache.set(op.key, root);
-  dirtyKeys.add(op.key);
+  storageCache.set(op.storage, root);
+  dirtyKeys.add(op.storage);
 }
 
 /** 读 extStorage：已缓存的 key 返回内存副本（含尚未落盘的改动），其余直接读存储 */

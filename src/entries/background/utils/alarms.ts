@@ -119,7 +119,7 @@ function autoFlushUserInfo(retryIndex: number = 0) {
 
     // 先把积压的结果落盘，再把刷新时间写入 metadata（immediate 会 flush 写入队列）
     await patchExtStorage({
-      ops: [{ key: "metadata", path: ["lastUserInfoAutoFlushAt"], value: new Date().getTime() }],
+      ops: [{ storage: "metadata", path: ["lastUserInfoAutoFlushAt"], value: new Date().getTime() }],
       immediate: true,
     });
 

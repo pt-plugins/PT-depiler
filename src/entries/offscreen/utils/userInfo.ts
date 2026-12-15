@@ -159,13 +159,13 @@ async function setSiteLastUserInfo(userData: IUserInfo, defer: boolean = false):
   if (userData.status === EResultParseStatus.success) {
     // 历史只记录成功结果
     ops.push({
-      key: "userInfo",
+      storage: "userInfo",
       path: [userData.site, format(userData.updateAt, "yyyy-MM-dd")],
       value: userData,
     });
   }
   // metadata.lastUserInfo 记录最近一次尝试（含失败）
-  ops.push({ key: "metadata", path: ["lastUserInfo", userData.site], value: userData });
+  ops.push({ storage: "metadata", path: ["lastUserInfo", userData.site], value: userData });
   await sendMessage("patchExtStorage", { ops, immediate: !defer });
   return userData;
 }
