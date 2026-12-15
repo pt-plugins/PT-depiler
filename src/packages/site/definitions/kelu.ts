@@ -19,7 +19,9 @@ export const siteMetadata: ISiteMetadata = {
 
   collaborator: ["haowenwu"],
 
-  urls: ["uggcf://bhe.xryh.bar/"],
+  // 2026-12-15（#1825）：旧域已成为停放页，新域实测为 Kelu NexusPHP 登录页；旧域移入 legacyUrls
+  urls: ["uggcf://bhe.xryh.biu/"],
+  legacyUrls: ["uggcf://bhe.xryh.bar/"],
 
   levelRequirements: [
     {
