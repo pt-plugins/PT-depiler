@@ -20,6 +20,10 @@
  * （content-script 不再内联整份 styles.scss，所以这两个变量必须在此显式给出，见 app/init.ts）
  */
 :host {
+  /* 为整个 shadow DOM 建立顶层叠放上下文，避免 .v-overlay-container 中的弹窗/菜单被站点高 z-index 元素遮挡 */
+  position: fixed;
+  z-index: 2147483647;
+
   --v-theme-overlay-multiplier: 1;
   --v-scrollbar-offset: 0px;
 }

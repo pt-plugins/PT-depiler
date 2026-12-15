@@ -232,7 +232,7 @@ function openOptions() {
     <div
       ref="el"
       :style="style"
-      style="position: fixed; z-index: 9999999"
+      style="position: fixed"
       :class="{
         'ptd-fade-enter': configStore.contentScript.fadeEnterStyle,
       }"
