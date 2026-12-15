@@ -71,5 +71,5 @@ chrome.omnibox?.onInputEntered.addListener(async (text) => {
   }
 
   // 按关键字进行搜索
-  openOptionsPage({ path: "/search-entity", query: { search: key, plan: solutionId, flush: 1 } });
+  void openOptionsPage({ path: "/search-entity", query: { search: key, plan: solutionId, flush: 1 } });
 });
