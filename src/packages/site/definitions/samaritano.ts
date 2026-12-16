@@ -318,7 +318,9 @@ export default class Samaritano extends Unit3D {
       tags.push({ name: "官方", color: "blue-darken-2" });
     }
 
-    // Jackett 的 minimumseedtime = 604800（7 天）：本站所有下载种子都必须做种 7 天
+    // 按 Jackett samaritano.yml 口径：minimumseedtime = 604800 秒（7 天）——
+    // 「global MR is 0.4 but torrents must be seeded for 7 days regardless of ratio」
+    // 即不分分享率，所有下载种子都需做种 7 天
     tags.push({ name: "H&R", color: "red" });
 
     torrent.tags = tags;
