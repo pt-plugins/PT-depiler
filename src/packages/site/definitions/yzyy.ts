@@ -21,11 +21,12 @@
  * - 标题链接 title 属性为英文名，URL 指向 Discuz 帖子
  * - 下载链接基于 info_hash，需自定义 getTorrentDownloadLink
  */
-import { type ISiteMetadata, type ITorrent } from "../types";
+import { type ISiteMetadata, type ITorrent, type IUserInfo } from "../types";
+import { MinManagerLevelId } from "../utils";
 import PrivateSite from "../schemas/AbstractPrivateSite.ts";
 
 export const siteMetadata: ISiteMetadata = {
-  version: 20261114,
+  version: 20261216,
   id: "yzyy",
   name: "YzYY",
   aka: [],
@@ -205,6 +206,94 @@ export const siteMetadata: ISiteMetadata = {
     interval: 3,
   },
 
+  // PT 等级（dz_seed_ranks id=1-9，参与晋级；id=10-12 保种组/发布组/压制组及 VIP/管理组不参与晋级，故不列出）
+  // 「我的数据」页等级列悬停显示的等级列表即来自这里（受 onlyShowUserLevelRequirement 控制，默认只显示 user 组）
+  // user_panel「等级」栏原文为 "{name} ({name_en})"（如「引气境 (Qi Condensation)」），name 必须完整包含该串，
+  // 否则 guessUserLevelId 按 levelName 匹配会失败、levelId 无法判定
+  levelRequirements: [
+    {
+      id: 1,
+      name: "Lv.1 引气境 (Qi Condensation)",
+      privilege: "此为 PT 系统初始等级，需完成站点新人考核，发种需要审核。此等级 30 天不活动会被系统自动禁止。",
+    },
+    {
+      id: 2,
+      name: "Lv.2 凝脉境 (Meridian Formation)",
+      interval: "P4W",
+      uploads: 10,
+      downloaded: "100GB",
+      ratio: 2,
+      privilege: "可无需审核直接发种。此等级 45 天不活跃会被系统自动禁止。",
+    },
+    {
+      id: 3,
+      name: "Lv.3 结丹境 (Core Formation)",
+      interval: "P8W",
+      uploads: 50,
+      downloaded: "200GB",
+      ratio: 3,
+      privilege: "权限同上。此等级 60 天不活跃会被系统自动禁止。",
+    },
+    {
+      id: 4,
+      name: "Lv.4 元婴境 (Nascent Soul)",
+      interval: "P12W",
+      uploads: 100,
+      downloaded: "400GB",
+      ratio: 4,
+      privilege: "可邀请他人加入本站。升级后自动获得 1 枚邀请。此等级 75 天不活跃会被系统自动禁止。",
+    },
+    {
+      id: 5,
+      name: "Lv.5 化神境 (Divine Transformation)",
+      interval: "P16W",
+      uploads: 150,
+      downloaded: "800GB",
+      ratio: 5,
+      privilege: "权限同上。升级后自动获得 2 枚邀请。此等级 90 天不活跃会被系统自动禁止。",
+    },
+    {
+      id: 6,
+      name: "Lv.6 炼虚境 (Void Refinement)",
+      interval: "P20W",
+      uploads: 200,
+      downloaded: "1500GB",
+      ratio: 6,
+      isKept: true,
+      privilege: "可永久保号。升级后自动获得 3 枚邀请。",
+    },
+    {
+      id: 7,
+      name: "Lv.7 合体境 (Dao Integration)",
+      interval: "P24W",
+      uploads: 300,
+      downloaded: "2500GB",
+      ratio: 7,
+      isKept: true,
+      privilege: "权限同上。升级后自动获得 5 枚邀请。",
+    },
+    {
+      id: 8,
+      name: "Lv.8 渡劫境 (Tribulation Crossing)",
+      interval: "P28W",
+      uploads: 500,
+      downloaded: "4000GB",
+      ratio: 8,
+      isKept: true,
+      privilege: "权限同上。升级后自动获得 10 枚邀请。",
+    },
+    {
+      id: 9,
+      name: "Lv.9 飞升境 (Ascension)",
+      interval: "P32W",
+      uploads: 1000,
+      downloaded: "8000GB",
+      ratio: 9,
+      isKept: true,
+      privilege: "豁免 HR 考核。升级后自动获得 15 枚邀请。",
+    },
+  ],
+
   userInfo: {
     // 用户数据从 plugin.php?id=dz_seed:user_panel 页面获取（当前登录用户完整 PT 数据）
     // 页面结构：.upanel-row > (.upanel-label + .upanel-value)，label 和 value 是相邻兄弟
@@ -347,6 +436,20 @@ export const siteMetadata: ISiteMetadata = {
 };
 
 export default class YzYY extends PrivateSite {
+  /**
+   * 特殊用户组（不参与 PT 等级晋级）在 user_panel「等级」栏直接显示组名：
+   * 保种组 / 发布组 / 压制组 / YzYY工作组 / 管理员 / 超级版主 / 版主 / VIP 会员 等。
+   * 基类关键字表未覆盖「压制组」「YzYY工作组」等，按条件兜底会误判成普通 Lv 等级
+   * （默认 normalizeLevelName=true 时会被显示成错误的 Lv.x 名称），这里直接归入 manager 组。
+   */
+  protected override guessUserLevelId(userInfo: Partial<IUserInfo>): number {
+    const levelName = userInfo.levelName ?? "";
+    if (/\((Seeding|Release|Encode) Group\)/.test(levelName) || levelName.includes("工作组")) {
+      return MinManagerLevelId;
+    }
+    return super.guessUserLevelId(userInfo as IUserInfo);
+  }
+
   /**
    * 构造种子下载链接
    * - 列表页 link 已是 plugin.php?id=dz_seed:seed_detail&action=download&info_hash=... 时直接返回
