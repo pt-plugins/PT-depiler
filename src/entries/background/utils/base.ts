@@ -1,5 +1,5 @@
 import { onMessage, sendMessage } from "@/messages.ts";
-import { extStorage } from "@/storage.ts";
+import { getExtStorage } from "./storage.ts";
 import { stringifyQuery } from "@ptd/utils/url.ts";
 import { getHostFromUrl } from "@ptd/site/utils/html.ts"; // 同 contextMenus：不能用 @ptd/site 主入口，会导致 sw 无法加载
 import type { IConfigPiniaStorageSchema } from "@/shared/types.ts";
@@ -54,7 +54,7 @@ export async function openOptionsPage(url?: string | { path: string; query?: Rec
 
   const targetUrl = optionsPagePath + "#" + url;
 
-  const configStore = ((await extStorage.getItem("config")) ?? {}) as Partial<IConfigPiniaStorageSchema>;
+  const configStore = ((await getExtStorage("config")) ?? {}) as Partial<IConfigPiniaStorageSchema>;
 
   // 仅对搜索结果页启用复用，避免「劫持」用户开着的其他插件页面（如设置页）
   const isSearchPageUrl = targetUrl.startsWith(optionsPagePath + "#/search-entity");
@@ -108,15 +108,6 @@ onMessage("downloadFile", async ({ data: downloadOptions }) => {
   return await chrome.downloads.download(downloadOptions);
 });
 
-// @ts-ignore
-onMessage("getExtStorage", async ({ data: key }) => {
-  return await extStorage.getItem(key);
-});
-
-onMessage("setExtStorage", async ({ data: { key, value } }) => {
-  await extStorage.setItem(key, value);
-});
-
 /**
  * 社交站点匹配：正则聚合（`socialPageParserMatchesMap`）在 social 包里，不能进 SW，
  * 因此把 URL 交给 offscreen 判断（Firefox 的后台页里，该处理器与这里同处一个上下文，会本地命中）。
@@ -138,7 +129,7 @@ async function matchSocialPageInOffscreen(url: string) {
  * `allowExceptionSites` 的排除逻辑也留在这里。
  */
 onMessage("matchContentScriptPage", async ({ data: url }) => {
-  const configStore = (await extStorage.getItem("config"))! ?? {};
+  const configStore = (await getExtStorage("config"))! ?? {};
 
   if (!(configStore?.contentScript?.enabled ?? true)) {
     return null;
@@ -158,7 +149,7 @@ onMessage("matchContentScriptPage", async ({ data: url }) => {
   }
 
   // 2. 已添加的站点：只需 host → siteId 一项判断
-  const metadataStore = (await extStorage.getItem("metadata"))! ?? {};
+  const metadataStore = (await getExtStorage("metadata"))! ?? {};
   const siteId = metadataStore?.siteHostMap?.[getHostFromUrl(url)];
   if (!siteId) {
     return null;

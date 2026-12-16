@@ -1,6 +1,6 @@
 import { add, differenceInDays } from "date-fns";
 
-import { extStorage } from "@/storage.ts";
+import { getExtStorage } from "./storage.ts";
 import { onMessage, sendMessage } from "@/messages.ts";
 
 /**
@@ -125,7 +125,7 @@ onMessage("removeCookie", async ({ data }) => {
  */
 export async function checkAndExtendCookies(url: string) {
   try {
-    const config = (await extStorage.getItem("config"))?.autoExtendCookies ?? { enabled: false };
+    const config = (await getExtStorage("config"))?.autoExtendCookies ?? { enabled: false };
 
     if (!config.enabled) {
       return;

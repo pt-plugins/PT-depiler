@@ -5,7 +5,7 @@ import { datePathTemplateVars, expandPathTemplate } from "@ptd/downloader/utils/
 import { getHostFromUrl } from "@ptd/site/utils/html.ts"; // 这里不能使用 @ptd/site 的主入口，会导致 sw 无法加载
 import { type ITorrent } from "@ptd/site/types/torrent.ts";
 
-import { extStorage } from "@/storage.ts";
+import { getExtStorage } from "./storage.ts";
 import { onMessage, sendMessage } from "@/messages.ts";
 import { type IDownloaderMetadata } from "@/shared/types/storages/metadata.ts";
 
@@ -84,7 +84,7 @@ async function downloadLinkPush(
   if (link.match(/https?:\/\/([^/]+)/)) {
     const host = getHostFromUrl(link);
     try {
-      const metadataStore = await extStorage.getItem("metadata");
+      const metadataStore = await getExtStorage("metadata");
       if (metadataStore?.siteHostMap?.[host]) {
         torrent.site = metadataStore.siteHostMap[host];
       }
@@ -133,7 +133,7 @@ interface ICreateSearchMenuOption {
 }
 
 async function createSearchMenu(baseMenuId: string, options: ICreateSearchMenuOption = {}) {
-  const metadataStore = (await extStorage.getItem("metadata"))! ?? {};
+  const metadataStore = (await getExtStorage("metadata"))! ?? {};
 
   const {
     thisTabSiteId = null,
@@ -246,8 +246,8 @@ async function createSearchMenu(baseMenuId: string, options: ICreateSearchMenuOp
 
 async function initContextMenus(tab: chrome.tabs.Tab) {
   // 这里不处理 https://github.com/pt-plugins/PT-depiler/pull/470#discussion_r2295102201 提到的情况，因为会导致后面的type错误
-  const configStore = (await extStorage.getItem("config"))! ?? {};
-  const metadataStore = (await extStorage.getItem("metadata"))! ?? {};
+  const configStore = (await getExtStorage("config"))! ?? {};
+  const metadataStore = (await getExtStorage("metadata"))! ?? {};
 
   const tabHost = getHostFromUrl(tab.url || "https://example.com");
   const thisTabSiteId = metadataStore?.siteHostMap?.[tabHost];

@@ -46,7 +46,7 @@ export interface ITorrentInfoForVerification {
   }>;
 }
 
-import type { TExtensionStorageKey, IExtensionStorageSchema } from "@/storage.ts";
+import type { TExtensionStorageKey, IExtensionStorageSchema, TPatchExtStorageOp } from "@/background/utils/storage.ts";
 import {
   ILoggerItem,
   IRestoreOptions,
@@ -89,6 +89,7 @@ interface ProtocolMap extends TMessageMap {
   // 1.2 chrome.storage
   getExtStorage<T extends TExtensionStorageKey>(key: T): IExtensionStorageSchema[T];
   setExtStorage<T extends TExtensionStorageKey>(data: { key: T; value: IExtensionStorageSchema[T] }): void;
+  patchExtStorage(data: { ops: TPatchExtStorageOp[]; immediate?: boolean }): void;
 
   // 1.3 chrome.declarativeNetRequest
   updateDNRSessionRules(data: { rule: chrome.declarativeNetRequest.Rule; extOnly?: boolean }): void;
@@ -199,8 +200,12 @@ interface ProtocolMap extends TMessageMap {
   clearDownloadHistory(): void;
 
   // 2.4 用户信息 ( utils/userInfo )
-  getSiteUserInfoResult(siteId: TSiteID): IUserInfo;
-  setSiteLastUserInfo(userInfo: IUserInfo): void;
+  /**
+   * 抓取并落盘某站点的用户信息（返回落盘后的数据）。
+   * 后台批量刷新传 `{ siteId, defer: true }`：结果用 patchExtStorage 交给 SW 的内存缓存攒批，
+   * 每 5 秒或攒够 8 次提交一次，避免每个站点都整份读写一次 userInfo（#1819）。
+   */
+  getSiteUserInfoResult(data: TSiteID | { siteId: TSiteID; defer?: boolean }): IUserInfo;
   cancelUserInfoQueue(): void;
   getSiteUserInfo(siteId: TSiteID): Record<string, IUserInfo>;
   removeSiteUserInfo(data: { siteId: TSiteID; date: string[] }): void;

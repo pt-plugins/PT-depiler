@@ -1,4 +1,4 @@
-import { extStorage } from "@/storage.ts";
+import { getExtStorage } from "./storage.ts";
 import type { IMetadataPiniaStorageSchema } from "@/shared/types.ts";
 import { openOptionsPage } from "@/background/utils/base.ts";
 
@@ -15,7 +15,7 @@ const allSolution = {
 };
 
 async function getSearchSolution(getAll = false) {
-  const { defaultSolutionId = "default", solutions = {} } = ((await extStorage.getItem("metadata")) ??
+  const { defaultSolutionId = "default", solutions = {} } = ((await getExtStorage("metadata")) ??
     {}) as IMetadataPiniaStorageSchema;
 
   let solutionsList: ISearchSolution[] = Object.values(solutions)
@@ -71,5 +71,5 @@ chrome.omnibox?.onInputEntered.addListener(async (text) => {
   }
 
   // 按关键字进行搜索
-  openOptionsPage({ path: "/search-entity", query: { search: key, plan: solutionId, flush: 1 } });
+  void openOptionsPage({ path: "/search-entity", query: { search: key, plan: solutionId, flush: 1 } });
 });
