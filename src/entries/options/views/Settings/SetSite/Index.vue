@@ -32,13 +32,13 @@ const runtimeStore = useRuntimeStore();
 const metadataStore = useMetadataStore();
 
 /**
- * 「获取个人信息」开关旁常驻问号图标的提示文案。
+ * 「获取个人信息」开关被禁用时的悬浮提示原因（正常可操作时返回空串，不挂载冗余提示与图标）。
  */
-function userInfoSwitchHint(item: ISiteTableItem): string {
+function userInfoDisabledHint(item: ISiteTableItem): string {
   if (item.metadata.isDead) return t("SetSite.common.siteDead");
   if (item.userConfig.isOffline) return t("SetSite.common.siteOffline");
   if (!item.metadata.hasUserInfo) return t("SetSite.common.noUserInfo");
-  return t("SetSite.common.allowQueryUserInfoHint");
+  return "";
 }
 
 const showAddDialog = ref<boolean>(false);
@@ -375,22 +375,34 @@ const { tableRef: fitTableRef, fittedHeaders, tableClass: fitTableClass } = useT
         />
       </template>
       <template #item.userConfig.allowQueryUserInfo="{ item }">
-        <div class="d-inline-flex align-center justify-center">
-          <v-switch
-            :model-value="item.metadata.hasUserInfo ? item.userConfig.allowQueryUserInfo : false"
-            :disabled="item.metadata.isDead || item.userConfig.isOffline || !item.metadata.hasUserInfo"
-            class="table-switch-btn"
-            color="success"
-            hide-details
-            @update:model-value="(v) => metadataStore.simplePatch('sites', item.id, 'allowQueryUserInfo', v as boolean)"
-          />
-          <!-- 常驻小问号：禁用态的 v-switch 不触发鼠标事件（同 SetDownloader 的删除按钮），所以提示挂在图标上 -->
-          <v-tooltip :text="userInfoSwitchHint(item)" location="top" max-width="400">
-            <template #activator="{ props: tooltipProps }">
-              <v-icon v-bind="tooltipProps" color="info" icon="mdi-help-circle" size="14" />
-            </template>
-          </v-tooltip>
-        </div>
+        <!-- 禁用态的 v-switch 带有 pointer-events: none，仅在禁用时用外层容器承载 v-tooltip 说明原因 -->
+        <v-tooltip
+          v-if="userInfoDisabledHint(item)"
+          :offset="-11"
+          :text="userInfoDisabledHint(item)"
+          location="top"
+          max-width="400"
+        >
+          <template #activator="{ props: tooltipProps }">
+            <div v-bind="tooltipProps" class="d-inline-flex" style="vertical-align: middle">
+              <v-switch
+                :model-value="item.metadata.hasUserInfo ? item.userConfig.allowQueryUserInfo : false"
+                class="table-switch-btn"
+                color="success"
+                disabled
+                hide-details
+              />
+            </div>
+          </template>
+        </v-tooltip>
+        <v-switch
+          v-else
+          v-model="item.userConfig.allowQueryUserInfo"
+          class="table-switch-btn"
+          color="success"
+          hide-details
+          @update:model-value="(v) => metadataStore.simplePatch('sites', item.id, 'allowQueryUserInfo', v as boolean)"
+        />
       </template>
       <template #item.userConfig.allowContentScript="{ item }">
         <v-switch
