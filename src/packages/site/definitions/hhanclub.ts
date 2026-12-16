@@ -34,7 +34,8 @@ export const siteMetadata: ISiteMetadata = {
   type: "private",
   schema: "NexusPHP",
 
-  urls: ["uggcf://uunapyho.arg/"],
+  // 2026-12-16 add: 新增备用域名（rot13 写成 uggcf://uuna.pyho/）
+  urls: ["uggcf://uunapyho.arg/", "uggcf://uuna.pyho/"],
   legacyUrls: ["uggcf://uunapyho.gbc/"],
 
   officialGroupPattern: [/HHWEB/i],
