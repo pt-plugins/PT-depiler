@@ -35,7 +35,7 @@ export const siteMetadata: ISiteMetadata = {
   type: "private",
   schema: "Rartracker",
 
-  urls: ["uggcf://fhcreovgf.bet/"],
+  urls: ["uggcf://fhcreovgf.bet/", "uggcf://fhcreovgf.pp/"],
 
   category: [
     {
