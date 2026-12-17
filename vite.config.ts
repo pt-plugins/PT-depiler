@@ -11,7 +11,7 @@ import webExtension from "vite-plugin-web-extension";
 
 // @ts-ignore
 import { vitePluginGenerateWebextLocales } from "./vite/plugin/generateWebextLocales.ts";
-import { vitePluginGenerateSiteIndex } from "./vite/plugin/generateSiteIndex.ts";
+import { vitePluginGenerateVirtualModule } from "./vite/plugin/generateVirtualModule.ts";
 import { getGitInfo } from "./vite/utils/gitInfo.ts";
 
 import pkg from "./package.json" with { type: "json" };
@@ -89,7 +89,7 @@ export default defineConfig({
   },
   plugins: [
     vitePluginGenerateWebextLocales(),
-    vitePluginGenerateSiteIndex(),
+    vitePluginGenerateVirtualModule(),
     VueDevTools({
       launchEditor: fs.existsSync(base_path("./.idea")) ? "webstorm" : "vscode",
     }),

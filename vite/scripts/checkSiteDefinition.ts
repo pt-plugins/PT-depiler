@@ -818,7 +818,7 @@ export interface IMetadataIndexContractResult {
 /**
  * `INDEXED_METADATA_FIELDS` 与 `pickSiteMetadataIndexEntry()` 必须一致。
  *
- * 索引的**值**不可能漂移 —— 每次构建都从站点定义现算（见 `vite/plugin/generateSiteIndex.ts`），
+ * 索引的**值**不可能漂移 —— 每次构建都从站点定义现算（见 `vite/plugin/generateVirtualModule.ts`），
  * 没有需要提交的生成产物。唯一会漂的是这层「字段契约」：
  *
  *   · 名单里有、抽取函数没写 → `metadataStore.getSiteMergedMetadata()` 会以为能从索引取到，

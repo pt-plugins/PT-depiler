@@ -2,11 +2,11 @@
 
 构建期代码。**`vite.config.ts` 必须留在仓库根目录**（Vite 约定），其余按「谁在什么时候跑」分成三类：
 
-| 目录       | 放什么                                                                      | 现有哪些                                                                                                       |
-| ---------- | --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `plugin/`  | Vite 插件：在 `vite.config.ts` 里注册，参与打包流程                         | `generateSiteIndex`（站点定义轻量索引）、`generateWebextLocales`（web-extension 语言包）                       |
-| `scripts/` | 独立 CLI 入口：由 `package.json` 的 script 或 CI 直接调用，「跑一次就退出」 | `checkSiteDefinition`（`pnpm check` / `check:site-definition`）、`sendToTgChannel`（`action:upload_telegram`） |
-| `utils/`   | 上面两类共享的构建期工具（没有 CLI 入口、也不注册成插件）                   | `gitInfo`（版本/提交信息，无 git 环境时退化而不报错）                                                          |
+| 目录       | 放什么                                                                      | 现有哪些                                                                                                           |
+| ---------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `plugin/`  | Vite 插件：在 `vite.config.ts` 里注册，参与打包流程                         | `generateVirtualModule`（站点定义轻量索引、社交页面匹配规则索引）、`generateWebextLocales`（web-extension 语言包） |
+| `scripts/` | 独立 CLI 入口：由 `package.json` 的 script 或 CI 直接调用，「跑一次就退出」 | `checkSiteDefinition`（`pnpm check` / `check:site-definition`）、`sendToTgChannel`（`action:upload_telegram`）     |
+| `utils/`   | 上面两类共享的构建期工具（没有 CLI 入口、也不注册成插件）                   | `gitInfo`（版本/提交信息，无 git 环境时退化而不报错）、`browserStubs`（构建期求值用的最小 DOM 打桩）               |
 
 ## 约定
 

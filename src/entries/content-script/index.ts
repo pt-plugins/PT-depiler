@@ -3,7 +3,7 @@
 // 此入口应保持轻量（仅做"当前页面是否需要挂载"的判断），
 // 重资源（Vue/Vuetify/站点包）都在多页构建的 assets/cs-app.js 中按需加载；
 // 「该页面属于哪类、是否注入」由 SW 侧的 matchContentScriptPage 一条消息统一裁决
-// （社交站点的正则匹配仍在 offscreen，避免把 social 包打进引导，见 issue #1467）。
+// （社交站点的轻量正则匹配也由 SW 直接完成，避免把 social 包打进引导或再经 offscreen 转发，见 issue #1467）。
 
 import { sendMessage } from "@/messages.ts";
 
