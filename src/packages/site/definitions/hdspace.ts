@@ -110,7 +110,9 @@ export const siteMetadata: ISiteMetadata = {
       },
     },
     selectors: {
-      rows: { selector: "table.lista[width='100%'] > tbody > style ~ tr" },
+      // 2026-12-17 Jackett 更新（https://github.com/Jackett/Jackett/commit/b146ae54c65ca48671609ffec2c5638e2712a60a ）：
+      // 列表页改版为 `table.tl-list`（旧版是 `table.lista[width="100%"] > tbody > style ~ tr`，已是旧模板）。
+      rows: { selector: "table.tl-list > tbody > tr, table.lista.tl-list > tbody > tr" },
       category: {
         selector: "td a[href^='index.php?page=torrents&category=']",
         attr: "href",
@@ -119,12 +121,16 @@ export const siteMetadata: ISiteMetadata = {
       title: { selector: "td a[href^='index.php?page=torrent-details']" },
       url: { selector: "td a[href^='index.php?page=torrent-details']", attr: "href" },
       link: { selector: "a[href^='download.php?id=']", attr: "href" },
+      // 改版后第 5 列是 `16/12/2026<br>09:39`（单一格式，站点时间 GMT，见 timezoneOffset "+0000"）。
+      // 这里把它归一成 yyyy-MM-dd HH:mm:ss 交给基类按 timezoneOffset 换算。
       time: {
-        selector: ["td:nth-child(5):contains('day')", "td:nth-child(5):not(:contains('day'))"],
-        switchFilters: {
-          "td:nth-child(5):contains('day')": [timeFilterWithDay],
-          "td:nth-child(5):not(:contains('day'))": [timeFilterWithoutDay],
-        },
+        selector: "td:nth-child(5)",
+        filters: [
+          (raw: string): string | undefined => {
+            const m = /(\d{2})\/(\d{2})\/(\d{4})\s*(\d{2}):(\d{2})/.exec(String(raw ?? ""));
+            return m ? `${m[3]}-${m[2]}-${m[1]} ${m[4]}:${m[5]}:00` : undefined;
+          },
+        ],
       },
       size: { selector: "td:nth-child(6)", filters: [{ name: "parseSize" }] },
       seeders: { selector: "td:nth-child(8)" },
