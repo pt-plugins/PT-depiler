@@ -2,12 +2,10 @@
  * @JackettDefinitions https://github.com/Jackett/Jackett/blob/master/src/Jackett.Common/Indexers/Definitions/MyAnonamouse.cs
  * @PTPPDefinitions https://github.com/pt-plugins/PT-Plugin-Plus/blob/dev/resource/sites/myanonamouse.net/config.json
  */
-import { mergeWith } from "es-toolkit/compat";
-import Sizzle from "sizzle";
+import type { AxiosRequestConfig, AxiosResponse } from "axios";
 
-import { EResultParseStatus, type IElementQuery, type ISiteMetadata, type IUserInfo } from "../types";
+import { type IElementQuery, type ISiteMetadata, NoUserInputError } from "../types";
 import AbstractPrivateSite from "../schemas/AbstractPrivateSite.ts";
-import { cookie } from "../utils/adapter.ts";
 import { parseSizeString } from "../utils/filesize.ts";
 
 const categoryOptions = [
@@ -116,6 +114,46 @@ const seedingKeys = ["seedUnsat", "seedHnr", "sSat", "upAct"] as const;
 // 已上传种子的所有类型
 const uploadKeys = ["upAct", "upInact"] as const;
 
+// @see https://www.myanonamouse.net/api/list.php
+// MAM 规则 1.7 要求自动化仅使用 API 文档中列出的接口，并用 Preferences -> Security 生成的 mam_id 会话认证；
+// 因此这里只调用 /jsonLoad.php 与 /tor/js/loadSearchJSONbasic.php，不再抓取 HTML 页面。
+const getSnatchSummary = (loadResp: any): Record<string, any> => {
+  const summary = loadResp?.snatch_summary;
+  return summary && typeof summary === "object" ? summary : (loadResp ?? {});
+};
+
+const sumSnatchField = (loadResp: any, keys: readonly string[], field: "count" | "size"): number => {
+  const summary = getSnatchSummary(loadResp);
+  return keys.reduce((sum, key) => {
+    const value = Number(summary?.[key]?.[field] ?? 0);
+    return sum + (Number.isFinite(value) ? value : 0);
+  }, 0);
+};
+
+const parseMamBytes = (value: unknown): number => {
+  if (typeof value === "number") return Number.isFinite(value) ? value : 0;
+  const text = String(value ?? "").trim();
+  if (!text) return 0;
+  if (/^-?\d+$/.test(text)) return parseInt(text, 10);
+  return parseSizeString(text);
+};
+
+const parseMamRatio = (value: unknown): number => {
+  if (typeof value === "number") return Number.isFinite(value) ? value : -1;
+  const text = String(value ?? "").trim();
+  if (/inf|∞/i.test(text)) return -1;
+  const match = text.replace(/,/g, "").match(/-?[\d.]+/);
+  return match ? parseFloat(match[0]) : 0;
+};
+
+const sumNotifs = (notifs: unknown): number => {
+  if (!notifs || typeof notifs !== "object") return 0;
+  return Object.values(notifs as Record<string, unknown>).reduce<number>((sum, value) => {
+    const num = typeof value === "number" ? value : typeof value === "string" ? Number(value) : 0;
+    return sum + (Number.isFinite(num) ? num : 0);
+  }, 0);
+};
+
 export const siteMetadata: ISiteMetadata = {
   id: "myanonamouse",
   version: 1,
@@ -129,6 +167,15 @@ export const siteMetadata: ISiteMetadata = {
   schema: "AbstractPrivateSite",
 
   urls: ["uggcf://jjj.zlnabanzbhfr.arg/"],
+
+  userInputSettingMeta: [
+    {
+      name: "mam_id",
+      label: "API 会话 mam_id",
+      hint: "站点要求自动化仅使用官方 API 并通过 mam_id 会话认证：在 Preferences → Security 新建 IP/ASN 锁定的 API 会话，复制 Cookie 中 mam_id 的值（或整段 Cookie）粘贴到这里；普通浏览器登录态不能用于 API。会话会定期轮换，失效后需重新生成。",
+      required: true,
+    },
+  ],
 
   category: [
     {
@@ -172,7 +219,6 @@ export const siteMetadata: ISiteMetadata = {
         "tor[srchIn][author]": true,
         "tor[srchIn][narrator]": true,
         "tor[searchIn]": "torrents",
-        "tor[cat][]": 0,
       },
     },
     advanceKeywordParams: {
@@ -181,7 +227,8 @@ export const siteMetadata: ISiteMetadata = {
     selectors: {
       rows: { selector: "data" },
       id: { selector: "id" },
-      title: { selector: "title" },
+      // API 文档字段为 title，实际示例与旧版响应里是 name；数字标题（如 1984）也需转成字符串
+      title: { selector: ["title", "name"], filters: [(value: unknown) => String(value ?? "").trim()] },
       subTitle: { selector: "tags" },
       url: { selector: "id", filters: [{ name: "prepend", args: ["/t/"] }] },
       link: { selector: "id", filters: [{ name: "prepend", args: ["/tor/download.php?tid="] }] },
@@ -242,121 +289,31 @@ export const siteMetadata: ISiteMetadata = {
   },
 
   userInfo: {
-    pickLast: ["id", "name", "lastAccessAt"],
+    // /jsonLoad.php 只可靠地提供这些基础字段；不再抓取 HTML 资料页（id/name 可跨请求复用）
+    pickLast: ["id", "name"],
     process: [
       {
-        requestConfig: { url: "/index.php", responseType: "document" },
+        requestConfig: { url: "/jsonLoad.php?snatch_summary&notif", responseType: "json" },
         selectors: {
-          id: {
-            selector: ["li.myInfo > a", "a[href*='/u/']"],
-            attr: "href",
-            filters: [(query: string) => query.match(/(?:\/u\/|[?&]id=)(\d+)/)?.[1]],
-          },
-          name: {
-            selector: ["a#userMenu", "a[href^='/u/']"],
-            filters: [(query: string) => query.replace("↓", "").trim()],
-          },
-          messageCount: {
+          id: { selector: "uid" },
+          name: { selector: "username" },
+          levelName: { selector: "classname" },
+          uploaded: { selector: ["uploaded_bytes", "uploaded"], filters: [parseMamBytes] },
+          downloaded: { selector: ["downloaded_bytes", "downloaded"], filters: [parseMamBytes] },
+          ratio: { selector: "ratio", filters: [parseMamRatio] },
+          bonus: { selector: "seedbonus", filters: [{ name: "parseNumber" }] },
+          messageCount: { selector: "notifs", filters: [sumNotifs], text: 0 },
+          seeding: {
             selector: ":self",
-            elementProcess: (element: Document | HTMLElement) => {
-              let msgCount = 0;
-              const msgAnothers = Sizzle("a.tmnb, a.tmn, a.tmng", element);
-              msgAnothers.forEach((msgAnother) => {
-                const msgText = ((msgAnother as HTMLElement).innerText ?? msgAnother.textContent ?? "").trim();
-                const numMatch = msgText.match(/(\d+)/);
-                if (numMatch) {
-                  msgCount += parseInt(numMatch[1], 10);
-                }
-              });
-              return msgCount;
-            },
+            filters: [(loadResp: any) => sumSnatchField(loadResp, seedingKeys, "count")],
           },
-          bonus: {
-            selector: "a#tmBP",
-            elementProcess: (element: HTMLElement) => {
-              const text = (element.innerText ?? element.textContent ?? "").trim();
-              const queryMatch = text.replace(/,/g, "").match(/Bonus:\s*([\d.]+)/i);
-              return queryMatch ? parseFloat(queryMatch[1]) : 0;
-            },
+          seedingSize: {
+            selector: ":self",
+            filters: [(loadResp: any) => sumSnatchField(loadResp, seedingKeys, "size")],
           },
-          ratio: {
-            selector: "a#tmR",
-            elementProcess: (element: HTMLElement) => {
-              const text = (element.innerText ?? element.textContent ?? "").trim();
-              if (/[^\d]*(无限|Inf)/i.test(text)) {
-                return -1;
-              }
-              const match = text.replace(/,/g, "").match(/(-?[\d.]+)/);
-              return match ? parseFloat(match[1]) : 0;
-            },
-          },
-        },
-      },
-      {
-        requestConfig: { url: "/u/$id$", responseType: "document" },
-        assertion: { id: "url" },
-        selectors: {
-          uploaded: {
-            selector: "td.rowhead:contains('Uploaded'):eq(0) + td",
-            filters: [{ name: "parseSize" }],
-          },
-          downloaded: {
-            selector: "td.rowhead:contains('Downloaded'):eq(0) + td",
-            filters: [{ name: "parseSize" }],
-          },
-          ratio: {
-            selector: ["td.rowhead:contains('Ratio') + td", "a#tmR"],
-            elementProcess: (element: HTMLElement) => {
-              const text = (element.innerText ?? element.textContent ?? "").trim();
-              if (/[^\d]*(无限|Inf)/i.test(text)) {
-                return -1;
-              }
-              const match = text.replace(/,/g, "").match(/(-?[\d.]+)/);
-              return match ? parseFloat(match[1]) : 0;
-            },
-          },
-          levelName: {
-            selector: "td.rowhead:contains('Class') + td",
-          },
-          joinTime: {
-            selector: "td.rowhead:contains('Join'):contains('date') + td",
-            filters: [{ name: "split", args: [" (", 0] }, { name: "parseTime" }],
-          },
-          lastAccessAt: {
-            selector: [
-              "td.rowhead:contains('Last'):contains('access') + td",
-              "td.rowhead:contains('Last'):contains('seen') + td",
-              "td.rowhead:contains('Last'):contains('visit') + td",
-            ],
-            filters: [{ name: "split", args: [" (", 0] }, { name: "parseTime" }],
-          },
-          trueDownloaded: {
-            selector: "td.rowhead:contains('Real Downloaded') + td",
-            filters: [{ name: "parseSize" }],
-          },
-          trueUploaded: {
-            selector: "td.rowhead:contains('Real Uploaded') + td",
-            filters: [{ name: "parseSize" }],
-          },
-          trueRatio: {
-            selector: "td.rowhead:contains('Real share ratio') + td",
-            elementProcess: (element: HTMLElement) => {
-              const text = (element.innerText ?? element.textContent ?? "").trim();
-              if (/[^\d]*(无限|Inf)/i.test(text)) {
-                return -1;
-              }
-              const match = text.replace(/,/g, "").match(/(-?[\d.]+)/);
-              return match ? parseFloat(match[1]) : 0;
-            },
-          },
-          bonusPerHour: {
-            selector: "td.rowhead:contains('Points earning') + td",
-            elementProcess: (element: any) => {
-              const text = (element?.innerText ?? element?.textContent ?? "").trim();
-              const match = text.match(/worth\s+([\d.]+)\s+per hour/i);
-              if (!match || !match[1]) return 0;
-              return parseFloat(match[1]);
-            },
+          uploads: {
+            selector: ":self",
+            filters: [(loadResp: any) => sumSnatchField(loadResp, uploadKeys, "count")],
           },
         },
       },
@@ -392,187 +349,40 @@ export const siteMetadata: ISiteMetadata = {
 };
 
 export default class MyAnonamouse extends AbstractPrivateSite {
-  public override async getUserInfoResult(lastUserInfo: Partial<IUserInfo> = {}): Promise<IUserInfo> {
-    let flushUserInfo = await super.getUserInfoResult(lastUserInfo);
-
-    if (flushUserInfo.status === EResultParseStatus.success) {
-      if (
-        typeof flushUserInfo.seeding === "undefined" ||
-        typeof flushUserInfo.seedingSize === "undefined" ||
-        typeof flushUserInfo.uploads === "undefined"
-      ) {
-        flushUserInfo = (await this.parseUserInfoForSeedingAndUploadStatus(flushUserInfo)) as IUserInfo;
-      }
-    }
-
-    return flushUserInfo;
+  private get mamId(): string {
+    let value = String(this.userConfig.inputSetting?.mam_id ?? "").trim();
+    // 容忍粘贴整段 Cookie（含 mam_id= 前缀或 Cookie: 头）
+    value = value.replace(/^cookie:\s*/i, "");
+    const cookieMatch = value.match(/(?:^|;\s*)mam_id=([^;]+)/i);
+    if (cookieMatch) value = cookieMatch[1].trim();
+    return value.replace(/^["']|["']$/g, "");
   }
 
-  protected async parseUserInfoForSeedingAndUploadStatus(
-    flushUserInfo: Partial<IUserInfo>,
-  ): Promise<Partial<IUserInfo>> {
-    const upSeedStatus: { seeding?: number; seedingSize?: number; uploads?: number } = {};
-
-    // 1. 优先尝试通过 /jsonLoad.php?snatch_summary 获取 (适用于有 API 会话权限的用户)
-    try {
-      const { data: loadResp } = await this.request<any>({
-        url: "/jsonLoad.php?snatch_summary",
-        responseType: "json",
-        headers: {
-          "x-requested-with": "XMLHttpRequest",
-          referer: "https://www.myanonamouse.net/",
-        },
-      });
-
-      if (loadResp && !loadResp.error && loadResp.seedUnsat) {
-        upSeedStatus.seeding = seedingKeys
-          .map((key) => loadResp[key]?.count ?? 0)
-          .reduce((sum, count) => sum + count, 0);
-        upSeedStatus.seedingSize = seedingKeys
-          .map((key) => loadResp[key]?.size ?? 0)
-          .reduce((sum, size) => sum + size, 0);
-        upSeedStatus.uploads = uploadKeys
-          .map((key) => loadResp[key]?.count ?? 0)
-          .reduce((sum, count) => sum + count, 0);
-
-        flushUserInfo = mergeWith(flushUserInfo, upSeedStatus, (objValue, srcValue) => {
-          return typeof srcValue === "undefined" ? objValue : srcValue;
-        });
-      }
-    } catch {
-      // 忽略 /jsonLoad.php 异常，回退到通过 loadUserDetailsTorrents 获取
+  public override async request<T>(
+    axiosConfig: AxiosRequestConfig,
+    checkLogin: boolean = true,
+  ): Promise<AxiosResponse<T>> {
+    const mamId = this.mamId;
+    if (!mamId) {
+      throw new NoUserInputError("mam_id");
     }
-
-    // 尝试从 /jsonLoad.php?notif 获取 lastAccessAt 与 messageCount（若可用）
-    try {
-      const { data: notifResp } = await this.request<any>({
-        url: "/jsonLoad.php?notif",
-        responseType: "json",
-        headers: {
-          "x-requested-with": "XMLHttpRequest",
-          referer: "https://www.myanonamouse.net/",
-        },
-      });
-
-      if (notifResp && !notifResp.error) {
-        if (typeof notifResp.update === "number") {
-          flushUserInfo.lastAccessAt = notifResp.update * 1000;
-        }
-        if (notifResp.notifs && typeof flushUserInfo.messageCount === "undefined") {
-          flushUserInfo.messageCount = Object.values(notifResp.notifs as Record<string, number>).reduce(
-            (sum, val) => sum + val,
-            0,
-          );
-        }
-      }
-    } catch {
-      // 忽略
-    }
-
-    // 2. 如果 /jsonLoad.php 不可用 (普通网页登录会话)，通过 loadUserDetailsTorrents.php 获取做种与上传信息
-    if (
-      flushUserInfo.id &&
-      (typeof flushUserInfo.seeding === "undefined" ||
-        typeof flushUserInfo.seedingSize === "undefined" ||
-        typeof flushUserInfo.uploads === "undefined")
-    ) {
-      try {
-        const seedingInfo = await this.getUserSeedingInfo(Number(flushUserInfo.id));
-        flushUserInfo = mergeWith(flushUserInfo, seedingInfo, (objValue, srcValue) => {
-          return typeof srcValue === "undefined" ? objValue : srcValue;
-        });
-      } catch {
-        // 做种信息为可选字段，异常不影响主要用户信息获取
-      }
-    }
-
-    return flushUserInfo;
+    // Cookie 是浏览器禁用头，由 extends/axios/replaceUnsafeHeader.ts 经 declarativeNetRequest 注入
+    axiosConfig.headers = { ...axiosConfig.headers, cookie: `mam_id=${mamId}` };
+    return super.request<T>(axiosConfig, checkLogin);
   }
 
-  private async getUserSeedingInfo(
-    userid: number,
-  ): Promise<{ seeding?: number; seedingSize?: number; uploads?: number }> {
-    let mbsc: string | undefined;
-    try {
-      const cookieObj = await cookie({
-        url: this.url,
-        name: "mbsc",
-      });
-      mbsc = cookieObj?.value;
-    } catch {}
-
-    if (!mbsc) {
-      return {};
+  protected override loggedCheck(raw: AxiosResponse): boolean {
+    if (raw.status === 401 || raw.status === 403) {
+      throw new NoUserInputError("mam_id（无效、已过期，或当前网络不在该会话允许的 IP/ASN 内）");
     }
-
-    const retInfo = { seeding: 0, seedingSize: 0, uploads: 0 };
-    const allTorrentKeys = ["seedUnsat", "seedHnr", "sSat", "upAct", "upInact"] as const;
-
-    for (const type of allTorrentKeys) {
-      const isSeedingType = (seedingKeys as readonly string[]).includes(type);
-      const isUploadType = (uploadKeys as readonly string[]).includes(type);
-      const seenRowIds = new Set<string | number>();
-
-      for (let page = 0; ; page++) {
-        const { data: seedJson } = await this.request<any>({
-          url: "https://cdn.myanonamouse.net/json/loadUserDetailsTorrents.php",
-          params: {
-            uid: userid,
-            iteration: page,
-            type,
-            cacheTime: Math.round(Date.now() / 1000),
-            mbsc: decodeURIComponent(mbsc),
-          },
-        });
-
-        if (seedJson?.error || seedJson?.success === false) {
-          throw new Error(seedJson?.error ? String(seedJson.error) : "Failed to load user torrents");
-        }
-
-        if (!seedJson || !Array.isArray(seedJson.rows)) {
-          throw new Error("Invalid response from loadUserDetailsTorrents.php: missing rows");
-        }
-
-        if (seedJson.rows.length === 0) {
-          break;
-        }
-
-        let newRowsCount = 0;
-        seedJson.rows.forEach((item: any) => {
-          const rowId = item?.id ?? item?.title;
-          if (rowId != null) {
-            if (seenRowIds.has(rowId)) {
-              return;
-            }
-            seenRowIds.add(rowId);
-          }
-          newRowsCount += 1;
-
-          if (isSeedingType) {
-            retInfo.seeding += 1;
-            if (typeof item.size === "number" && !Number.isNaN(item.size)) {
-              retInfo.seedingSize += item.size;
-            } else if (typeof item.size === "string") {
-              const cleanSize = item.size.replace(/,/g, "").trim();
-              if (/^\d+(?:\.\d+)?$/.test(cleanSize)) {
-                retInfo.seedingSize += Number(cleanSize);
-              } else {
-                retInfo.seedingSize += parseSizeString(cleanSize);
-              }
-            }
-          }
-          if (isUploadType) {
-            retInfo.uploads += 1;
-          }
-        });
-
-        // 遇到短页或者所有行均为重复数据（例如接口忽略 iteration 持续返回同一页）时停止翻页
-        if (newRowsCount === 0 || seedJson.rows.length < 250) {
-          break;
-        }
-      }
+    const data: any = raw.data;
+    const apiError = typeof data === "object" && data !== null ? data.error : data;
+    if (typeof apiError === "string" && /not signed in|login|session|auth/i.test(apiError)) {
+      throw new NoUserInputError(`mam_id（${apiError}）`);
     }
-
-    return retInfo;
+    if (typeof apiError === "string" && apiError && !/^Nothing returned/i.test(apiError)) {
+      throw Error(`MyAnonamouse API error: ${apiError}`);
+    }
+    return super.loggedCheck(raw);
   }
 }
