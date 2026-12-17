@@ -168,9 +168,11 @@ export const siteMetadata: ISiteMetadata = {
       imdb: false,
     },
     selectors: {
+      // 2026-12-17 Jackett 更新（https://github.com/Jackett/Jackett/commit/8d531077a091f11d95cf6aa71715721bde460e83
+      // 和 https://github.com/Jackett/Jackett/commit/6c9ddc6d3dc0035aca068846b8fd853cf5b277a6 ）：
+      // 站点列表页换成 `table.tl-list` + `td.tl-size / td.tl-s / td.tl-l / td.tl-c / td.tl-date` 一套新 class。
       rows: {
-        selector:
-          "table.lista:last-of-type:not(:has(td.block:contains('Our Team Recommend'))) > tbody > tr:has(a[href^='index.php?page=torrents&category='])",
+        selector: "table.tl-list > tbody > tr:has(a[href^='index.php?page=torrents&category='])",
       },
       title: {
         selector: "a[href^='index.php?page=torrent-details&id=']",
@@ -180,11 +182,11 @@ export const siteMetadata: ISiteMetadata = {
         selector: "a[href^='download.php?id=']",
         attr: "href",
       },
-      size: { selector: "td:nth-child(4)", filters: [{ name: "parseSize" }] },
-      seeders: { selector: "td:nth-child(6)" },
-      leechers: { selector: "td:nth-child(7)" },
-      completed: { selector: "td:nth-child(8)", filters: [statsFilter] },
-      time: { selector: "td:nth-child(5)", filters: [{ name: "parseTime", args: ["dd/MM/yyyy"] }] },
+      size: { selector: "td.tl-size", filters: [{ name: "parseSize" }] },
+      seeders: { selector: "td.tl-s" },
+      leechers: { selector: "td.tl-l" },
+      completed: { selector: "td.tl-c", filters: [statsFilter] },
+      time: { selector: "td.tl-date", filters: [{ name: "parseTime", args: ["dd/MM/yyyy"] }] },
       category: {
         selector: "a[href^='index.php?page=torrents&category=']",
         attr: "href",

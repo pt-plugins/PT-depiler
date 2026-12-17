@@ -16,9 +16,11 @@ export const siteMetadata: ISiteMetadata = {
 
   // 2026-10-29 Jackett 更新域名（https://github.com/Jackett/Jackett/commit/1670eb79b41e664226d52d69710abac162e7a124 ，
   // resolves https://github.com/Jackett/Jackett/issues/15992 ）：主域迁到 torrentgalaxy.online。
-  // 旧域按域名迁移规则留在 legacyUrls（.one 已被 Jackett 从 links 移除且实测无响应，.space 证书早已过期）。
-  urls: ["https://torrentgalaxy.online/", "https://torrentgalaxy.info/"],
-  legacyUrls: ["https://torrentgalaxy.one/", "https://torrentgalaxy.space/"],
+  // 2026-12-16 Jackett 把 https://torrentgalaxy.one/ 从 legacylinks 提回 links
+  // （https://github.com/Jackett/Jackett/commit/7195733ab28786e1ddafe363c472c005b2f88dc0 ），
+  // 经代理实测 .one 首页 200（1.37MB）；.space 证书早已过期，继续留在 legacyUrls。
+  urls: ["https://torrentgalaxy.online/", "https://torrentgalaxy.info/", "https://torrentgalaxy.one/"],
+  legacyUrls: ["https://torrentgalaxy.space/"],
 
   search: {
     keywordPath: "q", // 关键词放在路径中，实际由 requestConfigTransformer 拼装
@@ -33,13 +35,16 @@ export const siteMetadata: ISiteMetadata = {
       rows: { selector: "div.tgxtablerow" },
       title: { selector: ['a[href^="/post-detail/"]'], attr: "title" },
       url: { selector: ['a[href^="/post-detail/"]'], attr: "href" },
-      size: { selector: "div.tgxtablecell:nth-last-child(5)", filters: [{ name: "parseSize" }] },
-      seeders: { selector: "div.tgxtablecell:nth-last-child(2) span font", filters: [{ name: "parseNumber" }] },
+      // 2026-12-16 Jackett 更新（new selectors）：站点搜索结果页换成 13 格新模板，首页/部分列表仍是 12 格旧模板。
+      // 已用 Sizzle 实测两套模板：size 都落在 nth-last-child(6)（旧第 7 格 / 新第 8 格）、
+      // seeders/leechers 在 nth-last-child(3)（旧第 10 格 / 新第 11 格）、comments 在 nth-last-child(5)。
+      size: { selector: "div.tgxtablecell:nth-last-child(6)", filters: [{ name: "parseSize" }] },
+      seeders: { selector: "div.tgxtablecell:nth-last-child(3) span font", filters: [{ name: "parseNumber" }] },
       leechers: {
-        selector: "div.tgxtablecell:nth-last-child(2) span font:nth-of-type(2)",
+        selector: "div.tgxtablecell:nth-last-child(3) span font:nth-of-type(2)",
         filters: [{ name: "parseNumber" }],
       },
-      comments: { selector: "div.tgxtablecell:nth-last-child(4) font a", filters: [{ name: "parseNumber" }] },
+      comments: { selector: "div.tgxtablecell:nth-last-child(5) font a", filters: [{ name: "parseNumber" }] },
       // 时间有两种形态，实测于 /get-posts/ 列表页（2026-11-11）：
       //   - 新种子：`<small class="added-date">4 Mins ago</small>`（相对时间，单位首字母大写）
       //   - 旧种子：`<small class="added-date">07/11/26 14:03</small>`（dd/mm/yy，站点本地时间）
@@ -71,7 +76,8 @@ export const siteMetadata: ISiteMetadata = {
       },
       category: { selector: 'a[href^="/get-posts/category:"]' },
       ext_imdb: {
-        selector: 'a[href^="/get-posts/keywords:tt"]',
+        // 新模板用 /imdb-detail/tt…，旧模板（首页等）仍是 /get-posts/keywords:tt…，两个都收
+        selector: ['a[href^="/imdb-detail/tt"]', 'a[href^="/get-posts/keywords:tt"]'],
         attr: "href",
         filters: [(href: string) => href.match(/tt\d+/)?.[0] ?? ""],
       },
