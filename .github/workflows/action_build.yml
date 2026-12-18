@@ -14,6 +14,11 @@ on:
       CHROME_SELF_SIGN_CRX_PRIVATE_KEY:
         required: false
 
+# The build only reads the repository: the CRX key and the Telegram credentials
+# come from secrets, nothing here writes with the job token.
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -24,6 +29,9 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: ${{ github.event_name == 'pull_request' && '1' || '0' }} # 根据事件类型动态设置 fetch-depth
+          # Later steps only read git history locally (gitInfo.ts, sendToTgChannel.ts),
+          # so the token does not need to stay in .git/config for the rest of the job.
+          persist-credentials: false
 
       # pnpm 版本取自 package.json 的 packageManager 字段（当前为 pnpm@12.10.1），此处不要再用 version 输入指定
       # 注意：安装 pnpm v12 需要 pnpm/action-setup >= v6.1.0（当前 v6 浮动标签已指向 v6.1.0）

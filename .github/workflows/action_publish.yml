@@ -32,6 +32,9 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          # The gate reads tags and history locally and calls gh with GH_TOKEN,
+          # nothing here fetches or pushes with the stored token.
+          persist-credentials: false
 
       - name: 判断是否新增了提交
         id: gate
@@ -83,6 +86,8 @@ jobs:
     needs: check
     # 门槛未通过时整个可复用构建工作流跳过，publish 也随之 skipped
     if: needs.check.outputs.should_run == 'true'
+    permissions:
+      contents: read
     uses: ./.github/workflows/action_build.yml
     # 可复用工作流默认拿不到调用方的 secrets，自签 crx 依赖 CHROME_SELF_SIGN_CRX_PRIVATE_KEY，
     # 故按名传这一个密钥（不用 secrets: inherit，避免把其余无关密钥一并下发到构建作业）
