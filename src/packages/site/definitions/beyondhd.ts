@@ -618,10 +618,10 @@ export const siteMetadata: ISiteMetadata = {
       name: "Emperor",
       ratio: 4,
       uploaded: "96TiB",
-      download: "24TiB",
+      downloaded: "24TiB",
       interval: "P5Y",
       averageSeedingTime: "P180D",
-      seedingTime: "P123Y3M15D",
+      seedingTime: "P10000Y",
       specialSeedingSize: "48TiB",
       snatches: 10000,
       privilege:
