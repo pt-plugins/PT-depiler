@@ -182,8 +182,8 @@ importers:
         specifier: ^15.1.0
         version: 15.1.0(vue-router@5.5.1(@vue/compiler-sfc@3.5.44)(esbuild@0.28.2)(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.47(typescript@6.0.3)))(rolldown@1.2.19)(rollup@4.66.0)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(sass@1.108.2)(tsx@4.23.15)(yaml@2.9.1))(vue@3.5.47(typescript@6.0.3)))(vue@3.5.47(typescript@6.0.3))
       '@webext-core/job-scheduler':
-        specifier: ^3.0.0
-        version: 3.0.0
+        specifier: ^3.0.1
+        version: 3.0.1
       '@webext-core/messaging':
         specifier: ^4.0.1
         version: 4.0.1(@types/chrome@0.3.7)
@@ -1518,8 +1518,8 @@ packages:
     peerDependencies:
       vue: ^3.5.0
 
-  '@webext-core/job-scheduler@3.0.0':
-    resolution: {integrity: sha512-uePPLqg9L2vKL2TOwuIZ3ZYKzYQfGZzZ8YqFA0GW0vtMoQTxutLkdapjdD39JetEVnUncOFyhu9UHfhmFjHtRg==}
+  '@webext-core/job-scheduler@3.0.1':
+    resolution: {integrity: sha512-EZ9trlewnSXwbOT3ZdmKieJZb9V7cH7oUdlrCFuNkKK9wDxmWMngFVLf9PBYx4VfzGQ6O3r721MN7dN1b8NZGw==}
 
   '@webext-core/messaging@4.0.1':
     resolution: {integrity: sha512-sgsj3r42zfgC16Uaz6wXb0KvbkCQvlmOqyMIDbdx4ErRVCP98jpJjkVRoACldV7/oKHY9ITl20ld2pwKvAHSsQ==}
@@ -4251,7 +4251,7 @@ snapshots:
     dependencies:
       vue: 3.5.47(typescript@6.0.3)
 
-  '@webext-core/job-scheduler@3.0.0': {}
+  '@webext-core/job-scheduler@3.0.1': {}
 
   '@webext-core/messaging@4.0.1(@types/chrome@0.3.7)':
     dependencies:
