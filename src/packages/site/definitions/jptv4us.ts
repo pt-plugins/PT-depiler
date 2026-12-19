@@ -9,6 +9,7 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
   id: "jptv4us",
   version: 1,
+  lang: "en-US",
   name: "JPTV4us",
   tags: ["综合"],
   timezoneOffset: "+0000",

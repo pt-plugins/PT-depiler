@@ -5,6 +5,7 @@ export const siteMetadata: ISiteMetadata = {
   // ...SchemaMetadata,
   id: "pornbay",
   version: 1,
+  lang: "en-US",
   name: "Pornbay",
   aka: ["PB"],
   tags: ["成人", "XXX"],

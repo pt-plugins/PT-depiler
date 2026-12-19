@@ -23,6 +23,8 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
 
   version: 1,
+  lang: "en-US",
+
   id: "simurg",
   name: "Simurg",
   description: "Simurg is a private digital library focused on carefully catalogued e-books and audiobooks.",

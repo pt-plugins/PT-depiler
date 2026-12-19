@@ -42,6 +42,7 @@ const categoryMap: Record<number, string> = {
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "en-US",
   id: "learnflakes",
   name: "LearnFlakes",
   description:

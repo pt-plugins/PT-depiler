@@ -81,6 +81,7 @@ const categoryMap: Record<number, string> = {
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "en-US",
   id: "1337x",
   name: "1337x",
   tags: ["综合", "影视", "游戏", "音乐", "成人"],

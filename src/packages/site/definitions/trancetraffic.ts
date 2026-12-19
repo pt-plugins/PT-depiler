@@ -41,6 +41,7 @@ const categoryMap: Record<number, string> = {
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "en-US",
   id: "trancetraffic",
   name: "TranceTraffic",
   description: "TranceTraffic is a Private Torrent Tracker for MUSIC（Trance 电子音乐）",

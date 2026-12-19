@@ -26,6 +26,8 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
 
   version: 1,
+  lang: "en-US",
+
   id: "infinityhd",
   name: "InfinityHD",
   aka: ["IHD"],

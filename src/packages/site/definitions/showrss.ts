@@ -6,6 +6,7 @@ import { type ISearchInput, type ISiteMetadata, type ITorrent } from "../types";
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "en-US",
   id: "showrss",
   name: "showRSS",
   description: "showRSS is a service that allows you to keep track of your favorite TV shows",

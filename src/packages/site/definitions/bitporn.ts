@@ -10,6 +10,7 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
   id: "bitporn",
   version: 1,
+  lang: "hu-HU",
   name: "BitPorn",
   tags: ["成人"],
   timezoneOffset: "+0200",

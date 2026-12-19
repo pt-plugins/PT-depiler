@@ -10,6 +10,8 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
 
   version: 1,
+  lang: "zh-CN",
+
   id: "ultrahd",
   name: "UltraHD",
   description: "专注韩语语种内容，包含韩影、韩剧、韩综、动漫以及纪录片",

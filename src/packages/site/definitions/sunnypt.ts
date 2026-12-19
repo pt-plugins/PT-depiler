@@ -54,6 +54,7 @@ const getLevelIdFromClass = (userClass: number): number => levelIdFromClass[user
 
 export const siteMetadata: ISiteMetadata = {
   version: 2,
+  lang: "zh-CN",
   id: "sunnypt",
   name: "Sunny",
   aka: ["SunnyPT", "阳光"],

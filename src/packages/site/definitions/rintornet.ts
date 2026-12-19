@@ -32,6 +32,7 @@ const parseDetailDate = (element: HTMLElement): number | undefined => {
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "ru-RU",
   id: "rintornet",
   name: "RinTor.NeT",
   description: "RinTor.NeT 是一个俄语成人（XXX）公共 Tracker。",

@@ -8,6 +8,7 @@ import { type ISiteMetadata } from "../types";
 export const siteMetadata: ISiteMetadata = {
   //...SchemaMetadata,
   version: 1,
+  lang: "zh-CN",
 
   id: "ptvicomo",
   name: "象岛",

@@ -34,6 +34,7 @@ const seedingSizeSelector: IElementQuery = {
 export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
   version: 4,
+  lang: "en-US",
   id: "cgpeers",
   name: "CGPeers",
   aka: ["CGP"],

@@ -61,6 +61,7 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
   id: "empornium",
   version: 1,
+  lang: "en-US",
   name: "Empornium",
   aka: ["EMP", "峨眉派"],
   description: "Empornium (EMP) is a Private Torrent Tracker for 3X.",

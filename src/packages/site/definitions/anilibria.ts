@@ -24,6 +24,7 @@ import BittorrentSite from "../schemas/AbstractBittorrentSite.ts";
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "ru-RU",
   id: "anilibria",
   name: "Anilibria",
   aka: ["AniLiberty"],

@@ -9,6 +9,7 @@ import { CategoryFree, SchemaMetadata } from "../schemas/Unit3D.ts";
 export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
   version: 1,
+  lang: "en-US",
   id: "blutopia",
   name: "Blutopia",
   aka: ["BLU"],

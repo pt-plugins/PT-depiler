@@ -49,6 +49,7 @@ const removeInvalidDataUnit = (query: string) => {
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "en-US",
   id: "hdtorrents",
   name: "HD-Torrents",
   aka: ["HDT"],

@@ -6,6 +6,7 @@ import { format, subDays } from "date-fns";
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "en-US",
   id: "animetosho",
   name: "AnimeTosho",
   aka: ["AT", "アニメ等所"],

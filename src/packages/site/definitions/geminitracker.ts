@@ -8,6 +8,8 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
 
   version: 1,
+  lang: "fr-FR",
+
   id: "geminitracker",
   name: "GeminiTracker",
   aka: ["G3MINI"],

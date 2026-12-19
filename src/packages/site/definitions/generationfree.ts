@@ -51,6 +51,8 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
 
   version: 1,
+  lang: "fr-FR",
+
   id: "generationfree",
   name: "Generation-Free",
   aka: ["GF-FREE", "GF"],

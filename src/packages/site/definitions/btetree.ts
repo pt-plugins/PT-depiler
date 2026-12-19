@@ -34,6 +34,7 @@ const torrentYearMap = [
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "en-US",
   id: "btetree",
   name: "BT.etree",
   description: "BT.etree is a Public Tracker dedicated to Bootleg FLAC MUSIC",

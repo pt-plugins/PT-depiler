@@ -14,6 +14,7 @@ import { type ISiteMetadata } from "../types";
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "en-US",
   id: "btdirectory",
   name: "BTdirectory",
   aka: ["BT目录", "btmulu"],

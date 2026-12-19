@@ -11,6 +11,7 @@ const NON_WORK_SAFE_URL = rot13("uggcf://fhxrorv.alnn.fv/");
 export const siteMetadata: ISiteMetadata = {
   id: "nyaa",
   version: 1,
+  lang: "en-US",
   name: "Nyaa",
   tags: ["综合"],
   collaborator: ["hyuan280"],

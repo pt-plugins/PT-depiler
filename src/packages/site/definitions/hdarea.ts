@@ -270,6 +270,8 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
 
   version: 2,
+  lang: "zh-CN",
+
   id: "hdarea",
   name: "HDArea",
   aka: ["高清视界", "好大"],

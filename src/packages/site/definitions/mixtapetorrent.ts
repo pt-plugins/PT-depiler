@@ -25,6 +25,7 @@ const parseMixtapeTime = (query: string): number => {
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "en-US",
   id: "mixtapetorrent",
   name: "MixtapeTorrent",
   description: "MixtapeTorrent is a Public Music site for MixTapes",

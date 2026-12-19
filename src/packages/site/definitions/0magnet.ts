@@ -7,6 +7,7 @@ import { extractContent } from "../utils";
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "zh-CN",
   id: "0magnet",
   name: "0Magnet",
   aka: ["ØMagnet", "无极磁链"],

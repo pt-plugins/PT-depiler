@@ -8,6 +8,8 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
 
   version: 1,
+  lang: "en-US",
+
   id: "darkland",
   name: "Darkland",
   tags: ["影视", "综合"],

@@ -5,6 +5,7 @@ import PrivateSite from "../schemas/AbstractPrivateSite";
 export const siteMetadata: ISiteMetadata = {
   id: "gtru",
   version: 2,
+  lang: "en-US",
   name: "GayTorrent.ru",
   tags: ["成人"],
   type: "private",
@@ -227,10 +228,7 @@ export const siteMetadata: ISiteMetadata = {
             ],
           },
           uploads: {
-            selector: [
-              ".ud-stat-label:contains('权限') + .ud-stat-value",
-              "#uploaded table.dc-torrent-table",
-            ],
+            selector: [".ud-stat-label:contains('权限') + .ud-stat-value", "#uploaded table.dc-torrent-table"],
             elementProcess: (element: HTMLElement) => {
               if (element.matches("table")) {
                 return element.querySelectorAll("tbody tr").length;
@@ -286,4 +284,3 @@ export default class Gtru extends PrivateSite {
     return `${this.url}download.php?id=${torrent.id}&rss=1&n=${name}`;
   }
 }
-        

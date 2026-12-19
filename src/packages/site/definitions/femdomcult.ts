@@ -37,6 +37,7 @@ const categoryMap: Record<number, string> = {
 export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
   version: 1,
+  lang: "en-US",
   id: "femdomcult",
   name: "Femdomcult",
   description: "Femdomcult is a Private Torrent Tracker for FETISH 3X",

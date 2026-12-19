@@ -10,6 +10,7 @@ import { parseSectionedHitAndRunElement, SchemaMetadata } from "../schemas/Nexus
 export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
   version: 1,
+  lang: "zh-CN",
 
   id: "hdfans",
   name: "HDFans",

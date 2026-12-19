@@ -5,6 +5,7 @@ import { type ISiteMetadata } from "../types";
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "en-US",
   id: "onejav",
   name: "OneJAV",
   description: "OneJAV 是一个公开的日本成人影片（JAV）BT 站（公开站点，无需登录）",

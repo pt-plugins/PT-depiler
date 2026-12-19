@@ -19,6 +19,8 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
 
   version: 1,
+  lang: "en-US",
+
   id: "pandacd",
   name: "PandaCD",
   description: "PandaCD is a Public Tracker for MUSIC (Creative Commons and artist-permitted content)",

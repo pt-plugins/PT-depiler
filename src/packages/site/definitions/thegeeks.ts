@@ -96,6 +96,8 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
 
   version: 1,
+  lang: "en-US",
+
   id: "thegeeks",
   name: "TheGeeks",
   aka: ["TG"],

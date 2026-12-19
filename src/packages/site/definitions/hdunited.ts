@@ -8,6 +8,8 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
 
   version: 1,
+  lang: "en-US",
+
   id: "hdunited",
   name: "HD-UNiT3D",
   tags: ["影视", "综合"],

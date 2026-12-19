@@ -7,6 +7,7 @@ import { CategoryInclbookmarked, CategoryIncldead, CategorySpstate, SchemaMetada
 export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
   version: 1,
+  lang: "zh-CN",
   id: "dabaojian",
   name: "大宝剑",
   aka: ["大保健"],

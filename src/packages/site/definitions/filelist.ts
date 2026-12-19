@@ -19,6 +19,8 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
 
   version: 1,
+  lang: "ro-RO",
+
   id: "filelist",
   name: "FileList",
   aka: ["FL"],

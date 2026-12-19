@@ -8,6 +8,8 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
 
   version: 1,
+  lang: "zh-CN",
+
   id: "tccf",
   name: "TorrentCCF",
   description: "兼有学习资源和软件资源的影视PT站点",

@@ -9,6 +9,8 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
 
   version: 1,
+  lang: "zh-CN",
+
   id: "pandapt",
   name: "PandaPT",
   tags: ["综合", "影视", "音乐", "游戏", "有声书"],

@@ -7,6 +7,7 @@ import { SchemaMetadata, userInfoTrans } from "../schemas/Unit3D.ts";
 export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
   version: 1,
+  lang: "pt-BR",
   id: "capybarabr",
   name: "CapybaraBR",
   tags: ["巴西"],

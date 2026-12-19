@@ -13,6 +13,8 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
 
   version: 2,
+  lang: "zh-CN",
+
   id: "hddolby",
   name: "UHDDolby",
   aka: ["高清杜比", "HD Dolby"],

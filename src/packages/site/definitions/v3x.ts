@@ -76,6 +76,7 @@ const parseTimeOrUndefined = (value: unknown): number | undefined => {
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "fr-FR",
   id: "v3x",
   name: "V3X",
   description: "V3X is a FRENCH Private Torrent Tracker for MOVIES / TV / GENERAL",

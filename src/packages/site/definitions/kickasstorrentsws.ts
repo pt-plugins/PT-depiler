@@ -13,6 +13,7 @@ import { type ISearchInput, type ISiteMetadata } from "../types";
  */
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "en-US",
   id: "kickasstorrentsws",
   name: "kickasstorrents.ws",
   description: "kickasstorrents.ws 是 KickassTorrents 的公共镜像，提供 MOVIES / TV / GENERAL 资源。",

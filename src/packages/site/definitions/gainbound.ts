@@ -5,6 +5,7 @@ import { type ISiteMetadata } from "../types";
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "zh-CN",
   id: "gainbound",
   name: "丐帮",
   description: "降龙掌青竹杖 美酒佳肴来作伴",

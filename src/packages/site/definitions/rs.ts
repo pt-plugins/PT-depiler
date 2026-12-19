@@ -8,6 +8,7 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
   id: "rs",
   version: 1,
+  lang: "zh-CN",
   name: "睿思",
   aka: ["西电睿思"],
   description: "西电睿思PT",

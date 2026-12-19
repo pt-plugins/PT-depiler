@@ -114,6 +114,7 @@ const statsFilter = (query?: string) => {
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "en-US",
   id: "sportscult",
   name: "SportsCult",
   aka: ["SC"],

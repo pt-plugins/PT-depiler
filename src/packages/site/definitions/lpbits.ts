@@ -8,6 +8,7 @@ import { CategoryInclbookmarked, CategoryIncldead, CategorySpstate, SchemaMetada
 export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
   version: 1,
+  lang: "en-US",
   id: "lpbits",
   name: "LP-Bits",
   aka: ["LP-Bits 2.0"],

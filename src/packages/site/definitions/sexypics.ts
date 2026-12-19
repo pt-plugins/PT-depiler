@@ -13,6 +13,7 @@ import { type ISiteMetadata } from "../types";
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "en-US",
   id: "sexypics",
   name: "Sexy-Pics",
   description: "Sexy-Pics is a Public Magnet Links site for 3X MP4",

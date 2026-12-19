@@ -17,6 +17,7 @@ import { parseValidTimeString } from "../utils/datetime.ts";
 export const siteMetadata: ISiteMetadata = {
   id: "aidoruonline",
   version: 1,
+  lang: "en-US",
   name: "Aidoru!Online",
   tags: ["偶像"],
   collaborator: ["hyuan280"],

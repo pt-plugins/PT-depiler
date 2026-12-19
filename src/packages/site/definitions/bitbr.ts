@@ -9,6 +9,7 @@ import { type ISiteMetadata } from "../types";
 export const siteMetadata: ISiteMetadata = {
   // ...SchemaMetadata,
   version: 1,
+  lang: "pt-BR",
   id: "bitbr",
   name: "bitbr",
   description: "bitbr 是一个葡萄牙语综合类私有种子站点",

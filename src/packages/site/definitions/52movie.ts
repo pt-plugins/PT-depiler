@@ -8,6 +8,8 @@ export const siteMetadata: ISiteMetadata = {
   // ...SchemaMetadata,
 
   version: 1,
+  lang: "zh-CN",
+
   id: "52movie",
   name: "52movie",
   description: "The Ultimate File Sharing Experience",

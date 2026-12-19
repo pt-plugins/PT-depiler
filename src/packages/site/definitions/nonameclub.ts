@@ -44,6 +44,7 @@ const parseNoNaMeDetailDate = (query: string): number | string => {
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "ru-RU",
   id: "nonameclub",
   name: "NoNaMe Club",
   aka: ["NNM-Club", "NoNaMe Club", "nnmclub"],

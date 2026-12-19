@@ -99,6 +99,7 @@ interface extGetMagnetResp {
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "en-US",
   id: "exttorrents",
   name: "EXT Torrents",
   description: "EXT Torrents is a Public torrent site for MOVIES / TV / GENERAL",

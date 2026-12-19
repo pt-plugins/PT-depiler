@@ -6,6 +6,7 @@ export const siteMetadata: ISiteMetadata = {
   // ...SchemaMetadata,
   id: "animelovers",
   version: 1,
+  lang: "en-US",
   name: "ANIMELOVERS",
   aka: ["动漫爱好者"],
   tags: ["动漫"],

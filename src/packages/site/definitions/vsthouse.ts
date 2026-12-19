@@ -29,6 +29,7 @@ const detailIdFromHref = (href: string) => /-(\d+)$/.exec(String(href))?.[1];
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "ru-RU",
   id: "vsthouse",
   name: "VSTHouse",
   description: "VSTHouse 是俄语公开站，分享音乐制作相关的 VST 插件、音源、采样与软件（uCoz 文件目录）",

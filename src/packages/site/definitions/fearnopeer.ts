@@ -9,6 +9,7 @@ export const siteMetadata: ISiteMetadata = {
   // ...SchemaMetadata,
   id: "fearnopeer",
   version: 1,
+  lang: "en-US",
   name: "FearNoPeer",
   aka: ["FNP"],
   description: "FearNoPear is a Private Torrent Tracker for MOVIES / TV / GENERAL",

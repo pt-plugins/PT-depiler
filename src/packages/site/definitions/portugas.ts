@@ -21,6 +21,7 @@ const categoryMap: Record<number, string> = {
 export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
   version: 1,
+  lang: "pt-PT",
   id: "portugas",
   name: "Portugas",
   description: "Portugas is a UNIT3D Private Torrent Tracker for Portuguese content.",

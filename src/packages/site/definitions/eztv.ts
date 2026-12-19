@@ -5,6 +5,7 @@ import { type ISiteMetadata } from "../types";
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "en-US",
   id: "eztv",
   name: "EZTV",
   description: "EZTV 是一个专注于美剧的公共 BT 站点",

@@ -86,6 +86,7 @@ interface IUploadsResponse {
 export const siteMetadata: ISiteMetadata = {
   id: "torrentleech",
   version: 1,
+  lang: "en-US",
   name: "TorrentLeech",
   aka: ["TL"],
   description: "TorrentLeech (TL) is a Private Torrent Tracker for 0DAY / GENERAL. not here _ not scene",

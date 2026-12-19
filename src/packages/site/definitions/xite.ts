@@ -7,6 +7,7 @@ import type { ISiteMetadata } from "../types";
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "en-US",
   id: "xite",
   name: "x·ite.me",
   description: "x·ite.me 是一个综合类私有种子站点",

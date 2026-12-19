@@ -7,6 +7,7 @@ import { SchemaMetadata } from "../schemas/NexusPHP";
 export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
   version: 1,
+  lang: "zh-CN",
   id: "mypt",
   name: "MyPT",
   aka: ["我的PT"],

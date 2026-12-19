@@ -10,6 +10,8 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
 
   version: 1,
+  lang: "zh-CN",
+
   id: "htpt",
   name: "海棠PT",
   aka: ["海棠曲艺园", "海棠"],

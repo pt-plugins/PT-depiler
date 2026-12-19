@@ -30,6 +30,7 @@ const frenchDateFilter = (query: string) => {
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "fr-FR",
   id: "torrent9",
   name: "Torrent9",
   description: "Torrent9 is a FRENCH Public site for MOVIES / TV / GENERAL",

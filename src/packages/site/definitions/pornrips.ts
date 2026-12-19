@@ -26,6 +26,7 @@ const parseEntryDate = (raw: string): number => Date.parse(String(raw).trim()) |
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "en-US",
   id: "pornrips",
   name: "PornRips",
   description: "PornRips is a Public site for 3X（WordPress 架构的公开成人向 BT 站）",

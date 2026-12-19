@@ -9,6 +9,8 @@ export const siteMetadata: ISiteMetadata = {
   // ...SchemaMetadata,
 
   version: 1,
+  lang: "zh-CN",
+
   id: "joyhd",
   name: "JoyHD",
   description: "JoyHD成立於2013年，發佈藍光原碟，藍光DIY和原抓音樂。",

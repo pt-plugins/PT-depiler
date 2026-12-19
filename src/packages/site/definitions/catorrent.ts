@@ -5,6 +5,7 @@ import { type ISiteMetadata } from "../types";
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "ru-RU",
   id: "catorrent",
   name: "Catorrent",
   description: "Catorrent 是一个俄语公开游戏 BT 站（DataLife Engine），提供 PC 与主机游戏资源，无需登录",

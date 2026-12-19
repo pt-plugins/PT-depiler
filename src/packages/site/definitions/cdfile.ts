@@ -14,6 +14,7 @@ import {
 export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
   version: 2,
+  lang: "zh-CN",
   id: "cdfile",
   name: "CD File",
   tags: ["原盘", "影视", "音乐"],

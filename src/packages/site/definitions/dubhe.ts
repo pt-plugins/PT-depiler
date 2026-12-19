@@ -11,6 +11,8 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
 
   version: 1,
+  lang: "zh-CN",
+
   id: "dubhe",
   name: "天枢",
   aka: ["Dubhe"],

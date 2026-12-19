@@ -10,6 +10,7 @@ import { EResultParseStatus, type ISiteMetadata, type IUserInfo } from "../types
 export const siteMetadata: ISiteMetadata = {
   id: "zhixing",
   version: 1,
+  lang: "zh-CN",
 
   name: "知行PT",
   description: "北京交通大学知行PT",

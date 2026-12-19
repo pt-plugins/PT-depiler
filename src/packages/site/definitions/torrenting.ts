@@ -21,6 +21,7 @@ const parseSiteUtcTime = (query: string): number | string => {
  */
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "en-US",
   id: "torrenting",
   name: "Torrenting",
   aka: ["TT"],

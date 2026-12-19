@@ -9,6 +9,7 @@ const slugFromUrl = (q: string) => (q.replace(/\/+$/, "").split("/").pop() ?? ""
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "en-US",
   id: "crackingpatching",
   name: "CrackingPatching",
   description: "CrackingPatching is a Public tracker for Software and Apps",

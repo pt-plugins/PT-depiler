@@ -16,6 +16,7 @@ import { type ISiteMetadata } from "../types";
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "en-US",
   id: "52bt",
   name: "52BT",
   description: "52BT is a Public tracker for MOVIES / TV / MUSIC / GENERAL",

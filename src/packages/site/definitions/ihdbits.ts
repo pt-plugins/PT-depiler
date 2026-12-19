@@ -5,6 +5,7 @@ import type { ISiteMetadata } from "../types";
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "zh-CN",
   id: "ihdbits",
   name: "iHDBits",
   description: "The Ultimate File Sharing Experience",

@@ -5,6 +5,7 @@ import { type ISiteMetadata } from "../types";
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "en-US",
   id: "bangumimoe",
   name: "Bangumi Moe",
   aka: ["番組、萌え", "萌番组", "BangumiMoe"],

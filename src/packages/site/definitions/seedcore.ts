@@ -37,6 +37,8 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
 
   version: 1,
+  lang: "ro-RO",
+
   id: "seedcore",
   name: "SeedCore",
   aka: ["ROT", "Rotorrent"],

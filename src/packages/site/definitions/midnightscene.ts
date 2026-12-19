@@ -16,6 +16,7 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
   id: "midnightscene",
   version: 1,
+  lang: "en-US",
   name: "MidnightScene",
   aka: ["MS"],
   tags: ["综合"],

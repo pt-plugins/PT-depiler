@@ -53,6 +53,7 @@ const timeFilterWithoutDay = { name: "parseTime", args: ["MMMM dd, yyyy,\u00A0HH
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "en-US",
   id: "hdspace",
   name: "HD-Space",
   aka: ["HD-S"],

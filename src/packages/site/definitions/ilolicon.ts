@@ -12,6 +12,7 @@ import NexusPHP, {
 export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
   version: 2,
+  lang: "zh-CN",
 
   id: "ilolicon",
   name: "ilolicon",

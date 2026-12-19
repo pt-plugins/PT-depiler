@@ -54,6 +54,7 @@ function parseReleaseDate(raw: string): number {
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "en-US",
   id: "shanaproject",
   name: "Shana Project",
   description: "Shana Project 是一个公开的动漫资源聚合站，收录各字幕组发布的新番剧集与合集",

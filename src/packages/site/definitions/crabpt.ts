@@ -15,6 +15,8 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
 
   version: 1,
+  lang: "zh-CN",
+
   id: "crabpt",
   name: "CrabPt",
   tags: ["影视", "音乐"],

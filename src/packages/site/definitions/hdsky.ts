@@ -127,6 +127,8 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
 
   version: 1,
+  lang: "zh-CN",
+
   id: "hdsky",
   name: "HDSky",
   aka: ["HDS", "天空"],

@@ -42,6 +42,7 @@ const categoryMap: Record<number, string> = {
 export const siteMetadata: ISiteMetadata = {
   id: "fappaizuri",
   version: 1,
+  lang: "en-US",
   name: "Fappaizuri",
   description: "Fappaizuri is a Private Torrent Tracker for HENTAI / JAV",
   tags: ["成人", "xxx"],

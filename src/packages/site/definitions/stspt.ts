@@ -2,6 +2,7 @@ import type { ISiteMetadata } from "../types";
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "zh-TW",
   id: "stspt",
   name: "STSPT",
   tags: ["综合"],

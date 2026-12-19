@@ -54,6 +54,7 @@ function parseRuDetailTime(raw: string): number {
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "ru-RU",
   id: "megapeer",
   name: "MegaPeer",
   aka: ["MegaPeer.vip"],

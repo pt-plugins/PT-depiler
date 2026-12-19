@@ -51,6 +51,7 @@ function generateCategorySearchString(category: string | string[]) {
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "zh-CN",
   id: "totheglory",
   name: "ToTheGlory",
   aka: ["TTG", "套套哥", "听听歌"],

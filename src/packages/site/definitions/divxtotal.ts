@@ -26,6 +26,7 @@ const divxCategoryMap: Record<string, string> = {
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "es-ES",
   id: "divxtotal",
   name: "DivxTotal",
   description: "DivxTotal is a SPANISH public site for Movies, TV series and Software",

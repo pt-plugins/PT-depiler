@@ -8,6 +8,8 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
 
   version: 1,
+  lang: "zh-CN",
+
   id: "vclib",
   name: "VC-Lib",
   description: "专注于虚拟歌姬 （非虚拟偶像）相关内容的站点，禁R18",

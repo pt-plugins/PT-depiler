@@ -32,6 +32,8 @@ export const siteMetadata: ISiteMetadata = {
   // ...SchemaMetadata,
 
   version: 2,
+  lang: "zh-CN",
+
   id: "mooko",
   name: "MooKo",
   description: "MooKo is a CHINESE Private Torrent Tracker for MOVIES / TV / GENERAL",

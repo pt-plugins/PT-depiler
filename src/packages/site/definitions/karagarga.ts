@@ -103,6 +103,7 @@ function parseUploadedTorrentCount(query: string): number {
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "en-US",
   id: "karagarga",
   name: "KaraGarga",
   aka: ["KG"],

@@ -37,6 +37,8 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
 
   version: 1,
+  lang: "zh-CN",
+
   id: "opencd",
   name: "OpenCD",
   aka: ["皇后"],

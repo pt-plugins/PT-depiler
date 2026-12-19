@@ -31,6 +31,7 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
   id: "morethantv",
   version: 2,
+  lang: "en-US",
   name: "MoreThanTV",
   aka: ["MTV"],
   description: "MoreThanTV is a Private Torrent Tracker for TV / MOVIES",

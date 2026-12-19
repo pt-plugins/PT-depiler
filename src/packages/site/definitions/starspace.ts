@@ -18,6 +18,7 @@ const levelMap: Record<string, string> = {
 
 export const siteMetadata: ISiteMetadata = {
   version: 2,
+  lang: "zh-CN",
   id: "starspace",
   name: "星空",
   aka: ["StarSpace", "影"],

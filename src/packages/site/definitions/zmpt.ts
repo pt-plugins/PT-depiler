@@ -11,6 +11,8 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
 
   version: 4,
+  lang: "zh-CN",
+
   id: "zmpt",
   name: "织梦",
   tags: ["综合", "影视", "音乐", "游戏"],

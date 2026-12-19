@@ -10,6 +10,7 @@ import { xiaomloveDefaultUserLevelRequirements } from "../schemas/NexusPHP.ts";
 export const siteMetadata: ISiteMetadata = {
   // ...SchemaMetadata,
   version: 2,
+  lang: "zh-CN",
 
   id: "afun",
   name: "Afun",

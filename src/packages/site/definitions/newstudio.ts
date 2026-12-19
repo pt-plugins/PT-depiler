@@ -60,6 +60,7 @@ const parseNewStudioDetailDate = (query: string): number | string => {
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "ru-RU",
   id: "newstudio",
   name: "NewStudio",
   aka: ["NewStudio", "НьюСтудио"],

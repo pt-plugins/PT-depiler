@@ -2,6 +2,7 @@ import type { ISiteMetadata } from "../types";
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "zh-CN",
   id: "nwsuaf6",
   name: "麦田PT",
   description: "西北农林科技大学ipv6资源分享平台",

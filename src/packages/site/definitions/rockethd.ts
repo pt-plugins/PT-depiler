@@ -8,6 +8,8 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
 
   version: 1,
+  lang: "de-DE",
+
   id: "rockethd",
   name: "RocketHD",
   tags: ["影视", "综合"],

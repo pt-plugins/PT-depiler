@@ -8,6 +8,7 @@ import { CategoryInclbookmarked, CategoryIncldead, CategorySpstate, SchemaMetada
 export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
   version: 1,
+  lang: "vi-VN",
   id: "hqmusic",
   name: "HQMusic",
   description: "HQMusic 是一个越南音乐私有站点。",

@@ -45,6 +45,7 @@ const normalizeCategory = (raw: string): string => String(raw).trim().replace(/\
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "en-US",
   id: "freejavtorrent",
   name: "Free JAV Torrent",
   description: "Free JAV Torrent is a Public tracker for Asian 3X (JAV)（公开日本成人影片 BT 站）",

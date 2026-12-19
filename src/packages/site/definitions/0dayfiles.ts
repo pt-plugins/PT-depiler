@@ -48,6 +48,8 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
 
   version: 1,
+  lang: "en-US",
+
   id: "0dayfiles",
   name: "0DayFiles",
   aka: ["0DF"],

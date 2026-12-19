@@ -23,6 +23,7 @@ interface IReelCoreGroup {
 export const siteMetadata: ISiteMetadata = {
   id: "colapt",
   version: 2,
+  lang: "zh-CN",
   name: "可乐",
   aka: ["Cola", "ColaPT"],
   description: "使用 ReelCore 的影视站点；积分表示瓶盖，“发布帖子数”表示核子可乐余额。晋级需达标并消耗两种积分。",

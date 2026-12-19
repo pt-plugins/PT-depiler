@@ -9,6 +9,7 @@ import { SchemaMetadata, xiaomloveDefaultUserLevelRequirements } from "../schema
 export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
   version: 1,
+  lang: "zh-CN",
 
   id: "cyanbug",
   name: "CyanBug",

@@ -7,6 +7,7 @@ import { type ISiteMetadata } from "../types";
 export const siteMetadata: ISiteMetadata = {
   // ...SchemaMetadata,
   version: 1,
+  lang: "zh-CN",
   id: "xauat6",
   name: "溪涧草堂PT",
   description: "以热播电影，热播剧集，热播综艺为主，纪录，动漫，GTV，资料等资源为辅，多方面地为用户提供丰富的资源下载",

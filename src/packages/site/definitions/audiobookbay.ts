@@ -71,6 +71,7 @@ const categoryOptions = [
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "en-US",
   id: "audiobookbay",
   name: "AudioBook Bay",
   aka: ["ABB"],

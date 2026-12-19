@@ -8,6 +8,7 @@ import { parseTimeToLiveToDate } from "../utils/datetime.ts";
 export const siteMetadata: ISiteMetadata = {
   id: "ncore",
   version: 1,
+  lang: "hu-HU",
   name: "nCore",
   tags: ["匈牙利"],
   collaborator: ["haowenwu"],

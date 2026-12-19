@@ -47,6 +47,8 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
 
   version: 1,
+  lang: "zh-CN",
+
   id: "tjupt",
   name: "北洋园PT",
   aka: ["北洋园"],

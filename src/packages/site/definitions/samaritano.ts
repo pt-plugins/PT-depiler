@@ -58,6 +58,8 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
 
   version: 1,
+  lang: "pt-BR",
+
   id: "samaritano",
   name: "Samaritano",
   aka: ["SAM"],

@@ -9,6 +9,7 @@ import type { ISiteMetadata } from "../types";
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "ro-RO",
   id: "xtr",
   name: "XTR",
   aka: ["ExtremlyMTorrents"],

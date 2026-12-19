@@ -10,6 +10,8 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
 
   version: 1,
+  lang: "zh-CN",
+
   id: "hudbt",
   name: "蝴蝶-HUDBT",
   description: "HUDBT,教育网高速IPv6BT下载站。",

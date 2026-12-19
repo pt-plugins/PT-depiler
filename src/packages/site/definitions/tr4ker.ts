@@ -52,6 +52,8 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
 
   version: 1,
+  lang: "fr-FR",
+
   id: "tr4ker",
   name: "TR4KER",
   description: "TR4KER is a FRENCH Semi-Private Torrent Tracker for MOVIES / TV / GENERAL",

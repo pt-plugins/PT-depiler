@@ -5,6 +5,7 @@ import { type ISiteMetadata } from "../types";
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "en-US",
   id: "nipponsei",
   name: "Nipponsei",
   description: "Nipponsei 是一个公开的日本动漫音乐 BT 站，提供 OST / OP / ED Single 等资源",

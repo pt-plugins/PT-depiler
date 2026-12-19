@@ -15,6 +15,7 @@ const categoryMap: Record<number, string> = {
 export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
   version: 2,
+  lang: "en-US",
   id: "asiancinema",
   name: "AsianCinema",
   aka: ["ACM"],

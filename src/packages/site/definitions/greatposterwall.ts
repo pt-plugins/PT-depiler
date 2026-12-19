@@ -77,6 +77,8 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
 
   version: 2,
+  lang: "zh-CN",
+
   id: "greatposterwall",
   name: "GreatPosterWall",
   aka: ["海豹", "GPW"],

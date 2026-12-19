@@ -5,6 +5,8 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
 
   version: 1,
+  lang: "zh-CN",
+
   id: "dstudio",
   name: "Depth Studio",
   description: "本站主打海外WEB-DL追更",

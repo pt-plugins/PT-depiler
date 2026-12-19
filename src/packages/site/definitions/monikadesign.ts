@@ -12,6 +12,7 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
   id: "monikadesign",
   version: 1,
+  lang: "zh-CN",
   name: "Monikadesign",
   aka: ["MDU", "莫妮卡"],
   tags: ["动漫"],

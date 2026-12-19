@@ -98,6 +98,7 @@ const categoryMap = { ...categoryMapNormal, ...categoryMapXXX };
 
 export const siteMetadata: ISiteMetadata = {
   version: 2,
+  lang: "ro-RO",
   id: "speedapp",
   name: "SpeedApp",
   description: "SpeedApp is a ROMANIAN Private Torrent Tracker for MOVIES / TV / GENERAL",

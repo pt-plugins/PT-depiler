@@ -32,6 +32,8 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
 
   version: 1,
+  lang: "en-US",
+
   id: "phoenixproject",
   name: "Phoenix Project",
   description: "Phoenix Project is a Private MacOS software tracker",

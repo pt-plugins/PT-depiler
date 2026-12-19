@@ -83,6 +83,7 @@ const categoryMap: Record<number, string> = {
 export const siteMetadata: ISiteMetadata = {
   id: "abtorrents",
   version: 1,
+  lang: "en-US",
   name: "ABTorrents",
   aka: ["ABT"],
   description: "ABTorrents (ABT) is a Private Torrent Tracker for AUDIOBOOKS and EBOOKS",

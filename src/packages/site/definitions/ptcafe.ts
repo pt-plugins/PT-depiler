@@ -9,6 +9,8 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
 
   version: 1,
+  lang: "zh-CN",
+
   id: "ptcafe",
   name: "咖啡",
   tags: ["影视", "音乐", "体育"],

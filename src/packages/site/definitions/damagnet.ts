@@ -10,6 +10,7 @@ import { type ISiteMetadata } from "../types";
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "en-US",
   id: "damagnet",
   name: "DaMagNet",
   description: "DaMagNet is a Public DHT Crawler",

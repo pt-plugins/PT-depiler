@@ -17,6 +17,7 @@ import { type ISiteMetadata } from "../types";
  */
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "en-US",
   id: "kickasstorrentsto",
   name: "kickasstorrents.to",
   description: "kickasstorrents.to 是 KickassTorrents 的公共镜像，提供 MOVIES / TV / GENERAL 资源。",

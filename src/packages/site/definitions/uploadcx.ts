@@ -13,6 +13,7 @@ const categoryMap: Record<number, string> = {
 export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
   version: 1,
+  lang: "en-US",
   id: "uploadcx",
   name: "ULCX",
   description: "upload.cx",

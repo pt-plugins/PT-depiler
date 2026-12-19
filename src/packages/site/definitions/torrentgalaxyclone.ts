@@ -6,6 +6,7 @@ import { parseTimeToLiveToDate } from "../utils";
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "en-US",
   id: "torrentgalaxyclone",
   name: "TorrentGalaxyClone",
   aka: ["TGx", "TorrentGalaxy"],

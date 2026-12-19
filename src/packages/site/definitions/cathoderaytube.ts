@@ -16,6 +16,7 @@ const categoryMap: Record<number, string> = {
 export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
   version: 1,
+  lang: "en-GB",
   id: "cathoderaytube",
   name: "Cathode-Ray.Tube",
   aka: ["CRT"],

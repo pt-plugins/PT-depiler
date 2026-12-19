@@ -10,6 +10,8 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
 
   version: 1,
+  lang: "zh-CN",
+
   id: "xingyunge",
   name: "星陨阁",
   description: "三十年河东，三十年河西！莫欺少年穷！",

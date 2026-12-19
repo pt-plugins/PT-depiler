@@ -5,6 +5,8 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
 
   version: 1,
+  lang: "zh-CN",
+
   id: "ptneko",
   name: "超科学PT喵",
   description: "这里什么也没有",

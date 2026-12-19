@@ -16,6 +16,8 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
 
   version: 1,
+  lang: "en-US",
+
   id: "peergarden",
   name: "PeerGarden",
   aka: ["PG"],

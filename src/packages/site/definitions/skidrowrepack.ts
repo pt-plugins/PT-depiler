@@ -8,6 +8,7 @@ const slugFromUrl = (q: string) => (q.replace(/\/+$/, "").split("/").pop() ?? ""
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "en-US",
   id: "skidrowrepack",
   name: "SkidrowRepack",
   description: "SkidrowRepack is a Public Torrent Tracker for GAMES",

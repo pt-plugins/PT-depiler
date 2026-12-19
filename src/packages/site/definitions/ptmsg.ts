@@ -2,6 +2,7 @@ import type { ISiteMetadata } from "../types";
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "zh-CN",
   id: "ptmsg",
   name: "PTMSG",
   // 定义内无分类可判；tags 取外部站点评测的共识口径（偏重高清电影、电视剧）

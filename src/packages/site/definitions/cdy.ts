@@ -5,6 +5,8 @@ export const siteMetadata: ISiteMetadata = {
   // ...SchemaMetadata,
 
   version: 1,
+  lang: "zh-CN",
+
   id: "cdy",
   name: "传道院",
   description: "道可道，非常道，摆烂。",

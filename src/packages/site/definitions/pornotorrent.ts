@@ -36,6 +36,8 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
 
   version: 1,
+  lang: "pt-BR",
+
   id: "pornotorrent",
   name: "PornoTorrent",
   description: "PornoTorrent is a BRAZILIAN Public Torrent Tracker for 3X",

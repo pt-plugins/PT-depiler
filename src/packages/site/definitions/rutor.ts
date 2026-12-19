@@ -55,6 +55,7 @@ const parseRuTorDetailDate = (query: string): number | string => {
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "ru-RU",
   id: "rutor",
   name: "RuTor",
   aka: ["RuTor", "Рутор"],

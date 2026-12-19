@@ -14,6 +14,7 @@ import {
 export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
   version: 1,
+  lang: "zh-CN",
   id: "njtupt",
   name: "浦园",
   tags: ["综合", "影视", "音乐", "游戏"],

@@ -38,6 +38,7 @@ function parseSeasonEpisode(input: string): { title: string; season?: number; ep
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "ru-RU",
   id: "rutracker",
   name: "RuTracker.org",
   aka: ["RUT"],

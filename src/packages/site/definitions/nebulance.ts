@@ -18,6 +18,7 @@ function createOverlayDocument(overlayScriptEl: Element): Document {
 export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
   version: 1,
+  lang: "en-US",
   id: "nebulance",
   name: "Nebulance",
   aka: ["NBL"],

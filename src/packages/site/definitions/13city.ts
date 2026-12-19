@@ -9,6 +9,7 @@ import { CategoryIncldead, CategorySpstate, CategoryInclbookmarked, SchemaMetada
 export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
   version: 1,
+  lang: "zh-CN",
   id: "13city",
   name: "13city",
   aka: ["13城"],
