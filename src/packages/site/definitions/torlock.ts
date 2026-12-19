@@ -24,6 +24,7 @@ const toPathSlug = (keywords?: string): string =>
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "en-US",
   id: "torlock",
   name: "Torlock",
   description: "Torlock 是一个以「只收录已验证种子」为卖点的公开 BT 索引站，覆盖影视、音乐、游戏、软件与电子书",

@@ -51,6 +51,7 @@ function normalizeFrenchRelativeTime(text: string): string {
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "fr-FR",
   id: "wihd",
   name: "WiHD",
   aka: ["World-In-HD"],

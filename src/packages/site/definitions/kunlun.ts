@@ -51,6 +51,7 @@ export const userInfoWithInvitesInUserDetailsPage = {
 export const siteMetadata: ISiteMetadata = {
   // ...SchemaMetadata,
   version: 1,
+  lang: "zh-CN",
   id: "kunlun",
   name: "昆仑",
   aka: ["Kunlun", "YHPP"],

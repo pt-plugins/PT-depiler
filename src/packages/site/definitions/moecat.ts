@@ -2,6 +2,7 @@ import type { ISiteMetadata } from "../types";
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "zh-CN",
   id: "moecat",
   name: "MoeCat",
   description: "让我成为你的双眼，把那世界万千，描绘在你面前。",

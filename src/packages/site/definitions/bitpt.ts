@@ -65,6 +65,7 @@ const categoryMap: Record<number, string> = {
 export const siteMetadata: ISiteMetadata = {
   id: "bitpt",
   version: 1,
+  lang: "zh-CN",
 
   name: "极速之星",
   description: "极速之星IPV6资源交流平台",

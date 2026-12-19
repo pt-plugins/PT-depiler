@@ -15,6 +15,7 @@ import {
 export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
   version: 1,
+  lang: "zh-CN",
   id: "ptfans",
   name: "PTFans",
   description: "追随你的激情，共享PT乐趣！",

@@ -9,6 +9,8 @@ export const siteMetadata: ISiteMetadata = {
   //...SchemaMetadata,
 
   version: 1,
+  lang: "zh-CN",
+
   id: "ptchina",
   name: "PTChina",
   tags: ["影视", "原盘"],

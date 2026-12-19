@@ -18,6 +18,7 @@ const requestConfigTransformer: TSearchRequestConfigTransformer = ({ keywords, r
 export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
   version: 1,
+  lang: "en-US",
   id: "alpharatio",
   name: "AlphaRatio",
   aka: ["AR"],

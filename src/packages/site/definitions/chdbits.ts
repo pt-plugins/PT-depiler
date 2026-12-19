@@ -9,6 +9,8 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
 
   version: 1,
+  lang: "zh-CN",
+
   id: "chdbits",
   name: "CHDBits",
   aka: ["彩虹岛", "CHD"],

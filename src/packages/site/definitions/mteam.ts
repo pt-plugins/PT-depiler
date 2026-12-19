@@ -158,6 +158,7 @@ function extractTorrentIdFromUrl(url: string): string | undefined {
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "zh-TW",
   id: "mteam",
   name: "M-Team - TP",
   aka: ["MTeam", "馒头"],

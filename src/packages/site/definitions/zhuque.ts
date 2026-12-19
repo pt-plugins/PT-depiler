@@ -66,6 +66,7 @@ const tagsMap: Record<number, string> = {
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "zh-CN",
   id: "zhuque",
   name: "朱雀",
   aka: ["Zhuque"],

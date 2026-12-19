@@ -8,6 +8,7 @@ import { CategoryInclbookmarked, CategoryIncldead, CategorySpstate, SchemaMetada
 export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
   version: 1,
+  lang: "cs-CZ",
   id: "ceskeforum",
   name: "CeskeForum",
   description: "CeskeForum 是一个捷克私有站点，提供电影/剧集/音乐/软件/游戏/书籍资源。",

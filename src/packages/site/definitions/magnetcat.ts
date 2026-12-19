@@ -13,6 +13,7 @@ import { type ISiteMetadata } from "../types";
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "en-US",
   id: "magnetcat",
   name: "磁力猫",
   aka: ["Magnet Cat", "MagnetCat"],

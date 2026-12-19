@@ -25,6 +25,7 @@ const stripLeadingBracket = (raw: string): string =>
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "en-US",
   id: "pornxlab",
   name: "PornXLab",
   description: "PornXLab is a Public tracker for 3X（公开成人向 BT 站，前身为 ptorrents，老域名见 legacyUrls）",

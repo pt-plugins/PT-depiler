@@ -18,6 +18,8 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
 
   version: 1,
+  lang: "zh-CN",
+
   id: "pttime",
   name: "PTTime",
   aka: ["PT时间"],

@@ -56,6 +56,7 @@ const categoryOptions = [
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "en-US",
   id: "knaben",
   name: "Knaben",
   aka: ["Knaben.eu"],

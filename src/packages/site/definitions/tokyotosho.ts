@@ -25,6 +25,7 @@ const category = {
 export const siteMetadata: ISiteMetadata = {
   id: "tokyotosho",
   version: 1,
+  lang: "en-US",
   name: "Tokyo Toshokan",
   tags: ["动漫", "漫画", "音乐", "成人"],
   aka: ["東京 図書館"],

@@ -75,6 +75,7 @@ interface IHDBitsApiResponse<T = any> {
 export const siteMetadata: ISiteMetadata = {
   id: "hdbits",
   version: 1,
+  lang: "en-US",
   name: "HDBits",
   aka: ["HDB"],
   description: "HDBits is a Private site for the HighDefinition Bittorrent Community",

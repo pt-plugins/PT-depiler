@@ -9,6 +9,8 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
 
   version: 1,
+  lang: "zh-CN",
+
   id: "tangpt",
   name: "躺平",
   description: "无论你是老鸟还是新手，在这里都可以安心“躺平”，享受高效、清爽的PT。",

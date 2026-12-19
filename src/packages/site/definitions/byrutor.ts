@@ -17,6 +17,7 @@ import { type ISiteMetadata } from "../types";
  */
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "ru-RU",
   id: "byrutor",
   name: "Byrutor",
   description: "Byrutor 是一个俄语公共游戏 Tracker。",

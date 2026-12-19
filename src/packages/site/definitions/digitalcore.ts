@@ -93,6 +93,7 @@ export const siteMetadata: ISiteMetadata = {
 
   id: "digitalcore",
   version: 1,
+  lang: "en-US",
   name: "DigitalCore",
   aka: ["DC", "DCC"],
   description: "In a world of sharing, people make the difference.",

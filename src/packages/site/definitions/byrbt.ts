@@ -17,6 +17,8 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
 
   version: 1,
+  lang: "zh-CN",
+
   id: "byrbt",
   name: "北邮人-BYRBT",
   description: "著名教育网PT站点（仅支持ipv6访问与下载），有10大类资源，资源更新快，保种好。",

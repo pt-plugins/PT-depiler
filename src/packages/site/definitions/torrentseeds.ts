@@ -6,6 +6,7 @@ import type { ISiteMetadata } from "../types";
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "en-US",
   id: "torrentseeds",
   name: "TorrentSeeds",
   // tags 取自上游 PT-Plugin-Plus 的 resource/sites/www.torrentseeds.org/config.json

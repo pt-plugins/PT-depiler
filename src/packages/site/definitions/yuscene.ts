@@ -21,6 +21,7 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
   id: "yuscene",
   version: 1,
+  lang: "en-US",
   name: "YUSCENE",
   aka: ["YS"],
   tags: ["综合"],

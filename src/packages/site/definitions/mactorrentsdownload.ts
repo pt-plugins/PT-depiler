@@ -18,6 +18,7 @@ const postId = (value: string) => /^post-(\d+)$/.exec(String(value))?.[1] ?? Str
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "en-US",
   id: "mactorrentsdownload",
   name: "Mac Torrents Download",
   description: "Mac Torrents Download（torrentmac.net）是公开的 macOS 软件/游戏资源站，种子文件在文章页给出",

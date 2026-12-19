@@ -6,6 +6,7 @@ import type { ISiteMetadata } from "../types";
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "zh-CN",
   id: "hdatmos",
   name: "HDATMOS",
   aka: ["阿童木"],

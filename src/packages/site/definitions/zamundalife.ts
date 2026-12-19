@@ -11,6 +11,7 @@ import { type ISiteMetadata } from "../types";
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "bg-BG",
   id: "zamundalife",
   name: "Zamunda LIFE",
   aka: ["Zamunda.RIP"],

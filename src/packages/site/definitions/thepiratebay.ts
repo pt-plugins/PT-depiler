@@ -6,6 +6,7 @@ import { type ISearchInput, type ISiteMetadata, type ITorrent } from "../types";
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "en-US",
   id: "thepiratebay",
   name: "The Pirate Bay",
   aka: ["TPB", "海盗湾"],

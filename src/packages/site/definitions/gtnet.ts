@@ -8,6 +8,7 @@ import PrivateSite from "../schemas/AbstractPrivateSite";
 export const siteMetadata: ISiteMetadata = {
   id: "gtnet",
   version: 1,
+  lang: "en-US",
   name: "Gay-Torrents.net",
   tags: ["成人"],
   type: "private",

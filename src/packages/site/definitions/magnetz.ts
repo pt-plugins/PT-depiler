@@ -48,6 +48,8 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
 
   version: 1,
+  lang: "en-US",
+
   id: "magnetz",
   name: "Magnetz",
   description: "Magnetz 是一个公开的 BT 元搜索引擎，聚合影视、音乐、游戏、软件、电子书等资源（API 搜索需会员 Key）",

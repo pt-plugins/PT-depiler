@@ -5,6 +5,7 @@ import { type ISiteMetadata } from "../types";
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "ru-RU",
   id: "pctorrent",
   name: "PC-torrent",
   description: "PC-torrent 是一个俄语公开 PC 游戏 BT 站（DataLife Engine），无需登录",

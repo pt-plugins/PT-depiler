@@ -40,6 +40,8 @@ export const siteMetadata: ISiteMetadata = {
   favicon: "./fsm.jpg",
 
   version: 1,
+  lang: "zh-CN",
+
   id: "fsm",
   name: "FSM",
   aka: ["飞天拉面神教"],

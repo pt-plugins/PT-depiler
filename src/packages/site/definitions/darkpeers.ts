@@ -21,6 +21,7 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
   id: "darkpeers",
   version: 1,
+  lang: "en-US",
   name: "darkpeers",
   aka: ["DP"],
   tags: ["综合"],

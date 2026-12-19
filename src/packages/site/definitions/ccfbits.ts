@@ -5,6 +5,7 @@ import type { ISiteMetadata } from "../types";
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "zh-CN",
   id: "ccfbits",
   name: "CCFBits",
   tags: ["影视", "剧集", "综合"],

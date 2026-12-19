@@ -11,6 +11,7 @@ import { type ISiteMetadata } from "../types";
  */
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "ru-RU",
   id: "sosulki",
   name: "sosulki",
   description: "sosulki 是一个俄语成人（XXX）公共 Tracker。",

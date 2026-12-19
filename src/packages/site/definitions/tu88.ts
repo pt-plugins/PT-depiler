@@ -7,6 +7,7 @@ import { CategoryInclbookmarked, CategoryIncldead, CategorySpstate, SchemaMetada
 export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
   version: 1,
+  lang: "zh-TW",
   id: "tu88",
   name: "TU88",
   description: "僅分享圖片,適合手機平板PT客戶端直接下載",

@@ -24,6 +24,7 @@ const subLangs = [
 export const siteMetadata: ISiteMetadata = {
   id: "nekobt",
   version: 1,
+  lang: "en-US",
   name: "nekoBT",
   description: "nekoBT is a Public Torrent Tracker for ANIME",
   tags: ["动漫"],

@@ -8,6 +8,8 @@ export const siteMetadata: ISiteMetadata = {
   //...SchemaMetadata,
 
   version: 1,
+  lang: "zh-CN",
+
   id: "tmpt",
   name: "唐门",
   description: "欢迎来到唐门",

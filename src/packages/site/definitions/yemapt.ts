@@ -131,6 +131,7 @@ const sorterOrders = {
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "zh-CN",
   id: "yemapt",
   name: "YemaPT",
   description:

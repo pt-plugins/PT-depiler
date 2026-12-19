@@ -147,6 +147,7 @@ const categoryMap: Record<number, string> = {
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "ru-RU",
   id: "pornolab",
   name: "PornoLab",
   description: "PornoLab is a Semi-Private Russian site for 3X",

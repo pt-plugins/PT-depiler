@@ -172,6 +172,7 @@ const bhdListCommonSelectors: NonNullable<ISiteMetadata["list"]>[number]["select
 
 export const siteMetadata: ISiteMetadata = {
   version: 2,
+  lang: "en-US",
   id: "beyondhd",
   name: "BeyondHD",
   aka: ["BHD"],

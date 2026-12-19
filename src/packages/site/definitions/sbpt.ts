@@ -15,6 +15,8 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
 
   version: 1,
+  lang: "zh-CN",
+
   id: "sbpt",
   name: "SBPT",
   description: "SBPT is a CHINESE Private Torrent Tracker for MOVIES / TV / GENERAL",

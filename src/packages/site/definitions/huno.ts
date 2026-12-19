@@ -108,6 +108,8 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
 
   version: 2,
+  lang: "en-US",
+
   id: "huno",
   name: "HUNO",
   description: "HAWKE-UNO IS A HAWKE-ONE SERVICE POWERED BY UNIT3D.",

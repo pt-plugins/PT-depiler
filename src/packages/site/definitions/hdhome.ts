@@ -92,6 +92,8 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
 
   version: 1,
+  lang: "zh-CN",
+
   id: "hdhome",
   name: "HDHome",
   aka: ["家园"],

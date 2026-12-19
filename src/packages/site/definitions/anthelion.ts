@@ -107,6 +107,7 @@ const detailPageSelectors = {
 export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
   version: 5,
+  lang: "en-US",
   id: "anthelion",
   name: "Anthelion",
   aka: ["ANT"],

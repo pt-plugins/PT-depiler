@@ -10,6 +10,7 @@ import type { ISiteMetadata } from "../types";
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "ru-RU",
   id: "losslessclub",
   name: "LosslessClub",
   description: "LosslessClub is a RUSSIAN Private Torrent Tracker for High Quality Music（无损音乐）",

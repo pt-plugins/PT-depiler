@@ -13,6 +13,7 @@ import type { ISiteMetadataIndexEntry } from "../types/metadataIndex.ts";
  */
 export const INDEXED_METADATA_FIELDS = [
   "name",
+  "lang",
   "type",
   "schema",
   "isDead",
@@ -49,6 +50,7 @@ export function pickSiteMetadataIndexEntry(metadata: ISiteMetadata): ISiteMetada
 
   // 只写「有值」的字段：401 个条目里 isDead 只有 86 个、trackerUrls 更少，
   // 让 undefined 的键直接不出现，索引体积小一截
+  if (metadata.lang) entry.lang = metadata.lang;
   if (metadata.schema) entry.schema = metadata.schema;
   if (metadata.isDead) entry.isDead = true;
   if (metadata.legacyUrls?.length) entry.legacyUrls = metadata.legacyUrls;

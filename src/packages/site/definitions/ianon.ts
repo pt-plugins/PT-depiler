@@ -5,6 +5,7 @@ import type { ISiteMetadata } from "../types";
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "en-US",
   id: "ianon",
   name: "iAnon",
   description: "iAnon is a Private MacOS software tracker",

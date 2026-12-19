@@ -6,6 +6,7 @@ import type { ISiteMetadata } from "../types";
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "zh-CN",
   id: "2xfree",
   name: "2xFree",
   tags: ["综合", "VR", "成人"],

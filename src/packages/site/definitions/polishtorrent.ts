@@ -8,6 +8,8 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
 
   version: 1,
+  lang: "pl-PL",
+
   id: "polishtorrent",
   name: "PolishTorrent",
   aka: ["PTT"],

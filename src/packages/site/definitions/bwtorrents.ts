@@ -66,6 +66,7 @@ const categoryMap: Record<number, string> = {
 export const siteMetadata: ISiteMetadata = {
   id: "bwtorrents",
   version: 1,
+  lang: "en-US",
   name: "BWT",
   aka: ["BwTorrents"],
   description: "BwTorrents (BWT) is an INDIAN Private Torrent Tracker for MOVIES / TV",

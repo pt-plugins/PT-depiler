@@ -8,6 +8,7 @@ const slugFromUrl = (q: string) => q.replace(/\/+$/, "").split("/").pop() ?? "";
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "en-US",
   id: "vsttorrents",
   name: "VST Torrentz",
   description: "VST Torrentz is a Public site for AUDIO apps, plugins and samples",

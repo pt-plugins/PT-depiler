@@ -52,6 +52,8 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
 
   version: 1,
+  lang: "en-US",
+
   id: "retromoviesclub",
   name: "RetroMoviesClub",
   aka: ["RMC"],

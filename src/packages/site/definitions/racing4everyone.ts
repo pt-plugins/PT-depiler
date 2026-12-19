@@ -8,6 +8,8 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
 
   version: 1,
+  lang: "en-US",
+
   id: "racing4everyone",
   name: "Racing4Everyone",
   aka: ["R4E"],

@@ -23,6 +23,8 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
 
   version: 1,
+  lang: "zh-CN",
+
   id: "hhanclub",
   name: "憨憨",
   aka: ["HHanClub"],

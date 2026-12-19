@@ -56,6 +56,8 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
 
   version: 3,
+  lang: "en-US",
+
   id: "animez",
   name: "AnimeZ",
   aka: ["AnimeTorrents"],

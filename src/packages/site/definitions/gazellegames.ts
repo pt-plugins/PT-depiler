@@ -377,6 +377,7 @@ const ggnGroupedBrowseSelectors: TGgnListSelectors = {
 export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
   version: 1,
+  lang: "en-US",
   id: "gazellegames",
   name: "GazelleGames",
   aka: ["GGn"],

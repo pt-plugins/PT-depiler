@@ -131,6 +131,7 @@ interface IAnimeBytesTorrent {
 export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
   version: 1,
+  lang: "en-US",
   id: "animebytes",
   name: "AnimeBytes",
   aka: ["AB"],

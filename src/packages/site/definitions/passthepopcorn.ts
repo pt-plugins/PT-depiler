@@ -11,6 +11,7 @@ import { ETorrentStatus, NoTorrentsError } from "../types";
 export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
   version: 1,
+  lang: "en-US",
   id: "passthepopcorn",
   name: "PassThePopcorn",
   aka: ["PTP"],

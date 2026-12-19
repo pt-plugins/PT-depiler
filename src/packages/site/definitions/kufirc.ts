@@ -10,6 +10,7 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
   id: "kufirc",
   version: 1,
+  lang: "hu-HU",
   name: "kufirc",
   aka: ["kf"],
   tags: ["成人", "XXX"],

@@ -5,6 +5,7 @@ import { type ISiteMetadata } from "../types";
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "en-US",
   id: "vstorrent",
   name: "VSTorrent",
   description: "VSTorrent is a Public site for AUDIO apps, plugins and samples",

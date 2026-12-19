@@ -11,6 +11,7 @@ const bonusPerHourTrans = ["Points per hour", "每小时点数", "每小時魔�
 export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
   version: 2,
+  lang: "en-US",
   id: "lst",
   name: "LST",
   description: "Something cool",

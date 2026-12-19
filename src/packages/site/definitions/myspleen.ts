@@ -38,6 +38,7 @@ const categoryMap: Record<number, string> = {
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "en-US",
   id: "myspleen",
   name: "MySpleen",
   aka: ["MSP"],

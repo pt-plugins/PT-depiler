@@ -21,6 +21,7 @@ import { type ISiteMetadata } from "../types";
  */
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "ru-RU",
   id: "opensharing",
   name: "OpenSharing",
   description: "OpenSharing is a RUSSIAN Public Torrent Tracker for 3X",

@@ -9,6 +9,7 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
   id: "oldtoonsworld",
   version: 1,
+  lang: "en-US",
   name: "OldToonsWorld",
   aka: ["OTW"],
   description: "Old Toons World (OTW) is a Private Torrent Tracker for ANIMATED MOVIES / TV",

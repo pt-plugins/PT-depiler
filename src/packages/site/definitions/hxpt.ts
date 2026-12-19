@@ -17,6 +17,7 @@ import { SchemaMetadata } from "../schemas/FluxTorrent.ts";
 export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
   version: 2,
+  lang: "zh-CN",
 
   id: "hxpt",
   name: "好学",

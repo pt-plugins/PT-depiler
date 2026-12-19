@@ -32,6 +32,8 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
 
   version: 1,
+  lang: "zh-CN",
+
   id: "hellohk",
   name: "开着玩PT",
   aka: ["开着玩", "KZWPT"],

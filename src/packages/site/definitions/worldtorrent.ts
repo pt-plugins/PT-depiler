@@ -5,6 +5,7 @@ import { type ISiteMetadata } from "../types";
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "fr-FR",
   id: "worldtorrent",
   name: "World-torrent",
   aka: ["Worldivx", "Darkfox", "Vidlox", "Wikibox", "Sharkibox", "Workino", "Oxtorrent", "Torrent911"],

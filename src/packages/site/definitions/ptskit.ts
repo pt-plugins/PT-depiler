@@ -116,6 +116,8 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
 
   version: 1,
+  lang: "zh-CN",
+
   id: "ptskit",
   name: "StageAbove",
   aka: ["戏台之上", "PTSkit", "拾刻"],

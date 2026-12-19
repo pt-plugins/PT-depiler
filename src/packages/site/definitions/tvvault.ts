@@ -260,6 +260,7 @@ function getRipSubtitle(torrent: Element): string {
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "en-US",
   id: "tvvault",
   name: "TV-Vault",
   description: "TV-Vault is a private tracker for classic television shows (XML search API only).",

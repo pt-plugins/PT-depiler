@@ -42,6 +42,7 @@ const parseRuTrackerDetailDate = (query: string): number | string => {
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "ru-RU",
   id: "rutrackerru",
   name: "RuTracker.RU",
   aka: ["RuTracker.RU", "RuTracker RU"],

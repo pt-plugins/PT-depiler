@@ -37,6 +37,7 @@ function parseCreationTime(text: string): number {
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "en-US",
   id: "magnetdownload",
   name: "MagnetDownload",
   description: "MagnetDownload 是基于 DHT 抓取的公开磁力索引站，按文件名检索磁力链接",

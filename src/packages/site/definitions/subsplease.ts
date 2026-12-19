@@ -15,6 +15,7 @@ import { type ISiteMetadata } from "../types";
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "en-US",
   id: "subsplease",
   name: "SubsPlease",
   description: "SubsPlease is a Public site for anime releases (HorribleSubs/Erai replacement)",

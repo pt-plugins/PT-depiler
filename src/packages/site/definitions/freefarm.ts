@@ -9,6 +9,8 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
 
   version: 1,
+  lang: "zh-CN",
+
   id: "freefarm",
   name: "自由农场",
   aka: ["FreeFarm", "Farmm"],

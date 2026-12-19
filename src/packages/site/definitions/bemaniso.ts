@@ -18,6 +18,8 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
 
   version: 1,
+  lang: "en-US",
+
   id: "bemaniso",
   name: "Bemaniso",
   description: "Bemaniso is a Private Torrent Tracker for GAME MUSIC / BEMANI（音游原声）",

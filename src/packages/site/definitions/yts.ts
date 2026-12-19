@@ -21,6 +21,7 @@ const buildTitle = (movie: any, torrent: any): string => {
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "en-US",
   id: "yts",
   name: "YTS",
   aka: ["YIFY"],

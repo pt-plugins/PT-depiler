@@ -7,6 +7,7 @@ import { SchemaMetadata } from "../schemas/Unit3D.ts";
 export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
   version: 1,
+  lang: "en-US",
   id: "nordicquality",
   name: "NordicQuality",
   tags: ["北欧"],

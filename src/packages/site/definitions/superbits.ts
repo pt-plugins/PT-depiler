@@ -24,6 +24,8 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
 
   version: 1,
+  lang: "sv-SE",
+
   id: "superbits",
   name: "Superbits",
   description: "Sveriges största bittorrent tracker.",

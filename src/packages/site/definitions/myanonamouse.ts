@@ -119,6 +119,7 @@ const uploadKeys = ["upAct", "upInact"] as const;
 export const siteMetadata: ISiteMetadata = {
   id: "myanonamouse",
   version: 1,
+  lang: "en-US",
   name: "MyAnonamouse",
   aka: ["MAM"],
   description: "Friendliness, Warmth and Sharing",

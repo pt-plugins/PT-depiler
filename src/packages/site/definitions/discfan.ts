@@ -10,6 +10,8 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
 
   version: 1,
+  lang: "zh-CN",
+
   id: "discfan",
   name: "DiscFan",
   aka: ["碟粉", "蝶粉"],

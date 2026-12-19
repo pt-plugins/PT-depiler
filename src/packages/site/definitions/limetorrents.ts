@@ -5,6 +5,7 @@ import { type ISiteMetadata } from "../types";
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "en-US",
   id: "limetorrents",
   name: "LimeTorrents",
   description: "LimeTorrents 是一个公共 BT 索引站，以「已验证种子」为主提供全站搜索",

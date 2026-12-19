@@ -5,6 +5,7 @@ import { type ISiteMetadata } from "../types";
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "en-US",
   id: "anirena",
   name: "AniRena",
   description: "AniRena is a Public torrent tracker for the latest anime and Japanese related torrents",

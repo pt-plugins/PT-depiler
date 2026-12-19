@@ -6,6 +6,7 @@ import { ISiteMetadata } from "../types";
 export const siteMetadata: ISiteMetadata = {
   id: "gtorg",
   version: 2,
+  lang: "en-US",
   name: "Gay-Torrents.Org",
   tags: ["成人"],
   type: "private",

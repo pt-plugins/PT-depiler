@@ -27,6 +27,7 @@ import PrivateSite from "../schemas/AbstractPrivateSite.ts";
 
 export const siteMetadata: ISiteMetadata = {
   version: 20261216,
+  lang: "zh-CN",
   id: "yzyy",
   name: "YzYY",
   aka: [],

@@ -61,6 +61,7 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
   id: "dirtybytes",
   version: 2,
+  lang: "en-US",
   name: "DirtyBytes",
   description: "Your after dark community.",
   tags: ["成人"],

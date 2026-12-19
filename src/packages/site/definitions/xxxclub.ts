@@ -24,6 +24,7 @@ const parseCategory = (href: string): string => {
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "en-US",
   id: "xxxclub",
   name: "XXXClub",
   description:

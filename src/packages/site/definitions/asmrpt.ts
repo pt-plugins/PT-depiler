@@ -5,6 +5,8 @@ export const siteMetadata: ISiteMetadata = {
   //...SchemaMetadata,
 
   version: 1,
+  lang: "zh-CN",
+
   id: "asmrpt",
   name: "ASMR PT",
   description: "致力于成为最全ASMR PT社区",

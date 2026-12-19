@@ -40,6 +40,8 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
 
   version: 2,
+  lang: "en-US",
+
   id: "concertos",
   name: "Concertos",
   description: "Concertos is a Private Torrent Tracker for Live Concerts with Strict Quality Control",

@@ -153,6 +153,7 @@ const gradeName = (grade: IC411Grade | null | undefined): string | undefined => 
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "fr-FR",
   id: "c411",
   name: "C411",
   aka: ["Community 411"],

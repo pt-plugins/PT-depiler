@@ -8,6 +8,7 @@ import { CategoryInclbookmarked, CategoryIncldead, CategorySpstate, SchemaMetada
 export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
   version: 1,
+  lang: "zh-CN",
   id: "hdbao",
   name: "HDBao",
   tags: ["影视", "音乐", "体育"],

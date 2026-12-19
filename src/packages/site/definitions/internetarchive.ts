@@ -6,6 +6,7 @@ import { infoHashToMagnet } from "../utils/filter.ts";
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "en-US",
   id: "internetarchive",
   name: "Internet Archive",
   aka: ["archive.org"],

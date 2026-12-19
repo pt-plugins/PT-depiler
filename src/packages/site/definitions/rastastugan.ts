@@ -8,6 +8,8 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
 
   version: 1,
+  lang: "en-US",
+
   id: "rastastugan",
   name: "Rastastugan",
   tags: ["影视", "音乐", "综合"],

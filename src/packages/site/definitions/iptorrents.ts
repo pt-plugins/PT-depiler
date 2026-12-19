@@ -25,6 +25,7 @@ const categoryPart: Pick<ISearchCategories, "cross" | "generateRequestConfig"> =
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "en-US",
   id: "iptorrents",
   name: "IPTorrents",
   aka: ["IPT"],

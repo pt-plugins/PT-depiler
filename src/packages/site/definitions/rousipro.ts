@@ -90,6 +90,7 @@ const promotionBadgeTextMap: Record<string, TPreDefinedTorrentTagName> = {
 
 export const siteMetadata: ISiteMetadata = {
   version: 4,
+  lang: "zh-CN",
   id: "rousipro",
   name: "Rousi Pro",
   tags: ["综合", "影视", "音乐", "电子书"],

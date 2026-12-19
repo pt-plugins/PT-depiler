@@ -18,6 +18,8 @@ import type { SiteSchema } from "./site";
  */
 export interface ISiteMetadataIndexEntry {
   name: string;
+  /** 站点语言（BCP 47 语言标签，如 zh-CN / en-US） */
+  lang?: string;
   type: "private" | "public";
   schema?: SiteSchema;
   isDead?: true;

@@ -55,6 +55,8 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
 
   version: 1,
+  lang: "fr-FR",
+
   id: "hdf",
   name: "HD-Forever",
   aka: ["HD-F", "HDF"],

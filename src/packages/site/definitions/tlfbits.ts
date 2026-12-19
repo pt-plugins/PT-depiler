@@ -8,6 +8,8 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
 
   version: 1,
+  lang: "zh-CN",
+
   id: "tlfbits",
   name: "TLFBits",
   aka: ["TLF Bits", "The Last Fantasy", "TLF", "吐鲁番"],

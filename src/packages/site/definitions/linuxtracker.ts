@@ -387,6 +387,7 @@ const categories: Array<{ name: string; value: number }> = [
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "en-US",
   id: "linuxtracker",
   name: "LinuxTracker",
   description: "LinuxTracker is a Public Linux ISO Torrent Repository",

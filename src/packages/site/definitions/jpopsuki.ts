@@ -50,6 +50,7 @@ function genUserInfoSelector(boxName: boxName, field: keyof IUserInfo): string[]
 export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
   version: 3,
+  lang: "en-US",
   id: "jpopsuki",
   name: "JPopSuki",
   aka: ["JPS", "JPOP"],

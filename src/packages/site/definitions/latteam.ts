@@ -24,6 +24,7 @@ const categoryMap: Record<number, string> = {
 export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
   version: 1,
+  lang: "es-MX",
   id: "latteam",
   name: "LAT-Team",
   description: "LAT-Team is a UNIT3D Private Torrent Tracker for Latin content.",

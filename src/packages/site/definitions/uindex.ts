@@ -17,6 +17,7 @@ const categoryMap: Record<string, string> = {
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "en-US",
   id: "uindex",
   name: "UIndex",
   description: "UIndex is a Public Torrent Tracker for MOVIES / TV / MUSIC / GENERAL",

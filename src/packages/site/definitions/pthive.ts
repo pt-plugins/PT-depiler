@@ -38,6 +38,7 @@ import {
 export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
   version: 1,
+  lang: "zh-CN",
   id: "pthive",
   name: "PT Hive",
   description: "PT Hive 是一个以音乐（专辑 / EP / 单曲 / 现场 / 原声带）与音乐演出视频为主的私有 PT 站（NexusPHP）。",

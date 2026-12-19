@@ -24,6 +24,7 @@ function parseXxxTorListTime(raw: string): number {
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "ru-RU",
   id: "xxxtor",
   name: "xxxtor",
   description: "xxxtor is a RUSSIAN Public Torrent Tracker for 3X（俄语成人向公开站）",

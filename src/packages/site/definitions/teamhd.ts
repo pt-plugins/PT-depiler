@@ -40,6 +40,7 @@ const ruMonths: Record<string, string> = {
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "ru-RU",
   id: "teamhd",
   name: "TeamHD",
   description: "TeamHD is a RUSSIAN Private Torrent Tracker for HD MOVIES / TV",

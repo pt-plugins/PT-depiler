@@ -17,6 +17,7 @@ const SITE_ORIGIN = restoreSecureLink("uggcf://chfflgbeeragf.bet/").replace(/\/+
 export const siteMetadata: ISiteMetadata = {
   id: "pussytorrents",
   version: 1,
+  lang: "en-US",
   name: "Pussytorrents",
   aka: ["PT"],
   description: "PussyTorrents is a Semi-Private Torrent Tracker for 3X",

@@ -14,6 +14,8 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
 
   version: 1,
+  lang: "en-US",
+
   id: "unwalled",
   name: "Unwalled",
   aka: ["UNW"],

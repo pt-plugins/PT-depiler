@@ -14,6 +14,7 @@ const searchTokenPattern = /(?:^|\n)\s*(?:var|const|let)\s+(\w+)\s*=\s*"([^"]+)"
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "zh-CN",
   id: "u3c3",
   name: "U3C3",
   description: "U3C3 is a CHINESE Public tracker focused on 3X Eastern Asian media",

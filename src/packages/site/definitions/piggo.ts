@@ -216,6 +216,7 @@ const byId =
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "zh-CN",
   id: "piggo",
   name: "Piggo",
   aka: ["猪猪"],

@@ -56,6 +56,7 @@ function getPeerRows(root: HTMLElement, sectionName: "Seeding" | "Leeching"): HT
 export const siteMetadata: ISiteMetadata = {
   id: "retrotoon",
   version: 1,
+  lang: "en-US",
   name: "RetroToon World",
   aka: ["RetroToon", "RTW"],
   description: "RetroToon World is a Private Torrent Tracker for ANIMATED MOVIES / TV",

@@ -8,6 +8,8 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
 
   version: 1,
+  lang: "tr-TR",
+
   id: "turkseed",
   name: "TURKSEED",
   tags: ["影视", "综合"],

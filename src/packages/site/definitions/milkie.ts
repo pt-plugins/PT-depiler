@@ -18,6 +18,7 @@ const categoryMap: Record<number, string> = {
 export const siteMetadata: ISiteMetadata = {
   id: "milkie",
   version: 1,
+  lang: "en-US",
   name: "Milkie",
   aka: ["ME", "奶昔"],
   description: "Milkie.cc (ME) is Private Torrent Tracker for 0DAY / GENERAL",

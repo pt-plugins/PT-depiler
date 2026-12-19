@@ -13,6 +13,7 @@ import { type ISiteMetadata } from "../types";
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "en-US",
   id: "97d",
   name: "97D",
   description: "97D is a Public BitTorrent index for 3X Asian and international media",

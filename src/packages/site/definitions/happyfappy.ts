@@ -10,6 +10,7 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
   id: "happyfappy",
   version: 2,
+  lang: "en-US",
   name: "HappyFappy",
   aka: ["HF"],
   tags: ["成人"],

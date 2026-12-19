@@ -10,6 +10,8 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
 
   version: 1,
+  lang: "zh-CN",
+
   id: "okpt",
   name: "OKPT",
   tags: ["综合", "影视", "音乐", "电子书", "游戏"],

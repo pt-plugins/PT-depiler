@@ -44,6 +44,7 @@ const RU_DATETIME_TO_UTC = (q: string): number => {
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "ru-RU",
   id: "bigfangroup",
   name: "BigFANGroup",
   description: "BigFANGroup 是一个俄语公开 BT 站（Kinokpk 引擎），以电影 / 剧集为主，无需登录即可浏览",

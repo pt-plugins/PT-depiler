@@ -66,6 +66,8 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
 
   version: 1,
+  lang: "en-US",
+
   id: "desitorrents",
   name: "DesiTorrents",
   aka: ["Desitorrents"],

@@ -24,6 +24,8 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
 
   version: 1,
+  lang: "zh-CN",
+
   id: "haidan",
   name: "海胆",
   aka: ["海胆之家", "HaiDan"],

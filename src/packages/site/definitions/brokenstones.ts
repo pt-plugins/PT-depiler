@@ -29,6 +29,8 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
 
   version: 1,
+  lang: "en-US",
+
   id: "brokenstones",
   name: "BrokenStones",
   aka: ["BRKs"],

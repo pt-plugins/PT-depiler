@@ -8,6 +8,8 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
 
   version: 1,
+  lang: "zh-CN",
+
   id: "musopia",
   name: "音乐乌托邦",
   description: "汇聚每一个人的影响力，让音乐流行起来吧！",

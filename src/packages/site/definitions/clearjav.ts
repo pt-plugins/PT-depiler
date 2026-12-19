@@ -8,6 +8,7 @@ import { SchemaMetadata } from "../schemas/Unit3D";
 export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
   version: 1,
+  lang: "en-US",
   id: "clearjav",
   name: "ClearJAV",
   tags: ["成人", "xxx"],

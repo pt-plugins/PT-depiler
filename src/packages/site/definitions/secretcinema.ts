@@ -26,6 +26,8 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
 
   version: 2,
+  lang: "en-US",
+
   id: "secretcinema",
   name: "Secret Cinema",
   aka: ["SC"],

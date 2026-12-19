@@ -8,6 +8,7 @@ import { EResultParseStatus, ETorrentStatus, type ISiteMetadata, type IUserInfo 
 export const siteMetadata: ISiteMetadata = {
   id: "skyeysnow",
   version: 1,
+  lang: "zh-CN",
   name: "SkyeySnow",
   aka: ["天雪"],
   description: "这是一个高清动漫的完全非盈利论坛，高清动漫是一个很小的圈子 论坛方向为DVD/BDRip和BDMV&BDMV用字幕相关。",

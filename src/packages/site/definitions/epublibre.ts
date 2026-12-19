@@ -30,6 +30,7 @@ const languages: Array<[number, string]> = [
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "es-ES",
   id: "epublibre",
   name: "EpubLibre",
   description: "EpubLibre is a Public site for Spanish-language ebooks (Más libros, Más libres)",

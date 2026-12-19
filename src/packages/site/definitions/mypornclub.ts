@@ -51,6 +51,7 @@ function extractTitle(element: Element): string {
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "en-US",
   id: "mypornclub",
   name: "MyPornClub",
   description: "MyPornClub is a Public Torrent Tracker for 3X（公开成人向 BT 站）",

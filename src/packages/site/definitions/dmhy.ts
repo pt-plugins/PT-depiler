@@ -7,6 +7,7 @@ import { type ISiteMetadata } from "../types";
 export const siteMetadata: ISiteMetadata = {
   id: "dmhy",
   version: 1,
+  lang: "zh-TW",
   name: "動漫花園資源網",
   tags: ["动漫", "漫画", "音乐", "游戏"],
   aka: ["動漫花園", "DMHY"],

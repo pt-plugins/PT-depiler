@@ -14,6 +14,8 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
 
   version: 1,
+  lang: "en-US",
+
   id: "lztr",
   name: "LzTr",
   description: "LzTr is a Private site for Original Soundtracks and Classical Music（原声带与古典音乐）",
