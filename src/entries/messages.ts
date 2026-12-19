@@ -212,9 +212,6 @@ interface ProtocolMap extends TMessageMap {
 
   // 2.5 社交信息 ( utils/socialInformation )
   getSocialInformation(data: { site: TSupportSocialSite$1; sid: string }): ISocialInformation;
-  // 内部消息（service worker → offscreen）：判断 URL 命中的社交站点，供 matchContentScriptPage 复用。
-  // 社交站点的正则只存在于 social 包中，而 SW 不能引入该包，所以这一段仍留在 offscreen 判断（见 issue #1467）
-  matchSocialPage(url: string): TSupportSocialSite$1 | null;
 
   getSocialRecommendations(data?: {
     flush?: boolean;

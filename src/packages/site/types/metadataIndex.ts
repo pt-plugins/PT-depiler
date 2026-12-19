@@ -8,7 +8,7 @@ import type { SiteSchema } from "./site";
  *
  * 站点定义被 `import.meta.glob` 拆成一个个独立 chunk（2026-10 实测 363 个 / 约 1.4 MB），
  * 而全仓有十几处只为了读 `isDead` / `name` / `urls` 这类字段就把完整定义拉起来 —— 代价是
- * 几百毫秒的解析（详见 vite/plugin/generateSiteIndex.ts 的实测数字）。
+ * 几百毫秒的解析（详见 vite/plugin/generateVirtualModule.ts 的实测数字）。
  *
  * 这份索引由**构建期**生成（虚拟模块 `virtual:site-metadata-index`），值取自与 app 完全相同的
  * `getDefinedSiteMetadata`，所以不存在二次实现导致的漂移。

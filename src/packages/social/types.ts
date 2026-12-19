@@ -24,6 +24,12 @@ export type TSupportSocialSitePageParserMatches = Array<[TUrlPattern, TSupportSo
 
 export type TSupportSocialSiteUrlPattern = Record<TSupportSocialSite, TSupportSocialSitePageParserMatches>;
 
+/**
+ * 各社交站点页面匹配规则的轻量索引（由构建期虚拟模块 `virtual:social-page-url-patterns` 提供）。
+ * 每条规则都是从 entity 的 `pageParserMatches` 中抽出的正则源串，匹配时统一按不区分大小写编译。
+ */
+export type TSocialPageUrlPatternsIndex = Record<TSupportSocialSite, string[]>;
+
 export interface ISocialSiteMetadata {
   site: TSupportSocialSite;
 }

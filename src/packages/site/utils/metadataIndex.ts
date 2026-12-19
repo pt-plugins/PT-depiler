@@ -35,7 +35,7 @@ export function isIndexedMetadataField(field: PropertyKey): field is TIndexedMet
 /**
  * 从完整站点定义里抽出轻量索引需要的字段。
  *
- * 这是「索引里到底有什么」的唯一出处：构建期生成器（vite/plugin/generateSiteIndex.ts）
+ * 这是「索引里到底有什么」的唯一出处：构建期生成器（vite/plugin/generateVirtualModule.ts）
  * 调用它来产出索引，运行时消费方按 `ISiteMetadataIndexEntry` 来读，两边不会各写一份。
  *
  * 注意：入参必须是 `getDefinedSiteMetadata()` 的返回值（urls 已还原 rot13、tags 已补空数组），
