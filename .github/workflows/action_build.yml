@@ -46,6 +46,9 @@ jobs:
         run: pnpm check
         continue-on-error: ${{ github.event_name == 'push' }}
 
+      - name: Download reliability regression check
+        run: pnpm check:download
+
       - name: Build Output
         run: |
           pnpm build:dist

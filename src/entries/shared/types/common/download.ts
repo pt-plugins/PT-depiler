@@ -2,6 +2,7 @@ import type { AxiosRequestConfig } from "axios";
 
 import type { ITorrent, TSiteID as TSiteKey } from "@ptd/site";
 import type { CAddTorrentOptions, CAddTorrentResult } from "@ptd/downloader";
+import type { DownloadErrorDetail } from "@ptd/downloader/errors.ts";
 import type { TDownloaderKey } from "@/shared/types/storages/metadata.ts";
 
 export type TTorrentDownloadKey = number;
@@ -48,10 +49,12 @@ export interface ITorrentDownloadMetadata extends Pick<ITorrent, "title" | "subT
   downloadRequestConfig?: AxiosRequestConfig;
   addTorrentResult?: CAddTorrentResult;
   errorMessage?: string; // 失败时的错误信息（如推送失败原因），便于在下载历史中定位问题
+  errorDetail?: DownloadErrorDetail;
 }
 
 export interface IDownloadTorrentResult {
   downloadId: TTorrentDownloadKey;
   downloadStatus: TTorrentDownloadStatus;
   errorMessage?: string;
+  errorDetail?: DownloadErrorDetail;
 }
