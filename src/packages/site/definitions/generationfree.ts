@@ -1,8 +1,6 @@
 /**
  * @JackettDefinitions https://github.com/Jackett/Jackett/blob/master/src/Jackett.Common/Definitions/generationfree-api.yml
  */
-import type { AxiosRequestConfig, AxiosResponse } from "axios";
-
 import Unit3D, {
   CategoryFree,
   freeleechFactorMap,
@@ -160,19 +158,6 @@ export const siteMetadata: ISiteMetadata = {
 };
 
 export default class GenerationFree extends Unit3D {
-  public override async request<T>(
-    axiosConfig: AxiosRequestConfig,
-    checkLogin: boolean = true,
-  ): Promise<AxiosResponse<T>> {
-    axiosConfig.headers = {
-      ...axiosConfig.headers,
-      Authorization: `Bearer ${this.userConfig.inputSetting!.token ?? ""}`,
-      Accept: "application/json",
-    };
-
-    return super.request<T>(axiosConfig, checkLogin);
-  }
-
   /** API 的促销信息是结构化字段，单元数据默认的 DOM 选择器在 JSON 下取不到 */
   protected override parseTorrentRowForTags(
     torrent: Partial<ITorrent>,

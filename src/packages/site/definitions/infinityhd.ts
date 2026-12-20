@@ -8,11 +8,10 @@
  * - Yata-Dash（2026-10-10 更新）：该站 def 为 API-only，`/api/user`（2026-10）返回全部统计；
  *   扩展字段名（avg_seed_time / seed_size / uploads_approved / fl_tokens / warnings 等）取自其 api_field_map。
  */
-import { NoUserInputError, type IAdvancedSearchRequestConfig, type ISiteMetadata } from "../types";
-import Unit3D, { SchemaMetadata } from "../schemas/Unit3D.ts";
+import { type IAdvancedSearchRequestConfig, type ISiteMetadata } from "../types";
+import { SchemaMetadata } from "../schemas/Unit3D.ts";
 import { buildCategoryOptionsFromDict } from "../utils.ts";
 import { set } from "es-toolkit/compat";
-import type { AxiosRequestConfig, AxiosResponse } from "axios";
 
 const categoryMap: Record<number, string> = {
   1: "Movie",
@@ -252,24 +251,4 @@ function getRowValue(row: object, path: string): unknown {
     current = (current as Record<string, unknown>)[key];
   }
   return current;
-}
-
-export default class InfinityHD extends Unit3D {
-  public override async request<T>(
-    axiosConfig: AxiosRequestConfig,
-    checkLogin: boolean = true,
-  ): Promise<AxiosResponse<T>> {
-    const token = this.userConfig.inputSetting?.token;
-    if (!token) {
-      throw new NoUserInputError("API Key"); // 未填写 API Key 时直接拦截，避免请求被误判为需要登录
-    }
-
-    axiosConfig.headers = {
-      ...axiosConfig.headers,
-      Authorization: `Bearer ${token}`, // Jackett 实证：Authorization: Bearer <apikey>
-      origin: this.url,
-    };
-
-    return super.request<T>(axiosConfig, checkLogin);
-  }
 }

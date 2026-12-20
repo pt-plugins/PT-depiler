@@ -2,8 +2,6 @@
  * @JackettDefinitions https://github.com/Jackett/Jackett/blob/master/src/Jackett.Common/Definitions/retromoviesclub-api.yml
  * @ProwlarrDefinitions https://github.com/Prowlarr/Indexers/blob/master/definitions/v11/retromoviesclub-api.yml
  */
-import type { AxiosRequestConfig, AxiosResponse } from "axios";
-
 import Unit3D, {
   CategoryFree,
   freeleechFactorMap,
@@ -12,7 +10,7 @@ import Unit3D, {
   pickAttr,
   SchemaMetadata,
 } from "../schemas/Unit3D.ts";
-import { NoUserInputError, type ISearchInput, type ISiteMetadata, type ITorrent, type ITorrentTag } from "../types";
+import { type ISearchInput, type ISiteMetadata, type ITorrent, type ITorrentTag } from "../types";
 import { buildCategoryOptionsFromDict } from "../utils.ts";
 
 /**
@@ -237,28 +235,6 @@ export const siteMetadata: ISiteMetadata = {
 };
 
 export default class RetroMoviesClub extends Unit3D {
-  public override async request<T>(
-    axiosConfig: AxiosRequestConfig,
-    checkLogin: boolean = true,
-  ): Promise<AxiosResponse<T>> {
-    // 只给 API 请求附带 Bearer Token（含用户信息 /api/user），
-    // 避免把凭据带到 HTML 页面或下载跳转等第三方域名上
-    if ((axiosConfig.url ?? "").includes("/api/")) {
-      const token = this.userConfig.inputSetting?.token;
-      if (!token) {
-        throw new NoUserInputError("API Key");
-      }
-
-      axiosConfig.headers = {
-        ...axiosConfig.headers,
-        Authorization: `Bearer ${token}`,
-        Accept: "application/json",
-      };
-    }
-
-    return super.request<T>(axiosConfig, checkLogin);
-  }
-
   /** API 的促销信息是结构化字段，Unit3D 默认的 DOM 选择器在 JSON 下取不到 */
   protected override parseTorrentRowForTags(
     torrent: Partial<ITorrent>,

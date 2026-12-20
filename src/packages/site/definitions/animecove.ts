@@ -18,10 +18,8 @@
  * 站规：最低分享率 0.6；Jackett 注下载后保种 3 天，Yata 另记 min_seed_days 2、90 天不活跃等（两者对做种是否算
  * 活跃口径不一致，需站内规则页确认）。
  */
-import type { AxiosRequestConfig, AxiosResponse } from "axios";
-
 import Unit3D, { CategoryFree, type IUnit3DRawTorrent, pick, pickAttr, SchemaMetadata } from "../schemas/Unit3D.ts";
-import { NoUserInputError, type ISearchInput, type ISiteMetadata, type ITorrent, type ITorrentTag } from "../types";
+import { type ISearchInput, type ISiteMetadata, type ITorrent, type ITorrentTag } from "../types";
 import { buildCategoryOptionsFromDict } from "../utils.ts";
 
 const categoryMap: Record<number, string> = {
@@ -261,27 +259,6 @@ export const siteMetadata: ISiteMetadata = {
 };
 
 export default class AnimeCove extends Unit3D {
-  public override async request<T>(
-    axiosConfig: AxiosRequestConfig,
-    checkLogin: boolean = true,
-  ): Promise<AxiosResponse<T>> {
-    // 仅给 API 请求附带 Bearer Token，避免把凭据带到 HTML 页面或下载跳转
-    if ((axiosConfig.url ?? "").includes("/api/")) {
-      const token = this.userConfig.inputSetting?.token?.trim();
-      if (!token) {
-        throw new NoUserInputError("API Key");
-      }
-
-      axiosConfig.headers = {
-        ...axiosConfig.headers,
-        Authorization: `Bearer ${token}`,
-        Accept: "application/json",
-      };
-    }
-
-    return super.request<T>(axiosConfig, checkLogin);
-  }
-
   /** API 的促销信息是结构化字段，Unit3D 默认的 DOM 选择器在 JSON 下取不到 */
   protected override parseTorrentRowForTags(
     torrent: Partial<ITorrent>,
