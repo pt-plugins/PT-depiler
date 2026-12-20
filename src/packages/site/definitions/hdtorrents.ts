@@ -75,11 +75,17 @@ export const siteMetadata: ISiteMetadata = {
       options: [
         { name: "活种", value: 1 },
         { name: "死种", value: 2 },
-        { name: "Free", value: 5 },
         { name: "25%", value: 8 },
         { name: "50%", value: 6 },
         { name: "75%", value: 7 },
       ],
+    },
+    {
+      // 2026-12-18 Jackett（https://github.com/Jackett/Jackett/commit/8a05c8639af879fa9dd71b9f602b7c00e3951ba6 ）：
+      // 仅免费改为独立参数 `free=1`（不再用 `active=5`）；既有的 active 仍从 0 开始按需选择。
+      name: "免费",
+      key: "free",
+      options: [{ name: "仅 Free", value: 1 }],
     },
   ],
 
@@ -95,7 +101,13 @@ export const siteMetadata: ISiteMetadata = {
       },
     },
     advanceKeywordParams: {
-      imdb: { enabled: true },
+      imdb: {
+        requestConfigTransformer: ({ requestConfig }) => {
+          // 2026-12-18 Jackett（8a05c863）：IMDb 检索使用 options=2（其余为 0）
+          requestConfig!.params = { ...requestConfig!.params, options: 2 };
+          return requestConfig!;
+        },
+      },
     },
     requestConfigTransformer: ({ keywords, requestConfig }) => {
       const baseUrl = requestConfig!.url || "";

@@ -9,6 +9,10 @@
  *   a[href^="/en/hash/"] > h4（<span class="label">类型</span>&nbsp;标题）
  *   p：Hot：937  Size：2.06 GB  Created：<time datetime="…Z">  File Count：14
  *   infohash 直接就在 href 的 `/en/hash/<hash>.html` 与 data-key 里。
+ *
+ * 2026-12-19 Jackett 换主域（https://github.com/Jackett/Jackett/commit/5afab83c0b65fbe22ad0c909d997c22e82dd6753 ）：
+ * links 的 `btmulu.live` → `btmulu.net`（live 入 legacylinks）。实测 `https://btmulu.net/` 直连 200 / 56,943B，
+ * `www.btmulu.cyou` 直连 200 / 57,792B；故 `btmulu.net` 提为首位，`btmulu.live` 移入 legacyUrls。
  */
 import { type ISiteMetadata } from "../types";
 
@@ -23,13 +27,14 @@ export const siteMetadata: ISiteMetadata = {
 
   type: "public",
   urls: [
+    "https://btmulu.net/",
     "https://www.btmulu.cyou/",
-    "https://btmulu.live/",
     "https://www.btmulu.cfd/",
     "https://www.btmulu.help/",
     "https://www.btmulu.beauty/",
   ],
   legacyUrls: [
+    "https://btmulu.live/",
     "https://www.btmulu.asia/",
     "https://www.btmulu.digital/",
     "https://www.btmulu.pw/",
