@@ -1,38 +1,30 @@
 /**
- * @JackettDefinitions https://github.com/Jackett/Jackett/blob/master/src/Jackett.Common/Definitions/alingpt.yml
+ * @JackettIssue https://github.com/Jackett/Jackett/issues/16234
+ * @JackettRemoval https://github.com/Jackett/Jackett/commit/0fe470ece5029bfe2aa37b9fd371fb7581949182
  * @PDSDefinitions https://github.com/mantou568/pre-dessert-sites/blob/main/site_config/sites/aling.json
+ *
+ * alingPT —— 中文私有影视 PT 站（NexusPHP，MOVIES / TV）。
+ *
+ * 站点已关闭：Jackett 于 2026-12-20 移除 alingpt.yml 与 alingpt-api.yml（commit 0fe470ec，
+ * resolves issue #16234）。2026-12-20 复核：`https://pt.aling.de/` 直连与本地代理均返回 500；
+ * 我方监控站（https://pt-plugins.github.io/monitor/site/alingpt ）为 DOWN，24h / 7d / 30d 在线率均 0%
+ * （最长离线 23 天 07-15 → 08-06，66 天有停机，178/180 天有记录）；savept.icu 标病危。
  */
 import { type ISiteMetadata } from "../types";
-import { SchemaMetadata } from "../schemas/NexusPHP";
 
 export const siteMetadata: ISiteMetadata = {
-  ...SchemaMetadata,
   version: 1,
   lang: "zh-CN",
+
   id: "alingpt",
   name: "alingPT",
   tags: ["影视"],
-  timezoneOffset: "+0800",
+
   type: "private",
-  schema: "NexusPHP",
+
   urls: ["https://pt.aling.de/"],
 
-  category: [
-    {
-      name: "分类",
-      key: "cat",
-      options: [
-        { name: "Movies/电影", value: 401 },
-        { name: "Music Videos/音乐视频", value: 406 },
-        { name: "Sports/体育", value: 407 },
-        { name: "Documentaries/纪录片", value: 404 },
-        { name: "Animations/动漫", value: 405 },
-        { name: "TV Series/连续剧", value: 402 },
-        { name: "TV Shows/综艺", value: 403 },
-        { name: "Short Play/短剧", value: 412 },
-      ],
-    },
-  ],
+  isDead: true,
 
   levelRequirements: [
     {

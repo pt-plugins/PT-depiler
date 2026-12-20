@@ -113,7 +113,12 @@ export const siteMetadata: ISiteMetadata = {
     selectors: {
       // 2026-12-17 Jackett 更新（https://github.com/Jackett/Jackett/commit/b146ae54c65ca48671609ffec2c5638e2712a60a ）：
       // 列表页改版为 `table.tl-list`（旧版是 `table.lista[width="100%"] > tbody > style ~ tr`，已是旧模板）。
-      rows: { selector: "table.tl-list > tbody > tr, table.lista.tl-list > tbody > tr" },
+      // 同日再更新（https://github.com/Jackett/Jackett/commit/d4b96fa1a7c99a7626867b27acefdb1e2d8beb96 ）：
+      // 行选择器加 `:not(:first-child)` 跳过表头行；字段改按 `td.tl-date` / `td.tl-size` / `td.tl-s` /
+      // `td.tl-l` / `td.tl-dim` / `td.tl-name span` 一套 class 取值，不再依赖列序号。
+      rows: {
+        selector: "table.tl-list > tbody > tr:not(:first-child), table.lista.tl-list > tbody > tr:not(:first-child)",
+      },
       category: {
         selector: "td a[href^='index.php?page=torrents&category=']",
         attr: "href",
@@ -125,7 +130,7 @@ export const siteMetadata: ISiteMetadata = {
       // 改版后第 5 列是 `16/12/2026<br>09:39`（单一格式，站点时间 GMT，见 timezoneOffset "+0000"）。
       // 这里把它归一成 yyyy-MM-dd HH:mm:ss 交给基类按 timezoneOffset 换算。
       time: {
-        selector: "td:nth-child(5)",
+        selector: "td.tl-date",
         filters: [
           (raw: string): string | undefined => {
             const m = /(\d{2})\/(\d{2})\/(\d{4})\s*(\d{2}):(\d{2})/.exec(String(raw ?? ""));
@@ -133,13 +138,13 @@ export const siteMetadata: ISiteMetadata = {
           },
         ],
       },
-      size: { selector: "td:nth-child(6)", filters: [{ name: "parseSize" }] },
-      seeders: { selector: "td:nth-child(8)" },
-      leechers: { selector: "td:nth-child(9)" },
-      completed: { selector: "td:nth-child(9)", filters: [statsFilter] },
+      size: { selector: "td.tl-size", filters: [{ name: "parseSize" }] },
+      seeders: { selector: "td.tl-s" },
+      leechers: { selector: "td.tl-l" },
+      completed: { selector: "td.tl-dim", filters: [statsFilter] },
       comments: { selector: "td:nth-child(3)", filters: [statsFilter] },
       subTitle: {
-        selector: "td:nth-child(2) > span",
+        selector: "td.tl-name span",
         elementProcess: (el: HTMLElement) => {
           const cloneEl = el.cloneNode(true) as HTMLElement;
           cloneEl.querySelectorAll("a").forEach((child) => {
