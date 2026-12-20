@@ -204,7 +204,8 @@ export const useMetadataStore = defineStore("metadata", {
         const siteUserConfig = state.sites[siteId];
         const indexEntry = siteMetadataIndex[siteId];
 
-        if (siteUserConfig.isOffline || indexEntry?.isDead) {
+        // 站点已被删除/取消添加（搜索方案里仍残留该 siteId）时同样跳过
+        if (!siteUserConfig || siteUserConfig.isOffline || indexEntry?.isDead) {
           return;
         }
 
@@ -280,6 +281,10 @@ export const useMetadataStore = defineStore("metadata", {
         let solution = state.solutions[solutionId] as ISearchSolutionMetadata;
         let solutionItems = [];
         for (const solutionItem of solution.solutions) {
+          // 旧方案可能仍引用已删除/取消添加的站点，展开时跳过，避免后续读取不到用户配置
+          if (!state.sites[solutionItem.siteId]) {
+            continue;
+          }
           if (solutionItem.id === "default") {
             const searchEntries = await this.getSiteDefaultSearchSolution(solutionItem.siteId);
             if (searchEntries) {
