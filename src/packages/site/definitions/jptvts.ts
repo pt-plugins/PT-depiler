@@ -2,7 +2,6 @@
  * @PTPPDefinitions https://github.com/pt-plugins/PT-Plugin-Plus/blob/master/resource/sites/jptvts.us/config.json
  */
 import { ETorrentStatus, type ISiteMetadata } from "../types";
-import PrivateSite from "../schemas/AbstractPrivateSite";
 import { buildCategoryOptionsFromList, parseSizeString } from "../utils";
 import Sizzle from "sizzle";
 
@@ -142,32 +141,29 @@ export const siteMetadata: ISiteMetadata = {
         filters: [(query: string) => "20" + String(query).trim(), { name: "parseTime", args: ["yyyyMMdd HH:mm:ss"] }],
       },
       status: {
-        selector: ":self",
-        elementProcess: (element: any) => {
-          if (!(element instanceof Element)) return ETorrentStatus.unknown;
-          if (element.querySelector("td.ttable_seeding font[color='green']")) {
-            return ETorrentStatus.seeding;
-          }
-          if (element.querySelector("td.ttable_seeding font[color='#ff0000']")) {
-            return ETorrentStatus.downloading;
-          }
-          if (element.querySelector("td.ttable_seeding font[color='black']")) {
-            return ETorrentStatus.completed;
-          }
-          return ETorrentStatus.unknown;
+        selector: [
+          "td.ttable_seeding font[color='green']",
+          "td.ttable_seeding font[color='black']",
+          "td.ttable_seeding font[color='#ff0000']",
+        ],
+        text: ETorrentStatus.unknown,
+        switchFilters: {
+          "td.ttable_seeding font[color='green']": [() => ETorrentStatus.seeding],
+          "td.ttable_seeding font[color='black']": [() => ETorrentStatus.completed],
+          "td.ttable_seeding font[color='#ff0000']": [() => ETorrentStatus.downloading],
         },
       },
       progress: {
-        selector: ":self",
-        elementProcess: (element: any) => {
-          if (!(element instanceof Element)) return 0;
-          if (
-            element.querySelector("td.ttable_seeding font[color='green']") ||
-            element.querySelector("td.ttable_seeding font[color='black']")
-          ) {
-            return 100;
-          }
-          return 0;
+        selector: [
+          "td.ttable_seeding font[color='green']",
+          "td.ttable_seeding font[color='black']",
+          "td.ttable_seeding font[color='#ff0000']",
+        ],
+        text: 0,
+        switchFilters: {
+          "td.ttable_seeding font[color='green']": [() => 100],
+          "td.ttable_seeding font[color='black']": [() => 100],
+          "td.ttable_seeding font[color='#ff0000']": [() => 0],
         },
       },
       tags: [
@@ -296,5 +292,3 @@ export const siteMetadata: ISiteMetadata = {
     },
   ],
 };
-
-export default class JPTVTS extends PrivateSite {}
