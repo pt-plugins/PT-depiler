@@ -141,29 +141,23 @@ export const siteMetadata: ISiteMetadata = {
         filters: [(query: string) => "20" + String(query).trim(), { name: "parseTime", args: ["yyyyMMdd HH:mm:ss"] }],
       },
       status: {
-        selector: [
-          "td.ttable_seeding font[color='green']",
-          "td.ttable_seeding font[color='black']",
-          "td.ttable_seeding font[color='#ff0000']",
-        ],
+        selector:
+          "td.ttable_seeding font[color='green'], td.ttable_seeding font[color='black'], td.ttable_seeding font[color='#ff0000']",
         text: ETorrentStatus.unknown,
-        switchFilters: {
-          "td.ttable_seeding font[color='green']": [() => ETorrentStatus.seeding],
-          "td.ttable_seeding font[color='black']": [() => ETorrentStatus.completed],
-          "td.ttable_seeding font[color='#ff0000']": [() => ETorrentStatus.downloading],
+        case: {
+          "td.ttable_seeding font[color='green']": ETorrentStatus.seeding,
+          "td.ttable_seeding font[color='black']": ETorrentStatus.completed,
+          "td.ttable_seeding font[color='#ff0000']": ETorrentStatus.downloading,
         },
       },
       progress: {
-        selector: [
-          "td.ttable_seeding font[color='green']",
-          "td.ttable_seeding font[color='black']",
-          "td.ttable_seeding font[color='#ff0000']",
-        ],
+        selector:
+          "td.ttable_seeding font[color='green'], td.ttable_seeding font[color='black'], td.ttable_seeding font[color='#ff0000']",
         text: 0,
-        switchFilters: {
-          "td.ttable_seeding font[color='green']": [() => 100],
-          "td.ttable_seeding font[color='black']": [() => 100],
-          "td.ttable_seeding font[color='#ff0000']": [() => 0],
+        case: {
+          "td.ttable_seeding font[color='green']": 100,
+          "td.ttable_seeding font[color='black']": 100,
+          "td.ttable_seeding font[color='#ff0000']": 0,
         },
       },
       tags: [
