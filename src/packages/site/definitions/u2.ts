@@ -15,6 +15,7 @@ export const siteMetadata: ISiteMetadata = {
 
   id: "u2",
   name: "U2",
+  description: "U2 is a Chinese Private Torrent Tracker dedicated to Anime.",
   aka: ["幼儿园"],
   tags: ["影视", "动漫"],
 
@@ -194,7 +195,8 @@ export const siteMetadata: ISiteMetadata = {
     {
       id: 0,
       name: "异教徒",
-      privilege: "查看会员列表; 请求补种; 查看普通日志; 使用流量信息条",
+      privilege:
+        "由于分享率或违规而被降级警告的用户。若是分享率过低，用户有 7 天时间来提升分享率，否则会被正法; 获取/更新外部AniDB信息; 采用匿名发布.",
     },
     {
       id: 1,
@@ -223,7 +225,7 @@ export const siteMetadata: ISiteMetadata = {
       name: "宅教士",
       interval: "P15W",
       downloaded: "300GB",
-      ratio: 2.55,
+      ratio: 2.05,
       privilege: "无",
     },
     {
@@ -284,9 +286,7 @@ export const siteMetadata: ISiteMetadata = {
       name: "FFF团",
       groupType: "manager",
       privilege:
-        "帮助通过和拒绝候选的热心用户。如果他们的操作存在问题，请联系管理组; 属于管理组成员，可查看受理咨询、建议、投诉等; " +
-        "管理论坛主题和帖子; 屏蔽种子评论; 编辑/屏蔽种子; 设置/清除种子置顶; 设置种子人工优惠; 查看机密日志; 管理字幕区;" +
-        "查看匿名用户身份; 编辑/屏蔽/决定候选; 查看邀请记录.",
+        "帮助通过和拒绝候选的热心用户。如果他们的操作存在问题，请联系管理组; 属于管理组成员，可查看受理咨询、建议、投诉等; 管理论坛主题和帖子; 屏蔽种子评论; 编辑/屏蔽种子; 设置/清除种子置顶; 设置种子人工优惠; 查看机密日志; 管理字幕区; 查看匿名用户身份; 编辑/屏蔽/决定候选; 查看邀请记录.",
     },
     {
       id: 203,

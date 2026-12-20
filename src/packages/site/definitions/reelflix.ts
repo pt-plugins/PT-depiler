@@ -11,7 +11,7 @@ export const siteMetadata: ISiteMetadata = {
   lang: "en-US",
   id: "reelflix",
   name: "ReelFliX",
-  aka: ["RFX"],
+  aka: ["RFX", "RF", "LegacyHD", "HD4FREE"],
   description: "Keep it Reel",
   tags: ["电影"],
   timezoneOffset: "+0000",

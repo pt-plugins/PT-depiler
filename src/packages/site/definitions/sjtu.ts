@@ -66,7 +66,7 @@ export const siteMetadata: ISiteMetadata = {
 
   id: "sjtu",
   name: "葡萄",
-  aka: ["PuTao", "SJTU"],
+  aka: ["PuTao", "SJTU", "GPT", "GrapePT"],
   description: "Free Share, Join us",
   tags: ["教育网", "影视", "综合"],
 

@@ -8,6 +8,7 @@ export const siteMetadata: ISiteMetadata = {
 
   id: "lemonhdnet",
   name: "柠檬不甜",
+  aka: ["LHD", "LemonHD", "LeagueHD"],
   description: "柠檬不甜",
   tags: ["综合"],
   timezoneOffset: "+0800",

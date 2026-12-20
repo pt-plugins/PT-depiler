@@ -31,63 +31,68 @@ export const siteMetadata: ISiteMetadata = {
   },
 
   levelRequirements: [
-    {
-      id: 1,
-      name: "User",
-      privilege: "None",
-    },
+    { id: 1, name: "User", privilege: "None" },
     {
       id: 2,
       name: "Member",
       interval: "P1W",
-      uploaded: "10B", // 例如 "20GB"
-      ratio: 0.6, // 例如 0.55
+      uploaded: "10GiB",
+      ratio: 0.7,
       privilege: "Invites",
     },
     {
       id: 3,
       name: "Power User",
       interval: "P2W",
-      uploads: 5, // 例如 10
-      uploaded: "25GB", // 例如 "100GB"
-      ratio: 0.65, // 例如 0.60
+      uploads: 5,
+      uploaded: "25GB",
+      ratio: 1.05,
       privilege: "",
     },
     {
       id: 4,
       name: "Elite",
       interval: "P4W",
-      uploads: 50, // 例如 10
-      uploaded: "100GB", // 例如 "100GB"
-      ratio: 0.65, // 例如 0.60
+      uploads: 50,
+      uploaded: "100GB",
+      ratio: 1.05,
       privilege: "",
     },
     {
       id: 5,
       name: "Torrent Master",
       interval: "P8W",
-      uploads: 500, // 例如 10
-      uploaded: "500GB", // 例如 "100GB"
-      ratio: 0.65, // 例如 0.60
+      uploads: 500,
+      uploaded: "500GB",
+      ratio: 1.05,
       privilege: "",
     },
     {
       id: 6,
-      name: "Power TM",
+      name: "Power Torrent Master",
       interval: "P8W",
-      uploads: 500, // 例如 10
-      uploaded: "500GB", // 例如 "100GB"
-      ratio: 0.65, // 例如 0.60
+      uploads: 500,
+      uploaded: "500GB",
+      ratio: 1.05,
       privilege: "",
     },
     {
       id: 7,
-      name: "Elite TM",
+      name: "Elite Torrent Master",
       interval: "P8W",
-      uploads: 500, // 例如 10
-      uploaded: "500GB", // 例如 "100GB"
-      ratio: 0.65, // 例如 0.60
+      uploads: 500,
+      uploaded: "500GB",
+      ratio: 1.05,
       privilege: "",
+    },
+    {
+      id: 8,
+      name: "Ultimate Torrent Master",
+      interval: "P8W",
+      uploads: 2000,
+      uploaded: "2TB",
+      ratio: 1.05,
+      privilege: "Can view search past page 20.",
     },
   ],
 };

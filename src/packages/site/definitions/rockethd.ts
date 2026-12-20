@@ -12,6 +12,8 @@ export const siteMetadata: ISiteMetadata = {
 
   id: "rockethd",
   name: "RocketHD",
+  aka: ["RHD"],
+  description: "RocketHD is a German Private Torrent Tracker for Movies / TV.",
   tags: ["影视", "综合"],
 
   type: "private",

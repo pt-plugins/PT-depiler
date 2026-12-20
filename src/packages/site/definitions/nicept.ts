@@ -15,7 +15,7 @@ export const siteMetadata: ISiteMetadata = {
 
   id: "nicept",
   name: "NicePT",
-  aka: ["老师"],
+  aka: ["老师", "NPT"],
   description: "老师",
   tags: ["成人"],
   collaborator: ["zxb0303"],

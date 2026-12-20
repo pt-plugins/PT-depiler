@@ -27,6 +27,7 @@ export const siteMetadata: ISiteMetadata = {
   lang: "es-MX",
   id: "latteam",
   name: "LAT-Team",
+  aka: ["LT"],
   description: "LAT-Team is a UNIT3D Private Torrent Tracker for Latin content.",
   tags: ["西班牙语"],
   timezoneOffset: "+0800",

@@ -27,7 +27,8 @@ export const siteMetadata: ISiteMetadata = {
 
   id: "hhanclub",
   name: "憨憨",
-  aka: ["HHanClub"],
+  description: "HHanClub is a Chinese Private Torrent Tracker for General Releases.",
+  aka: ["HHanClub", "HHC"],
   tags: ["电影", "电视剧"],
   timezoneOffset: "+0800",
 

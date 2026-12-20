@@ -6,7 +6,6 @@
  */
 import { set } from "es-toolkit/compat";
 import { ETorrentStatus, type ISiteMetadata } from "../types";
-import { GB, TB } from "../utils";
 import {
   CategoryInclbookmarked,
   CategoryIncldead,
@@ -268,7 +267,7 @@ export const siteMetadata: ISiteMetadata = {
       id: 2,
       name: "Power User",
       interval: "P5W",
-      downloaded: 100 * GB,
+      downloaded: "100GiB",
       ratio: 2.0,
       privilege:
         '可以查看NFO文档；可以查看用户列表；可以请求续种；可以查看排行榜；可以查看其它用户的种子历史(如果用户隐私等级未设置为"强")；可以删除自己上传的字幕。最多可以同时下载20个种子',
@@ -277,7 +276,7 @@ export const siteMetadata: ISiteMetadata = {
       id: 3,
       name: "Elite User",
       interval: "P10W",
-      downloaded: 350 * GB,
+      downloaded: "350GiB",
       ratio: 2.5,
       privilege:
         "Elite User及以上用户封存账号后不会被删除。此等级及以上没有下载数限制。可以查看论坛Elite User(邀请交流版)",
@@ -286,7 +285,7 @@ export const siteMetadata: ISiteMetadata = {
       id: 4,
       name: "Crazy User",
       interval: "P15W",
-      downloaded: 500 * GB,
+      downloaded: "500GiB",
       ratio: 3.0,
       privilege: "可以在做种/下载/发布的时候选择匿名模式",
     },
@@ -294,7 +293,7 @@ export const siteMetadata: ISiteMetadata = {
       id: 5,
       name: "Insane User",
       interval: "P20W",
-      downloaded: 1 * TB,
+      downloaded: "1TiB",
       ratio: 3.5,
       privilege: "可以查看普通日志",
     },
@@ -302,7 +301,7 @@ export const siteMetadata: ISiteMetadata = {
       id: 6,
       name: "Veteran User",
       interval: "P25W",
-      downloaded: 2 * TB,
+      downloaded: "2TiB",
       ratio: 4.0,
       isKept: true,
       privilege: "可以查看其它用户的评论、帖子历史。Veteran User及以上用户会永远保留账号",
@@ -311,7 +310,7 @@ export const siteMetadata: ISiteMetadata = {
       id: 7,
       name: "Extreme User",
       interval: "P30W",
-      downloaded: 4 * TB,
+      downloaded: "4TiB",
       ratio: 4.5,
       isKept: true,
       privilege: "得到一个永久邀请；可以更新过期的外部信息",
@@ -320,7 +319,7 @@ export const siteMetadata: ISiteMetadata = {
       id: 8,
       name: "Ultimate User",
       interval: "P40W",
-      downloaded: 6 * TB,
+      downloaded: "6TiB",
       ratio: 5.0,
       isKept: true,
       privilege: "得到两个永久邀请",
@@ -329,7 +328,7 @@ export const siteMetadata: ISiteMetadata = {
       id: 9,
       name: "Nexus Master",
       interval: "P52W",
-      downloaded: 8 * TB,
+      downloaded: "8TiB",
       ratio: 5.5,
       isKept: true,
       privilege: "得到三个永久邀请",

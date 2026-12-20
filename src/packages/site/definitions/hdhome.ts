@@ -96,7 +96,8 @@ export const siteMetadata: ISiteMetadata = {
 
   id: "hdhome",
   name: "HDHome",
-  aka: ["家园"],
+  description: "HDHome is a Chinese Private Torrent Tracker for HD Content.",
+  aka: ["家园", "HDH", "HDBiger"],
   tags: ["影视", "综合"],
   collaborator: ["tongyifan", "yuanyiwei", "Rhilip"],
 

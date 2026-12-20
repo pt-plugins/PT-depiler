@@ -4,7 +4,6 @@
  * @PTMDefinitions https://github.com/JustLookAtNow/pt_mate/blob/master/assets/sites/hdkyl.json
  */
 import { type ISiteMetadata } from "../types";
-import { GB, TB } from "../utils";
 import { CategoryIncldead, CategorySpstate, CategoryInclbookmarked, SchemaMetadata } from "../schemas/NexusPHP.ts";
 
 export const siteMetadata: ISiteMetadata = {
@@ -15,7 +14,7 @@ export const siteMetadata: ISiteMetadata = {
 
   id: "hdkylin",
   name: "HDKylin",
-  aka: ["麒麟"],
+  aka: ["麒麟", "HDK"],
   description: "与志同道合之人前行 分享更多值得珍藏的资源",
   tags: ["综合", "电影", "电视剧", "纪录片"],
   type: "private",
@@ -48,7 +47,7 @@ export const siteMetadata: ISiteMetadata = {
       seedingBonus: 40000,
       ratio: 2.0,
       interval: "P4W",
-      downloaded: 50 * GB,
+      downloaded: "50GiB",
       privilege: `得到一个邀请名额；可以直接发布种子；可以查看NFO文档；可以查看用户列表；可以请求续种； 可以查看排行榜；可以查看其它用户的种子历史(如果用户隐私等级未设置为"强")； 可以删除自己上传的字幕`,
     },
     {
@@ -59,7 +58,7 @@ export const siteMetadata: ISiteMetadata = {
       seedingBonus: 80000,
       ratio: 3.0,
       interval: "P8W",
-      downloaded: 120 * GB,
+      downloaded: "120GiB",
       privilege: `Elite User及以上用户封存账号后不会被删除。`,
     },
     {
@@ -70,7 +69,7 @@ export const siteMetadata: ISiteMetadata = {
       seedingBonus: 150000,
       ratio: 4.0,
       interval: "P15W",
-      downloaded: 300 * GB,
+      downloaded: "300GiB",
       privilege: `得到两个邀请名额；可以在做种/下载/发布的时候选择匿名模式。`,
     },
     {
@@ -81,7 +80,7 @@ export const siteMetadata: ISiteMetadata = {
       seedingBonus: 250000,
       ratio: 5.0,
       interval: "P25W",
-      downloaded: 500 * GB,
+      downloaded: "500GiB",
       privilege: `  可以查看普通日志。`,
     },
     {
@@ -92,7 +91,7 @@ export const siteMetadata: ISiteMetadata = {
       seedingBonus: 400000,
       ratio: 6.0,
       interval: "P40W",
-      downloaded: 750 * GB,
+      downloaded: "750GiB",
       isKept: true,
       privilege: `得到三个邀请名额；可以查看其它用户的评论、帖子历史。Veteran User及以上用户会永远保留账号。`,
     },
@@ -104,7 +103,7 @@ export const siteMetadata: ISiteMetadata = {
       seedingBonus: 600000,
       ratio: 7.0,
       interval: "P60W",
-      downloaded: 1 * TB,
+      downloaded: "1TiB",
       isKept: true,
       privilege: `可以更新过期的外部信息；可以查看Extreme User论坛`,
     },
@@ -116,7 +115,7 @@ export const siteMetadata: ISiteMetadata = {
       seedingBonus: 800000,
       ratio: 8.0,
       interval: "P80W",
-      downloaded: 4 * TB,
+      downloaded: "4TiB",
       isKept: true,
       privilege: `得到五个邀请名额。`,
     },
@@ -128,7 +127,7 @@ export const siteMetadata: ISiteMetadata = {
       seedingBonus: 1000000,
       ratio: 10.0,
       interval: "P100W",
-      downloaded: 10 * TB,
+      downloaded: "10TiB",
       isKept: true,
       privilege: `得到十个邀请名额。`,
     },

@@ -188,16 +188,8 @@ export const siteMetadata: ISiteMetadata = {
 
   // 来源：https://concertos.live/stats/groups/requirements（页面「By upload」分级，2026-11 实测）
   levelRequirements: [
-    {
-      id: 0,
-      name: "Leech",
-      privilege: "无法下载新种子",
-    },
-    {
-      id: 1,
-      name: "User",
-      ratio: 0.6,
-    },
+    { id: 0, name: "Leech", privilege: "无法下载新种子" },
+    { id: 1, name: "User", ratio: 0.6 },
     {
       id: 2,
       name: "PowerUser",
@@ -236,6 +228,24 @@ export const siteMetadata: ISiteMetadata = {
       ratio: 0.4,
       interval: "P365D",
       privilege: "发布免审核；全站免费下载",
+    },
+    {
+      id: 7,
+      name: "Seeder",
+      ratio: 0.4,
+      interval: "P30D",
+      averageSeedingTime: "P30D",
+      seedingSize: "5TiB",
+      privilege: "发布免审核；免自动 H&R 警告；每月 2 个免费令牌（需 31 天内访问过站点，最多累积 10 个）",
+    },
+    {
+      id: 8,
+      name: "Archivist",
+      ratio: 0.4,
+      interval: "P90D",
+      averageSeedingTime: "P60D",
+      seedingSize: "10TiB",
+      privilege: "发布免审核；免自动 H&R 警告；全站免费下载",
     },
   ],
 };

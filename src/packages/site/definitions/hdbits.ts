@@ -299,7 +299,6 @@ export const siteMetadata: ISiteMetadata = {
     {
       id: 2,
       name: "1080p",
-      interval: "P4W",
       downloaded: "500GB",
       ratio: 1.4,
       privilege: "As 1080i",
@@ -307,7 +306,6 @@ export const siteMetadata: ISiteMetadata = {
     {
       id: 3,
       name: "UHD",
-      interval: "P4W",
       downloaded: "500GB",
       ratio: 2.5,
       privilege: "As 1080i",

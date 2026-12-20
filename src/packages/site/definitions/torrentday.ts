@@ -212,8 +212,26 @@ export const siteMetadata: ISiteMetadata = {
   },
 
   levelRequirements: [
-    { id: 1, name: "User" },
-    { id: 2, name: "Power User" },
-    { id: 3, name: "VIP" },
+    {
+      id: 1,
+      name: "User",
+      privilege:
+        "This is the first class that every member starts off with when they first join the site. (Make sure you read the rules and take a look in the forums)",
+    },
+    {
+      id: 2,
+      name: "Power User",
+      interval: "P27D",
+      uploaded: "50GB",
+      ratio: 1.05,
+      privilege:
+        "Can now use the invite system, change Bonus points for upload credit, apply to be an Uploader, use the request system.",
+    },
+    {
+      id: 3,
+      name: "VIP",
+      privilege:
+        "Possible only via donations. Read the donation page to see how long you will have this status for. It DOES expire. (Can now as a VIP exchange bonus points for invites, invites for bonus points, use a VIP exclusive thread in the forums, immune from HnR's, Free IPTV.)",
+    },
   ],
 };

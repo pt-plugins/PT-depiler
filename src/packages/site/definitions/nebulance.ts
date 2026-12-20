@@ -21,7 +21,7 @@ export const siteMetadata: ISiteMetadata = {
   lang: "en-US",
   id: "nebulance",
   name: "Nebulance",
-  aka: ["NBL"],
+  aka: ["NBL", "TtN"],
   description: "Nebulance is a Private site. At Nebulance we will change the way you think about TV.",
   tags: ["电视剧"],
   timezoneOffset: `${nblTimezoneOffset}00`,

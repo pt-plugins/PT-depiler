@@ -45,6 +45,7 @@ export const siteMetadata: ISiteMetadata = {
   lang: "en-US",
   id: "learnflakes",
   name: "LearnFlakes",
+  aka: ["LF"],
   description:
     "LearnFlakes is a Private Torrent Tracker for CERTIFICATE / TRAINING E-LEARNING（IT 认证与在线培训课程）",
   tags: ["学习"],

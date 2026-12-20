@@ -28,6 +28,7 @@ export const siteMetadata: ISiteMetadata = {
 
   id: "superbits",
   name: "Superbits",
+  aka: ["SB"],
   description: "Sveriges största bittorrent tracker.",
   tags: ["综合", "影视", "瑞典"],
   timezoneOffset: "+0100",

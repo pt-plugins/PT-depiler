@@ -87,10 +87,7 @@ export const siteMetadata: ISiteMetadata = {
   },
 
   levelRequirements: [
-    {
-      id: 0,
-      name: "Leech",
-    },
+    { id: 0, name: "Leech" },
     {
       id: 1,
       name: "User",
@@ -160,7 +157,7 @@ export const siteMetadata: ISiteMetadata = {
       seedingSize: "40TB",
       interval: "P3M",
       averageSeedingTime: "P2M",
-      ratio: 1.5,
+      ratio: 2,
       uploads: 10,
       privilege: "Immunity from H&Rs & Special freeleech",
     },

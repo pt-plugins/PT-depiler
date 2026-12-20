@@ -65,7 +65,7 @@ export const siteMetadata: ISiteMetadata = {
 
   id: "thevault",
   name: "TheVault",
-  aka: ["TV"],
+  aka: ["TV", "TVCK"],
   description: "TheVault (TVBZ) is a Private Torrent Tracker for BUSINESS / MARKETING E-LEARNING",
   tags: ["学习"],
   timezoneOffset: "+0000",
@@ -120,15 +120,11 @@ export const siteMetadata: ISiteMetadata = {
   },
 
   levelRequirements: [
-    {
-      id: 1,
-      name: "User",
-      privilege: "Can leech up to 10 torrents at a time.",
-    },
+    { id: 1, name: "User", privilege: "Can leech up to 10 torrents at a time." },
     {
       id: 2,
       name: "Power User",
-      interval: "P28D",
+      interval: "P4M",
       uploaded: "25GB",
       ratio: 1.05,
       privilege: "Able to leech 50 torrents at a time. Has full request privileges.",
@@ -136,7 +132,7 @@ export const siteMetadata: ISiteMetadata = {
     {
       id: 3,
       name: "Extreme User",
-      interval: "P60D",
+      interval: "P4M",
       uploaded: "60GB",
       ratio: 2.05,
       privilege: "Able to leech 100 torrents at a time.",

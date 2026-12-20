@@ -10,6 +10,8 @@ export const siteMetadata: ISiteMetadata = {
   lang: "en-US",
   id: "nordicquality",
   name: "NordicQuality",
+  aka: ["NQ"],
+  description: "NordicQuality is a Nordic Private Torrent Tracker for HD / Movies / TV / General.",
   tags: ["北欧"],
   timezoneOffset: "+0000",
 

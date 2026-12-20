@@ -15,6 +15,7 @@ export const siteMetadata: ISiteMetadata = {
   version: 1,
   lang: "en-US",
   name: "Aura4k",
+  description: "AURA4K is a Private Torrent Tracker for UHD Movies & TV Shows.",
   aka: ["A4K"],
   tags: ["综合"],
   timezoneOffset: "+0000",

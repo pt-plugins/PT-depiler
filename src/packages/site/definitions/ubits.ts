@@ -6,7 +6,6 @@
  */
 import { set } from "es-toolkit/compat";
 import type { IAdvancedSearchRequestConfig, ISiteMetadata, TSelectSearchCategoryValue } from "../types";
-import { GB, TB } from "../utils";
 import {
   CategoryIncldead,
   CategorySpstate,
@@ -273,7 +272,7 @@ export const siteMetadata: ISiteMetadata = {
       seedingBonus: 50000,
       ratio: 2.0,
       interval: "P5W",
-      downloaded: 200 * GB,
+      downloaded: "200GiB",
     },
     {
       id: 3,
@@ -283,7 +282,7 @@ export const siteMetadata: ISiteMetadata = {
       seedingBonus: 100000,
       ratio: 3.0,
       interval: "P10W",
-      downloaded: 500 * GB,
+      downloaded: "500GiB",
     },
     {
       id: 4,
@@ -293,7 +292,7 @@ export const siteMetadata: ISiteMetadata = {
       seedingBonus: 200000,
       ratio: 4.0,
       interval: "P15W",
-      downloaded: 800 * GB,
+      downloaded: "800GiB",
     },
     {
       id: 5,
@@ -303,7 +302,7 @@ export const siteMetadata: ISiteMetadata = {
       seedingBonus: 500000,
       ratio: 5.0,
       interval: "P20W",
-      downloaded: 1 * TB,
+      downloaded: "1TiB",
     },
     {
       id: 6,
@@ -314,7 +313,7 @@ export const siteMetadata: ISiteMetadata = {
       seedingBonus: 750000,
       ratio: 6.0,
       interval: "P25W",
-      downloaded: 1.5 * TB,
+      downloaded: "1.5TiB",
     },
     {
       id: 7,
@@ -325,7 +324,7 @@ export const siteMetadata: ISiteMetadata = {
       seedingBonus: 1500000,
       ratio: 7.0,
       interval: "P30W",
-      downloaded: 2 * TB,
+      downloaded: "2TiB",
     },
     {
       id: 8,
@@ -336,7 +335,7 @@ export const siteMetadata: ISiteMetadata = {
       seedingBonus: 2000000,
       ratio: 8.0,
       interval: "P40W",
-      downloaded: 3 * TB,
+      downloaded: "3TiB",
     },
     {
       id: 9,
@@ -347,7 +346,7 @@ export const siteMetadata: ISiteMetadata = {
       seedingBonus: 3000000,
       ratio: 10.0,
       interval: "P60W",
-      downloaded: 4 * TB,
+      downloaded: "4TiB",
     },
     {
       id: 10,

@@ -274,7 +274,8 @@ export const siteMetadata: ISiteMetadata = {
 
   id: "hdarea",
   name: "HDArea",
-  aka: ["高清视界", "好大"],
+  description: "HDArea is a Chinese Private HD Tracker for Movies, TV, Animation, Docs and Sport.",
+  aka: ["高清视界", "好大", "HDA"],
   tags: ["影视", "综合"],
   timezoneOffset: "+0800",
 

@@ -13,6 +13,7 @@ export const siteMetadata: ISiteMetadata = {
   lang: "ru-RU",
   id: "losslessclub",
   name: "LosslessClub",
+  aka: ["LC"],
   description: "LosslessClub is a RUSSIAN Private Torrent Tracker for High Quality Music（无损音乐）",
   tags: ["音乐"],
   timezoneOffset: "+0300",
@@ -152,7 +153,9 @@ export const siteMetadata: ISiteMetadata = {
 
   levelRequirements: [
     { id: 1, name: "User" },
-    { id: 2, name: "Power User" },
-    { id: 3, name: "VIP" },
+    { id: 2, name: "Uploader", privilege: "需向 staff 提交晋升申请" },
+    { id: 3, name: "Moderator", groupType: "manager" },
+    { id: 4, name: "Administrator", groupType: "manager" },
+    { id: 5, name: "Root", groupType: "manager" },
   ],
 };

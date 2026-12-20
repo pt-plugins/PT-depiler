@@ -183,14 +183,7 @@ export const siteMetadata: ISiteMetadata = {
   },
 
   levelRequirements: [
-    {
-      id: 1,
-      name: "User",
-      interval: "P1W",
-      uploaded: "0.1GiB",
-      ratio: 0.1,
-      privilege: "能够使用 RSS 订阅系统；具有论坛「茶话会」版块的阅读权限",
-    },
+    { id: 1, name: "User", privilege: "能够使用 RSS 订阅系统；具有论坛「茶话会」版块的阅读权限" },
     {
       id: 2,
       name: "Member",
@@ -236,7 +229,7 @@ export const siteMetadata: ISiteMetadata = {
       name: "Power Torrent Master",
       nameAka: ["Power TM"],
       interval: "P8W",
-      uploaded: "200GiB",
+      uploaded: "375GiB",
       ratio: 1.05,
       uniqueGroups: 300,
       isKept: true,
@@ -286,7 +279,6 @@ export const siteMetadata: ISiteMetadata = {
       groupType: "vip",
       privilege: "对站点做出过杰出贡献的会员",
     },
-    // Support Classes
     {
       id: 200,
       name: "First-Line Support",
@@ -319,7 +311,6 @@ export const siteMetadata: ISiteMetadata = {
     },
     { id: 205, name: "Designer", groupType: "manager" },
     { id: 206, name: "Security", groupType: "manager" },
-    // Staff Classes
     {
       id: 210,
       name: "Forum Moderator",

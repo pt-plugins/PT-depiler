@@ -398,14 +398,8 @@ export const siteMetadata: ISiteMetadata = {
   },
 
   levelRequirements: [
-    {
-      id: 0,
-      name: "Peasant",
-    },
-    {
-      id: 1,
-      name: "User",
-    },
+    { id: 0, name: "Peasant" },
+    { id: 1, name: "User" },
     {
       id: 2,
       name: "Power User",
