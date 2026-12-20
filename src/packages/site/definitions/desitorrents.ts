@@ -70,7 +70,7 @@ export const siteMetadata: ISiteMetadata = {
 
   id: "desitorrents",
   name: "DesiTorrents",
-  aka: ["Desitorrents"],
+  aka: ["Desitorrents", "DT"],
   description: "DesiTorrents is an INDIAN Private Torrent Tracker for MOVIES / TV",
   tags: ["影视", "综合", "印度"],
   timezoneOffset: "+0530",
@@ -164,11 +164,58 @@ export const siteMetadata: ISiteMetadata = {
 
   levelRequirements: [
     { id: 1, name: "User" },
-    { id: 2, name: "PowerUser", interval: "P4W", uploaded: "1TB" },
-    { id: 3, name: "SuperUser", interval: "P8W", uploaded: "5TB" },
-    { id: 4, name: "ExtremeUser", interval: "P13W", uploaded: "20TB" },
-    { id: 5, name: "InsaneUser", interval: "P26W", uploaded: "50TB" },
-    { id: 6, name: "Veteran", interval: "P52W", uploaded: "100TB" },
+    {
+      id: 2,
+      name: "PowerUser",
+      interval: "P1M",
+      uploaded: "1TiB",
+      privilege: "Power User Special Forum Access",
+    },
+    {
+      id: 3,
+      name: "Superuser",
+      interval: "P2M",
+      uploaded: "5TiB",
+      privilege: "Automatic torrent approvals; Super User Special Forum Access",
+    },
+    {
+      id: 4,
+      name: "ExtremeUser",
+      interval: "P3M",
+      uploaded: "20TiB",
+      privilege: "Automatic torrent approvals; Invite forums",
+    },
+    {
+      id: 5,
+      name: "InsaneUser",
+      interval: "P6M",
+      uploaded: "50TiB",
+      privilege: "Automatic torrent approvals; Invite forums",
+    },
+    {
+      id: 6,
+      name: "Veteran",
+      interval: "P1Y",
+      uploaded: "100TiB",
+      privilege: "Automatic torrent approvals; Invite forums",
+    },
+    {
+      id: 7,
+      name: "Seeder",
+      interval: "P1M",
+      averageSeedingTime: "P30D",
+      seedingSize: "5TiB",
+      privilege: "Automatic torrent approvals; Invite forums; Immunity to automated HnR warnings",
+    },
+    {
+      id: 8,
+      name: "Archivist",
+      interval: "P6M",
+      averageSeedingTime: "P90D",
+      seedingSize: "20TiB",
+      privilege:
+        "Automatic torrent approvals; Invite forums; Immunity to automated HnR warnings; Global Freeleech; Global Double Upload",
+    },
   ],
 };
 

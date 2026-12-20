@@ -98,44 +98,68 @@ export const siteMetadata: ISiteMetadata = {
     {
       id: 1,
       name: "Leech",
-      privilege: "Can download 1 torrent a day. Limited to download torrents uploaded 1 week ago. Cannot upload.",
+      privilege:
+        "Members who haven't seeded (shared) back what they have downloaded are demoted to Leech class (limited access to download/upload). Leech can be promoted to Member class (with limitations) at 0.8 ratio. At 1.0 ratio full access is restored.",
     },
     {
       id: 2,
       name: "Newbie",
-      privilege: "Can download 5 torrents a day. Cannot upload. Cannot use RSS.",
+      privilege:
+        "Newly registered users. Limited to download torrents uploaded 1 week ago. Limited to download 5 torrents a day.",
     },
     {
       id: 3,
       name: "Member",
-      alternative: [{ ratio: 1 }, { interval: "P1W" }],
-      privilege: "Can download 100 torrents a day. Can upload. Can use RSS (must enable it in My Account settings).",
+      uploaded: "5GB",
+      ratio: 1,
+      interval: "P1W",
+      privilege:
+        "Registered users with 5GB upload (seeded) and ratio above 1.0. Have full rights of membership (upload/download). Newbies are automatically promoted to member status when they have been newbies for 7 or more days and have achieved a ratio of 1.0 or higher with at least a 5GB upload/seeded.",
     },
     {
       id: 100,
       name: "V.I.P.",
       groupType: "vip",
-      privilege: "Can download 200 torrents a day. Can upload.",
+      privilege: "Donator / Distinguished member / Retired Staff",
     },
-    // Staff Classes
     {
       id: 200,
       name: "Uploader",
       groupType: "manager",
-      privilege: "Can upload.",
+      privilege:
+        "Promoted by site management on the basis of the quantity and quality of their uploads. Returned to member class if they stop uploading on a regular basis.",
     },
     {
       id: 201,
       name: "Editor",
       groupType: "manager",
-      privilege: "Can upload.",
+      privilege: "Make sure all torrents uploaded to site follow the upload rules.",
     },
-    { id: 203, name: "Moderator", groupType: "manager" },
-    { id: 204, name: "Admin", groupType: "manager" },
-    { id: 205, name: "Super Admin", groupType: "manager" },
+    {
+      id: 202,
+      name: "Staff",
+      groupType: "manager",
+      privilege: "Site assistant; Edits/manages the torrents and users on the site.",
+    },
+    {
+      id: 203,
+      name: "Moderator",
+      groupType: "manager",
+      privilege: "Moderates the site.",
+    },
+    {
+      id: 204,
+      name: "Admin",
+      groupType: "manager",
+      privilege: "Admins.",
+    },
+    {
+      id: 205,
+      name: "Super Admin",
+      groupType: "manager",
+      privilege: "The boss.",
+    },
   ],
-
-  userInputSettingMeta: [...SchemaMetadata.userInputSettingMeta!],
 };
 
 interface IPrivateHDRawTorrent extends IAvzNetRawTorrent {

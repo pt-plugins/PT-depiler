@@ -154,15 +154,16 @@ export const siteMetadata: ISiteMetadata = {
     {
       id: 1,
       name: "Apprentice",
-      privilege: "The default class of new members.",
+      privilege: "The default class of new members. Must maintain a mandatory ratio according to MANDATORY RATIO.",
     },
     {
       id: 2,
       name: "Perv",
       interval: "P1W",
       uploaded: "10GB",
-      ratio: 0.7,
-      privilege: "Must have been be a member for at least 1 week, uploaded 10GB+, ratio 0.7+",
+      ratio: 1,
+      privilege:
+        "Must have been a member for at least 1 week, have uploaded at least 10GB, 0 uploaded torrents, ratio is above 1.0. Automatically demoted if ratio drops below 0.50.",
     },
     {
       id: 3,
@@ -170,31 +171,50 @@ export const siteMetadata: ISiteMetadata = {
       interval: "P4W",
       uploaded: "25GB",
       ratio: 1.05,
-      privilege: "Must have been be a member for at least 4 weeks, uploaded 25GB+, ratio 1.05+",
+      privilege:
+        "Must have been a member for at least 4 weeks, have uploaded at least 25GB, 0 uploaded torrents, ratio at or above 1.05. Withdrawn if ratio falls below 0.95.",
     },
     {
       id: 4,
       name: "Sextreme Perv",
       interval: "P13W",
       uploaded: "1TB",
-      uploads: 50,
+      uploads: 25,
       ratio: 1.05,
-      privilege: "Must have been be a member for at least 13 weeks, uploaded 1TB+, uploaded 50+ torrents, ratio 1.05+",
+      privilege:
+        "Minimum 13 weeks of registration, >1TB of uploaded data, 25 uploaded torrents, ratio above 1.05. Revoked if ratio falls below 0.95.",
     },
     {
       id: 5,
       name: "Smut Peddler",
       interval: "P26W",
       uploaded: "10TB",
-      uploads: 250,
+      uploads: 50,
       ratio: 1.05,
       privilege:
-        "Must have been be a member for at least 26 weeks, uploaded 10TB+, uploaded 250+ torrents, ratio 1.05+",
+        "Minimum 26 weeks of registration, 10TB more uploaded data, 50 uploaded torrents, ratio above 1.05. Revoked if ratio falls below 0.95.",
     },
     {
       id: 6,
       name: "Legenda",
-      privilege: "Legendary user with special privileges.",
+      nameAka: ["Legend"],
+      interval: "P50W",
+      uploaded: "30TB",
+      uploads: 100,
+      ratio: 2.05,
+      privilege:
+        "Minimum 50 weeks of registration, >30TB of uploaded data, 100 uploaded torrents, ratio above 2.05. Automatically granted by the system; revoked if ratio falls below 1.95.",
+    },
+    {
+      id: 7,
+      name: "Elite",
+      interval: "P106W",
+      uploaded: "100TB",
+      uploads: 300,
+      posts: 5,
+      ratio: 2,
+      privilege:
+        "Minimum 106 weeks of registration, >100TB of uploaded data, 300 uploaded torrents, 5 forum posts, ratio above 2.0. Automatically assigned by the system; revoked if ratio drops below 1.95.",
     },
   ],
 };

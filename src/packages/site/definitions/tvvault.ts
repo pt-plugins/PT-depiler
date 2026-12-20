@@ -263,6 +263,7 @@ export const siteMetadata: ISiteMetadata = {
   lang: "en-US",
   id: "tvvault",
   name: "TV-Vault",
+  aka: ["TVV"],
   description: "TV-Vault is a private tracker for classic television shows (XML search API only).",
   tags: ["电视剧"],
   timezoneOffset: "+0000",

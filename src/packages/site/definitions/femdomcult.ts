@@ -40,6 +40,7 @@ export const siteMetadata: ISiteMetadata = {
   lang: "en-US",
   id: "femdomcult",
   name: "Femdomcult",
+  aka: ["FDC"],
   description: "Femdomcult is a Private Torrent Tracker for FETISH 3X",
   tags: ["成人", "XXX"],
   timezoneOffset: "+0000",
@@ -86,10 +87,48 @@ export const siteMetadata: ISiteMetadata = {
   },
 
   levelRequirements: [
-    { id: 1, name: "Beginner" },
-    { id: 2, name: "Perv", interval: "P4W" },
-    { id: 3, name: "Member" },
-    { id: 4, name: "Power Perv" },
-    { id: 5, name: "Guru" },
+    {
+      id: 1,
+      name: "Beginner",
+      privilege:
+        "Can upload, can vote on requests but is limited to downloading a total of 10GB per 24 hours (includes freeleech).",
+    },
+    {
+      id: 2,
+      name: "Perv",
+      interval: "P1W",
+      uploaded: "10GB",
+      ratio: 0.7,
+      privilege:
+        "Can make content requests in Requests area, can access Top 10, can use the notifications system, can bookmark torrents, can create collages and can create a personal collage.",
+    },
+    {
+      id: 3,
+      name: "Member",
+      interval: "P4W",
+      uploaded: "25GB",
+      ratio: 1.05,
+      uploads: 10,
+      privilege:
+        "Can view site statistics, can create polls in the forums, can add multiple tags at once, can access the invite forums, can set and can use a torrent signature.",
+    },
+    {
+      id: 4,
+      name: "Senior Member",
+      interval: "P4W",
+      uploaded: "1TB",
+      ratio: 1.05,
+      uploads: 50,
+      privilege: "Can use advanced bbcode tags and can download multiple torrents at once.",
+    },
+    {
+      id: 5,
+      name: "Uploader",
+      interval: "P8W",
+      uploaded: "5TB",
+      ratio: 1.05,
+      uploads: 150,
+      privilege: "Can make freeleech torrents and can use invites when necessary.",
+    },
   ],
 };

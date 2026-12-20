@@ -17,7 +17,7 @@ export const siteMetadata: ISiteMetadata = {
 
   id: "hddolby",
   name: "UHDDolby",
-  aka: ["高清杜比", "HD Dolby"],
+  aka: ["高清杜比", "HD Dolby", "HDD"],
   description: "高清杜比",
   tags: ["影视", "综合"],
   collaborator: ["iceyuamao0510", "tongyifan"],

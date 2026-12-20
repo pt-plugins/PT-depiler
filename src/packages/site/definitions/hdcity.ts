@@ -30,17 +30,13 @@ const cleanUsername = (element: Element): string => {
 };
 
 const levelRequirements: (ILevelRequirement & { levelId?: number })[] = [
-  {
-    id: 0,
-    name: "天使",
-    privilege: "新手上路；可以直接发布种子；可以使用 RSS",
-  },
+  { id: 0, name: "天使", privilege: "新手上路；可以直接发布种子；可以使用 RSS" },
   {
     id: 1,
     name: "大天使",
     interval: "P4W",
     uploaded: "50GB",
-    ratio: 1.0,
+    ratio: 1,
     privilege: '可以请求续种； 可以查看其它用户的种子历史(如果用户隐私等级未设置为"强")。',
   },
   {
@@ -64,13 +60,13 @@ const levelRequirements: (ILevelRequirement & { levelId?: number })[] = [
     name: "力天使",
     interval: "P16W",
     uploaded: "1TB",
-    ratio: 2.0,
+    ratio: 2,
     privilege: "可以查看普通日志。",
   },
   {
     id: 5,
     name: "主天使",
-    interval: "P24W",
+    interval: "P40W",
     uploaded: "5TB",
     ratio: 2.5,
     isKept: true,
@@ -79,7 +75,7 @@ const levelRequirements: (ILevelRequirement & { levelId?: number })[] = [
   {
     id: 6,
     name: "座天使",
-    interval: "P36W",
+    interval: "P60W",
     uploaded: "10TB",
     ratio: 2.6,
     isKept: true,
@@ -99,7 +95,7 @@ const levelRequirements: (ILevelRequirement & { levelId?: number })[] = [
     name: "炽天使",
     interval: "P100W",
     uploaded: "40TB",
-    ratio: 4.0,
+    ratio: 4,
     isKept: true,
     privilege: "最牛逼的市民，或特殊任务分配。",
   },
@@ -167,6 +163,7 @@ export const siteMetadata: ISiteMetadata = {
 
   id: "hdcity",
   name: "HDCity",
+  description: "HDCity is a Chinese Private HD Tracker.",
   aka: ["城市"],
   tags: ["综合", "影视"],
   timezoneOffset: "+0800",

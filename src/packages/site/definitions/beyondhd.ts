@@ -525,7 +525,7 @@ export const siteMetadata: ISiteMetadata = {
       name: "Recruit",
       ratio: 0.25,
       privilege:
-        "Can Download; Can rescue 5 torrents per day until 25 pending completion; Members in this class are capped at receiving 1,000 BP in gifts/tips per member.",
+        "Can Download; Can rescue 256 GiB per day until 1024 GiB pending completion; Members in this class are capped at receiving 1,000 BP in gifts/tips per member.",
     },
     {
       id: 2,
@@ -536,7 +536,7 @@ export const siteMetadata: ISiteMetadata = {
       seedingTime: "P25D",
       snatches: 5,
       privilege:
-        "Can Request Reseeds; Can Request Torrents; Can Remove HNRs (with BP); Bypass Upload Moderation; Change Avatar;Can rescue 6 torrents per day until 30 pending completion.",
+        "Can Request Reseeds; Can Request Torrents; Can Remove HNRs (with BP); Bypass Upload Moderation; Change Avatar; Can rescue 256 GiB per day until 1024 GiB pending completion.",
     },
     {
       id: 3,
@@ -548,7 +548,7 @@ export const siteMetadata: ISiteMetadata = {
       seedingTime: "P8M10D",
       snatches: 25,
       privilege:
-        "View Workhouse; View Internals; View Staff; View Site Stats; Change Title; Change About; Change Signature; Can rescue 10 torrents per day until 30 pending completion.",
+        "View Workhouse; View Internals; View Staff; View Site Stats; Change Title; Change About; Change Signature; Can rescue 256 GiB per day until 1024 GiB pending completion.",
     },
     {
       id: 4,
@@ -560,7 +560,7 @@ export const siteMetadata: ISiteMetadata = {
       seedingTime: "P2Y20D",
       snatches: 50,
       privilege:
-        "Send Invites; View Torrent Peers; View Torrent History; Change Profile Cover; Can rescue 11 torrents per day until 33 pending completion.",
+        "Send Invites; View Torrent Peers; View Torrent History; Change Profile Cover; Can rescue 512 GiB per day until 2048 GiB pending completion.",
     },
     {
       id: 5,
@@ -572,7 +572,7 @@ export const siteMetadata: ISiteMetadata = {
       seedingTime: "P4Y11M",
       specialSeedingSize: "500GiB",
       snatches: 60,
-      privilege: "View Invite Forum; View Chat History; Can rescue 12 torrents per day until 36 pending completion.",
+      privilege: "View Invite Forum; View Chat History; Can rescue 512 GiB per day until 2048 GiB pending completion.",
     },
     {
       id: 6,
@@ -585,12 +585,12 @@ export const siteMetadata: ISiteMetadata = {
       specialSeedingSize: "2TiB",
       snatches: 75,
       privilege:
-        "Can rescue 15 torrents per day until 45 pending completion. Receive 2 FL token(s) for every 30 days this class is retained.",
+        "Can rescue 512 GiB per day until 2048 GiB pending completion. Receive 2 FL token(s) for every 30 days this class is retained.",
     },
     {
       id: 7,
       name: "Master",
-      ratio: 1.0,
+      ratio: 1,
       uploaded: "8TiB",
       interval: "P1Y",
       averageSeedingTime: "P60D",
@@ -598,7 +598,7 @@ export const siteMetadata: ISiteMetadata = {
       specialSeedingSize: "4TiB",
       snatches: 250,
       privilege:
-        "View Torrent Changes; View Movie / TV Edits; Can rescue 16 torrents per day until 48 pending completion. Receive 2 FL token(s) for every 30 days this class is retained. Receive 25% discount on all downloads.",
+        "View Torrent Changes; View Movie / TV Edits; Edit Movie / TV Details; Can rescue 768 GiB per day until 2048 GiB pending completion. Receive 2 FL token(s) for every 30 days this class is retained. Receive 25% discount on all downloads.",
     },
     {
       id: 8,
@@ -611,7 +611,7 @@ export const siteMetadata: ISiteMetadata = {
       specialSeedingSize: "8TiB",
       snatches: 500,
       privilege:
-        "Edit Movie / TV Details; Can rescue 20 torrents per day until 60 pending completion. Receive 2 FL token(s) for every 30 days this class is retained. Receive 50% discount on all downloads.",
+        "Can rescue 768 GiB per day until 3072 GiB pending completion. Receive 2 FL token(s) for every 30 days this class is retained. Receive 50% discount on all downloads.",
     },
     {
       id: 9,
@@ -625,15 +625,29 @@ export const siteMetadata: ISiteMetadata = {
       specialSeedingSize: "48TiB",
       snatches: 10000,
       privilege:
-        "Can rescue 40 torrents per day until 120 pending completion. Receive 5 FL token(s) for every 30 days this class is retained. Receive 1 invite(s) for every 30 days this class is retained. Receive 100% discount on all downloads.",
+        "Can rescue 2048 GiB per day until 8192 GiB pending completion. Receive 5 FL token(s) for every 30 days this class is retained. Receive 1 invite(s) for every 30 days this class is retained. Receive 100% discount on all downloads.",
     },
-    // Special Classes Overview
-    { id: 100, name: "Pirater", groupType: "vip" },
+    {
+      id: 100,
+      name: "Pirate",
+      groupType: "vip",
+      privilege:
+        "Bypass Upload Check; Members in this class and above can rescue 1024 GiB per day until 4096 GiB pending completion; Members in this class and above are immune from auto inactivity pruning.",
+    },
     { id: 101, name: "Celebrity", groupType: "vip" },
     { id: 102, name: "Legend", groupType: "vip" },
-    { id: 103, name: "Uploader", groupType: "vip" },
-    { id: 104, name: "Internal", groupType: "vip" },
-    // Staff Classes
+    {
+      id: 103,
+      name: "Uploader",
+      groupType: "vip",
+      privilege: "HNR Immune; Receive 100% discount on all downloads.",
+    },
+    {
+      id: 104,
+      name: "Internal",
+      groupType: "vip",
+      privilege: "HNR Immune; Receive 100% discount on all downloads.",
+    },
     { id: 200, name: "Moderator", groupType: "manager" },
     { id: 201, name: "Bot", groupType: "manager" },
     { id: 202, name: "SysOp", groupType: "manager" },

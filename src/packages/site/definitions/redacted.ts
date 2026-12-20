@@ -19,7 +19,7 @@ export const siteMetadata: ISiteMetadata = {
 
   id: "redacted",
   name: "Redacted",
-  aka: ["RED", "红"],
+  aka: ["RED", "红", "PassTheHeadPhones"],
   description: "Redacted is a music-focused private tracker",
   tags: ["音乐"],
   timezoneOffset: "+0000",

@@ -84,17 +84,12 @@ export const siteMetadata: ISiteMetadata = {
   },
 
   levelRequirements: [
-    {
-      id: 1,
-      name: "User",
-      privilege: "None. Standard class for all new members",
-    },
+    { id: 1, name: "User", privilege: "None. Standard class for all new members" },
     {
       id: 2,
       name: "Member",
       interval: "P1W",
-      uploads: 5,
-      uploaded: "10GB",
+      uploaded: "10GiB",
       ratio: 0.7,
       privilege: "Must remain active per the Account Inactivity policy",
     },
@@ -103,7 +98,7 @@ export const siteMetadata: ISiteMetadata = {
       name: "Power User",
       interval: "P2W",
       uploads: 5,
-      uploaded: "25GB",
+      uploaded: "25GiB",
       ratio: 1.05,
       isKept: true,
       privilege:
@@ -114,7 +109,7 @@ export const siteMetadata: ISiteMetadata = {
       name: "Elite",
       interval: "P4W",
       uploads: 50,
-      uploaded: "100GB",
+      uploaded: "100GiB",
       ratio: 1.05,
       isKept: true,
       privilege:
@@ -125,7 +120,7 @@ export const siteMetadata: ISiteMetadata = {
       name: "Torrent Master",
       interval: "P8W",
       uploads: 500,
-      uploaded: "500GB",
+      uploaded: "500GiB",
       ratio: 1.05,
       isKept: true,
       privilege:
@@ -137,7 +132,7 @@ export const siteMetadata: ISiteMetadata = {
       nameAka: ["Power TM"],
       interval: "P8W",
       uniqueGroups: 500,
-      uploaded: "500GB",
+      uploaded: "500GiB",
       ratio: 1.05,
       isKept: true,
       privilege: "Same as lower classes",
@@ -148,7 +143,7 @@ export const siteMetadata: ISiteMetadata = {
       nameAka: ["Elite TM"],
       interval: "P8W",
       perfectFlacs: 500,
-      uploaded: "500GB",
+      uploaded: "500GiB",
       ratio: 1.05,
       isKept: true,
       privilege:
@@ -160,7 +155,7 @@ export const siteMetadata: ISiteMetadata = {
       nameAka: ["Ultimate TM"],
       interval: "P8W",
       perfectFlacs: 2000,
-      uploaded: "2048GB",
+      uploaded: "2TB",
       ratio: 1.05,
       isKept: true,
       privilege: "Can view search past page 20",

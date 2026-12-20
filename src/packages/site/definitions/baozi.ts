@@ -19,6 +19,7 @@ export const siteMetadata: ISiteMetadata = {
 
   id: "baozi",
   name: "包子",
+  aka: ["Baozi", "P.t-Baozi"],
   description: "包子PT。",
   tags: ["综合"],
   timezoneOffset: "+0800",

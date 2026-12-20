@@ -14,7 +14,9 @@ export const siteMetadata: ISiteMetadata = {
 
   id: "wintersakura",
   name: "WinterSakura",
-  aka: ["冬樱"],
+  aka: ["冬樱", "WS"],
+  description: "WinterSakura is a Chinese Private Torrent Tracker for Movies / TV / General Releases.",
+
   tags: ["电影", "电视剧"],
   timezoneOffset: "+0800",
 

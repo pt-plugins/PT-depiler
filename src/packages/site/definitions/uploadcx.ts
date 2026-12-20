@@ -87,10 +87,7 @@ export const siteMetadata: ISiteMetadata = {
   },
 
   levelRequirements: [
-    {
-      id: 0,
-      name: "Leech",
-    },
+    { id: 0, name: "Leech" },
     {
       id: 1,
       name: "User",
@@ -108,7 +105,7 @@ export const siteMetadata: ISiteMetadata = {
     {
       id: 3,
       name: "Power User",
-      interval: "P1M",
+      interval: "P2W",
       ratio: 1,
       uploaded: "3TiB",
       privilege: "20下载槽 发送邀请",
@@ -136,7 +133,7 @@ export const siteMetadata: ISiteMetadata = {
       interval: "P3M",
       ratio: 1,
       seedingSize: "10TiB",
-      averageSeedingTime: "P1M",
+      averageSeedingTime: "P2M",
       privilege: "无限下载槽 发送邀请 站免 免疫HR 自动通过候选",
     },
     {

@@ -225,8 +225,22 @@ export const siteMetadata: ISiteMetadata = {
 
   levelRequirements: [
     { id: 1, name: "User" },
-    { id: 2, name: "Power User", interval: "P4W", uploaded: "50GB", ratio: 1.2 },
-    { id: 3, name: "Elite User", interval: "P12W", uploaded: "500GB", ratio: 1.5 },
+    {
+      id: 2,
+      name: "Power User",
+      interval: "P4W",
+      uploaded: "50GB",
+      ratio: 1.2,
+      snatches: 10,
+    },
+    {
+      id: 3,
+      name: "Elite User",
+      interval: "P90D",
+      uploaded: "500GB",
+      ratio: 1.5,
+      snatches: 25,
+    },
   ],
 };
 

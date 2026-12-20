@@ -219,7 +219,7 @@ export const siteMetadata: ISiteMetadata = {
   lang: "zh-CN",
   id: "piggo",
   name: "Piggo",
-  aka: ["猪猪"],
+  aka: ["猪猪", "PG"],
   description: "猪猪网",
   tags: ["影视", "综合", "少儿"],
   collaborator: ["zxb0303"],

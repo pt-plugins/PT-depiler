@@ -19,7 +19,7 @@ export const siteMetadata: ISiteMetadata = {
   description: "汇聚每一个人的影响力",
   tags: ["影视", "综合", "学习"],
   timezoneOffset: "+0800",
-  aka: ["学校"],
+  aka: ["学校", "BTS"],
   collaborator: ["hui-shao"],
 
   type: "private",
