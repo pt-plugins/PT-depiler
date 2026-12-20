@@ -222,7 +222,7 @@ function dialogLeave() {
                   <v-expansion-panel
                     v-for="site in filteredSite"
                     :key="site"
-                    :disabled="!!metadataStore.sites[site].isOffline"
+                    :disabled="!!metadataStore.sites[site]?.isOffline"
                     :value="site"
                   >
                     <v-expansion-panel-title>
