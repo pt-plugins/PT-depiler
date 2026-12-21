@@ -1,3 +1,4 @@
+import type { AxiosRequestConfig, AxiosResponse } from "axios";
 import urlJoin from "url-join";
 import { omit, toMerged } from "es-toolkit";
 import { get } from "es-toolkit/compat";
@@ -608,6 +609,44 @@ export const SchemaMetadata: TSchemaMetadata<TMetadataKeys> = {
 };
 
 export default class Unit3D extends PrivateSite {
+  /**
+   * UNIT3D 的 `/api/` 路由挂在 Laravel `auth:api` 下，需要个人 API Key（Bearer）。
+   * 仅对 `/api/` 请求附带凭据（不向 HTML 页面或下载跳转泄露），并按
+   * `userInputSettingMeta` 中 API Key 字段（`token` / `apikey` / `apiKey`）的 `required`
+   * 决定缺失时是抛 `NoUserInputError` 还是跳过（供 `concertos` 这类 HTML 回退站使用）。
+   */
+  public override async request<T>(
+    axiosConfig: AxiosRequestConfig,
+    checkLogin: boolean = true,
+  ): Promise<AxiosResponse<T>> {
+    const headers = axiosConfig.headers as Record<string, unknown> | undefined;
+    // 若站点自定义类已自行注入认证头（如 huno 的 X-Api-Token），不覆盖也不重复附带 Bearer。
+    const hasCustomAuth =
+      !!headers && Object.keys(headers).some((key) => ["authorization", "x-api-token"].includes(key.toLowerCase()));
+    if ((axiosConfig.url ?? "").includes("/api/") && !hasCustomAuth) {
+      const keySetting = this.metadata.userInputSettingMeta?.find((item) =>
+        (["token", "apikey", "apiKey"] as string[]).includes(item.name),
+      );
+      if (keySetting) {
+        const apiKey = String(this.userConfig.inputSetting?.[keySetting.name] ?? "").trim();
+        if (!apiKey) {
+          if (keySetting.required) {
+            throw new NoUserInputError(keySetting.label || "API Key");
+          }
+        } else {
+          axiosConfig.headers = {
+            ...axiosConfig.headers,
+            Authorization: `Bearer ${apiKey}`,
+            Accept: "application/json",
+            origin: this.url,
+          };
+        }
+      }
+    }
+
+    return super.request<T>(axiosConfig, checkLogin);
+  }
+
   // 可能会出现匹配到多个优惠 tag 的情况（比如站免），二次处理以只保留最高优惠类型 tag
   protected override parseTorrentRowForTags(
     torrent: Partial<ITorrent>,

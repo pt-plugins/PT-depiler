@@ -17,7 +17,6 @@
  *    再尽力用登录态的资料页补充 HTML 才有的字段（失败不影响核心数据）。
  */
 import urlJoin from "url-join";
-import type { AxiosRequestConfig, AxiosResponse } from "axios";
 import { toMerged } from "es-toolkit";
 
 import Unit3D, {
@@ -220,28 +219,6 @@ export const siteMetadata: ISiteMetadata = {
 };
 
 export default class DesiTorrents extends Unit3D {
-  public override async request<T>(
-    axiosConfig: AxiosRequestConfig,
-    checkLogin: boolean = true,
-  ): Promise<AxiosResponse<T>> {
-    // Unit3D 的 `api/*` 是 auth:api（Laravel token driver），浏览器 Cookie 对它们无效，
-    // 必须带个人 API Key；也只在这些请求上附带凭据，避免泄漏到 HTML 页面与下载跳转。
-    if ((axiosConfig.url ?? "").startsWith("/api/")) {
-      const token = this.userConfig.inputSetting?.token?.trim();
-      if (!token) {
-        throw new NoUserInputError("API Key");
-      }
-
-      axiosConfig.headers = {
-        ...axiosConfig.headers,
-        Authorization: `Bearer ${token}`,
-        Accept: "application/json",
-      };
-    }
-
-    return super.request<T>(axiosConfig, checkLogin);
-  }
-
   public override async getUserInfoResult(lastUserInfo: Partial<IUserInfo> = {}): Promise<IUserInfo> {
     let flushUserInfo: IUserInfo = {
       status: EResultParseStatus.unknownError,

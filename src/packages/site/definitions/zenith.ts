@@ -10,11 +10,10 @@
  * - Yata-Dash（2026-09-05 更新，Zenith Staff 2026-07-07 批准）：站点为 Ratioless（晋级要求见下方
  *   levelRequirements，来自其 groups 的真实 requirements）；Staff 于 2026-07 扩容了 /api/user。
  */
-import { NoUserInputError, type IAdvancedSearchRequestConfig, type ISiteMetadata } from "../types";
-import Unit3D, { SchemaMetadata } from "../schemas/Unit3D.ts";
+import { type IAdvancedSearchRequestConfig, type ISiteMetadata } from "../types";
+import { SchemaMetadata } from "../schemas/Unit3D.ts";
 import { buildCategoryOptionsFromDict } from "../utils.ts";
 import { set } from "es-toolkit/compat";
-import type { AxiosRequestConfig, AxiosResponse } from "axios";
 
 const categoryMap: Record<number, string> = {
   1: "Movie",
@@ -196,24 +195,4 @@ function getRowValue(row: object, path: string): unknown {
     current = (current as Record<string, unknown>)[key];
   }
   return current;
-}
-
-export default class Zenith extends Unit3D {
-  public override async request<T>(
-    axiosConfig: AxiosRequestConfig,
-    checkLogin: boolean = true,
-  ): Promise<AxiosResponse<T>> {
-    const token = this.userConfig.inputSetting?.token;
-    if (!token) {
-      throw new NoUserInputError("API Key"); // 未填写 API Key 时直接拦截，避免请求被误判为需要登录
-    }
-
-    axiosConfig.headers = {
-      ...axiosConfig.headers,
-      Authorization: `Bearer ${token}`, // Jackett 实证：Authorization: Bearer <apikey>
-      origin: this.url,
-    };
-
-    return super.request<T>(axiosConfig, checkLogin);
-  }
 }

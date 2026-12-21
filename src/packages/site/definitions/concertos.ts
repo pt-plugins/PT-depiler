@@ -6,14 +6,7 @@
  * 站点为 UNIT3D 9.1.7：配置了 API Key 时搜索走 /api/torrents/filter，未配置时解析页面 HTML 搜索结果。
  * 首页列表与用户信息选择器按站点改版覆写。
  */
-import type { AxiosRequestConfig, AxiosResponse } from "axios";
-import {
-  NoUserInputError,
-  type ISearchConfig,
-  type ISearchEntryRequestConfig,
-  type ISearchResult,
-  type ISiteMetadata,
-} from "../types";
+import { type ISearchConfig, type ISearchEntryRequestConfig, type ISearchResult, type ISiteMetadata } from "../types";
 import Unit3D, { SchemaMetadata } from "../schemas/Unit3D.ts";
 
 // 未配置 API Key 时使用的 HTML 搜索结果解析
@@ -261,25 +254,5 @@ export default class Concertos extends Unit3D {
     }
 
     return super.getSearchResult(keywords, searchEntry);
-  }
-
-  public override async request<T>(
-    axiosConfig: AxiosRequestConfig,
-    checkLogin: boolean = true,
-  ): Promise<AxiosResponse<T>> {
-    // 只向站点 API 搜索请求发送 API Key，不将凭据附在用户页面或种子下载请求上。
-    if (axiosConfig.url === "/api/torrents/filter") {
-      const apiKey = this.userConfig.inputSetting?.apikey?.trim();
-      if (!apiKey) {
-        throw new NoUserInputError("API Key");
-      }
-      axiosConfig.headers = {
-        ...axiosConfig.headers,
-        Authorization: `Bearer ${apiKey}`,
-        Accept: "application/json",
-      };
-    }
-
-    return super.request<T>(axiosConfig, checkLogin);
   }
 }

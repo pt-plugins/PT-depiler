@@ -18,9 +18,8 @@
  * （响应头带 Cloudflare）。⚠️ 无账号，选择器与参数取自 Jackett 定义，**未经真机搜索验证**；
  * API Key 在 My Settings → API Key 页生成（见下方 hint）。
  */
-import type { AxiosRequestConfig, AxiosResponse } from "axios";
-import { NoUserInputError, type ISearchCategoryOptions, type ISiteMetadata } from "../types";
-import Unit3D, { SchemaMetadata } from "../schemas/Unit3D.ts";
+import { type ISearchCategoryOptions, type ISiteMetadata } from "../types";
+import { SchemaMetadata } from "../schemas/Unit3D.ts";
 
 // 取自 Jackett seedcore-api.yml 的 categorymappings（该表注明来自 torznab caps）
 const categories: ISearchCategoryOptions[] = [
@@ -109,25 +108,3 @@ export const siteMetadata: ISiteMetadata = {
     },
   },
 };
-
-export default class SeedCore extends Unit3D {
-  public override async request<T>(
-    axiosConfig: AxiosRequestConfig,
-    checkLogin: boolean = true,
-  ): Promise<AxiosResponse<T>> {
-    // 只向 API 搜索请求发送 Token，不把凭据附到用户页 / 下载请求上
-    if (axiosConfig.url === "/api/torrents/filter") {
-      const token = this.userConfig.inputSetting?.apikey?.trim();
-      if (!token) {
-        throw new NoUserInputError("API Key");
-      }
-      axiosConfig.headers = {
-        ...axiosConfig.headers,
-        Authorization: `Bearer ${token}`,
-        Accept: "application/json",
-      };
-    }
-
-    return super.request<T>(axiosConfig, checkLogin);
-  }
-}
