@@ -1,6 +1,7 @@
 import { shallowRef, toValue } from "vue";
 import type { TSupportSocialSite } from "@ptd/social";
 import type BittorrentSite from "@ptd/site/schemas/AbstractBittorrentSite.ts";
+import type { TContentScriptPosition } from "@/shared/types.ts";
 
 import { sendMessage } from "@/messages.ts";
 import { useRuntimeStore } from "@/options/stores/runtime.ts";
@@ -11,6 +12,7 @@ export const siteInstance = shallowRef<BittorrentSite>();
 export interface IPtdData {
   siteId?: string;
   socialSite?: TSupportSocialSite;
+  position?: TContentScriptPosition;
   [key: string]: any;
 }
 

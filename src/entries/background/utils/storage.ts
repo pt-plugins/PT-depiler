@@ -9,6 +9,7 @@ import {
   TSearchResultSnapshotStorageSchema,
   TKeepUploadTaskStorageSchema,
   TTorrentFavoriteStorageSchema,
+  TContentScriptPositionStorageSchema,
 } from "@/shared/types.ts";
 
 export interface IExtensionStorageSchema {
@@ -21,6 +22,7 @@ export interface IExtensionStorageSchema {
   searchResultSnapshot: TSearchResultSnapshotStorageSchema; // 用于存储搜索结果快照
   keepUploadTask: TKeepUploadTaskStorageSchema; // 用于存储辅种任务
   torrentFavorite: TTorrentFavoriteStorageSchema; // 用于存储种子收藏
+  contentScriptPosition: TContentScriptPositionStorageSchema; // 用于存储 content-script 拖拽后的位置（不进备份）
 }
 
 export type TExtensionStorageKey = keyof IExtensionStorageSchema;

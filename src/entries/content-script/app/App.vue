@@ -1,12 +1,18 @@
 <script setup lang="ts">
-import { provide, useTemplateRef, ref, shallowReactive, computed, withModifiers } from "vue";
+import { provide, useTemplateRef, ref, shallowReactive, computed, withModifiers, onMounted } from "vue";
 import { useI18n } from "vue-i18n";
-import { useDraggable } from "@vueuse/core";
+import { useDraggable, useEventListener } from "@vueuse/core";
+import type { Anchor } from "vuetify";
 import { type ITorrent } from "@ptd/site";
 
 import { sendMessage } from "@/messages.ts";
 import { useConfigStore } from "@/options/stores/config.ts";
 import { useRuntimeStore } from "@/options/stores/runtime.ts";
+import {
+  DEFAULT_CONTENT_SCRIPT_INIT_POSITION,
+  isContentScriptPositionInViewport,
+  resolveContentScriptAnchor,
+} from "@/shared/utils/contentScriptPosition.ts";
 
 import { REMOTE_DOWNLOAD_DIALOG_DATA_KEY, usePtdData } from "./injectionKeys.ts";
 import type { IRemoteDownloadDialogData } from "./types.ts";
@@ -25,54 +31,85 @@ const ptdData = usePtdData();
 const el = useTemplateRef<HTMLElement>("el");
 provide("app", el);
 
-// 记录一下与右边界和下边界的距离
-const rightX = ref<number>(0);
-const bottomY = ref<number>(0);
-
 const openSpeedDial = ref<boolean>(false);
 const { x, y, style } = useDraggable(el, {
   preventDefault: true,
   initialValue: { x: -100, y: -100 }, // Default position off-screen
   onEnd: ({ x, y }) => {
-    configStore.updateContentScriptPosition(x, y);
-    const { clientWidth, clientHeight } = document.documentElement;
-    rightX.value = clientWidth - x;
-    bottomY.value = clientHeight - y;
+    const position = { x, y };
+    // 同步更新页面上下文数据：contentRoot 被站点移除后会用同一个 data 重新挂载
+    ptdData.position = position;
+    const siteKey = ptdData.siteId ?? ptdData.socialSite;
+    if (siteKey) {
+      // 不立即落盘（immediate=false），交给 SW 的 patchExtStorage 按攒批窗口写回
+      sendMessage("patchExtStorage", {
+        ops: [{ storage: "contentScriptPosition", path: [siteKey], value: position }],
+      }).catch(() => {});
+    }
   },
 });
 
-// 监听窗口大小变化，更新位置
-window.addEventListener("resize", () => {
+function getViewportSize() {
   const { clientWidth, clientHeight } = document.documentElement;
+  return { width: clientWidth, height: clientHeight };
+}
 
-  x.value = clientWidth - rightX.value; // 右侧吸附
-  if (x.value > clientWidth - 50 || x.value < 0) {
-    x.value = clientWidth - 100; // 确保不会超出右边界
-  }
-  rightX.value = clientWidth - x.value;
+function getElementSize() {
+  const rect = el.value?.getBoundingClientRect();
+  return { width: rect?.width || 64, height: rect?.height || 64 };
+}
 
-  y.value = clientHeight - bottomY.value; // 底部吸附
-  if (y.value > clientHeight - 50 || y.value < 0) {
-    y.value = clientHeight - 100; // 确保不会超出下边界
+function getInitPosition(): Anchor {
+  return configStore.contentScript?.initPosition ?? DEFAULT_CONTENT_SCRIPT_INIT_POSITION;
+}
+
+/** 按 initPosition 重置按钮位置（不写回动态位置存储） */
+function resetToInitPosition(anchor: Anchor = getInitPosition()) {
+  const position = resolveContentScriptAnchor(anchor, getViewportSize(), getElementSize());
+  x.value = position.x;
+  y.value = position.y;
+  ptdData.position = anchor; // 重挂载后沿用重置后的初始位置
+}
+
+function applyInitialPosition() {
+  const viewport = getViewportSize();
+  const element = getElementSize();
+  const storedPosition = ptdData.position;
+
+  if (
+    storedPosition &&
+    typeof storedPosition === "object" &&
+    isContentScriptPositionInViewport(storedPosition, viewport, element)
+  ) {
+    x.value = storedPosition.x;
+    y.value = storedPosition.y;
+    return;
   }
-  bottomY.value = clientHeight - y.value;
+
+  const anchor = typeof storedPosition === "string" ? storedPosition : getInitPosition();
+  resetToInitPosition(anchor);
+}
+
+// 视窗大小变化：仅当当前坐标超出视窗范围时，按 initPosition 重置位置
+useEventListener(window, "resize", () => {
+  const position = { x: x.value, y: y.value };
+  if (!isContentScriptPositionInViewport(position, getViewportSize(), getElementSize())) {
+    resetToInitPosition();
+  }
 });
 
-// 由于App.vue是整个应用的根组件，此时 configStore 等 pinia store 可能还未初始化完成，所以需要监听 $onReady
-configStore.$onReady(() => {
+// configStore 异步恢复完成后，初始化展开状态与按钮位置
+onMounted(async () => {
+  await configStore.$onReady();
   openSpeedDial.value = configStore.contentScript?.defaultOpenSpeedDial ?? false;
 
   if (openSpeedDial.value) {
     updatePageType(ptdData).catch(() => {});
   }
 
-  let { x: storeX = -100, y: storeY = -100 } = configStore.contentScript?.position ?? {};
-  let { clientWidth, clientHeight } = document.documentElement;
-
-  x.value = storeX <= 0 || storeX > clientWidth - 50 ? clientWidth - 100 : storeX; // Default to right side
-  y.value = storeY <= 0 || storeY > clientHeight - 50 ? clientHeight - 100 : storeY; // Default to bottom
-  rightX.value = clientWidth - x.value;
-  bottomY.value = clientHeight - y.value;
+  // 等一帧让 shadow DOM 里的样式表生效，Anchor 定位依赖按钮的实际宽高
+  await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+  applyInitialPosition();
 });
 
 const remoteDownloadDialogData = shallowReactive<IRemoteDownloadDialogData>({

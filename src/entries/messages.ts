@@ -47,6 +47,7 @@ export interface ITorrentInfoForVerification {
 }
 
 import type { TExtensionStorageKey, IExtensionStorageSchema, TPatchExtStorageOp } from "@/background/utils/storage.ts";
+import type { TContentScriptPosition } from "@/shared/types.ts";
 import {
   ILoggerItem,
   IRestoreOptions,
@@ -74,7 +75,8 @@ import { isDebug } from "~/helper.ts";
  * 命中哪类页面就按哪类挂载，`null` 表示不注入。
  */
 export type TContentScriptPageMatch =
-  { type: "social"; socialSite: TSupportSocialSite$1 } | { type: "site"; siteId: TSiteID };
+  | { type: "social"; socialSite: TSupportSocialSite$1; position: TContentScriptPosition }
+  | { type: "site"; siteId: TSiteID; position: TContentScriptPosition };
 
 type TMessageMap = Record<string, (data: any) => any>;
 
@@ -118,8 +120,9 @@ interface ProtocolMap extends TMessageMap {
   /**
    * content-script 引导唯一的页面判定：一次消息同时回答「该 URL 属于哪类页面」与「是否注入」。
    *
-   * - `{ type: "social", socialSite }`：命中已启用的社交站点，按社交页面挂载
-   * - `{ type: "site", siteId }`：命中已添加且未被例外站点规则排除的站点，按站点页面挂载
+   * - `{ type: "social", socialSite, position }`：命中已启用的社交站点，按社交页面挂载
+   * - `{ type: "site", siteId, position }`：命中已添加且未被例外站点规则排除的站点，按站点页面挂载
+   * - `position`：该站点已存的拖拽坐标 `{ x, y }`；没有则返回 `config.contentScript.initPosition`（Anchor）
    * - `null`：不注入（全局关闭 / 未命中所属站点 / 用户单独关闭了该页面类型）
    */
   matchContentScriptPage(url: string): TContentScriptPageMatch | null;

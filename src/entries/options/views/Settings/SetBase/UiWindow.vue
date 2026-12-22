@@ -1,18 +1,22 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { supportSocialSite } from "@ptd/social";
+import type { Anchor } from "vuetify";
 
 import { supportTheme } from "@/shared/types.ts";
 import { definedLangMetaData } from "@/options/plugins/i18n.ts";
+import { sendMessage } from "@/messages.ts";
 
 import { useConfigStore } from "@/options/stores/config.ts";
 import { useMetadataStore } from "@/options/stores/metadata.ts";
+import { useRuntimeStore } from "@/options/stores/runtime.ts";
 import { isEmpty } from "es-toolkit/compat";
 
 const { t } = useI18n();
 const configStore = useConfigStore();
 const metadataStore = useMetadataStore();
+const runtimeStore = useRuntimeStore();
 
 const tableActionColumnPositionItems = computed(() => [
   { title: t("SetBase.ui.tableActionColumnPositionStart"), value: "start" as const },
@@ -22,6 +26,45 @@ const tableActionColumnPositionItems = computed(() => [
 const socialSiteItems = computed(() =>
   supportSocialSite.map((site) => ({ title: t(`SetBase.ui.socialSiteName.${site}`), value: site })),
 );
+
+// 只提供物理方向（left / right / top / bottom / center），不使用逻辑方向 start / end
+const contentScriptInitPositionOptions: { value: Anchor; key: string }[] = [
+  { value: "top left", key: "topLeft" },
+  { value: "top center", key: "topCenter" },
+  { value: "top right", key: "topRight" },
+  { value: "left center", key: "leftCenter" },
+  { value: "center", key: "center" },
+  { value: "right center", key: "rightCenter" },
+  { value: "bottom left", key: "bottomLeft" },
+  { value: "bottom center", key: "bottomCenter" },
+  { value: "bottom right", key: "bottomRight" },
+];
+
+const contentScriptInitPositionItems = computed(() =>
+  contentScriptInitPositionOptions.map(({ value, key }) => ({
+    title: t(`SetBase.ui.initPositionItems.${key}`),
+    value,
+  })),
+);
+
+const isResettingContentScriptPosition = ref(false);
+
+async function resetContentScriptPosition() {
+  if (isResettingContentScriptPosition.value) {
+    return;
+  }
+  isResettingContentScriptPosition.value = true;
+  try {
+    // 空 path 表示整份替换：清空所有站点记住的拖拽位置，之后各站点按 initPosition 显示
+    await sendMessage("patchExtStorage", {
+      ops: [{ storage: "contentScriptPosition", path: [], value: {} }],
+      immediate: true,
+    });
+    runtimeStore.showSnackbar(t("SetBase.ui.resetPositionSuccess"), { color: "success" });
+  } finally {
+    isResettingContentScriptPosition.value = false;
+  }
+}
 
 function initContentScriptExceptionSites() {
   Object.keys(metadataStore.sites).forEach((site) => {
@@ -244,6 +287,36 @@ defineExpose({
               hide-details
               :label="t('SetBase.ui.enableFadeEffect')"
             />
+
+            <v-row density="compact" align="center" class="mt-1">
+              <v-col cols="12" sm="8" class="py-1">
+                <v-select
+                  v-model="configStore.contentScript.initPosition"
+                  :items="contentScriptInitPositionItems"
+                  :label="t('SetBase.ui.initPosition')"
+                  density="compact"
+                  hide-details
+                />
+              </v-col>
+              <v-col cols="12" sm="auto" class="py-1">
+                <v-tooltip location="bottom" max-width="400">
+                  <template #activator="{ props }">
+                    <v-btn
+                      v-bind="props"
+                      color="warning"
+                      variant="tonal"
+                      prepend-icon="mdi-restore"
+                      :loading="isResettingContentScriptPosition"
+                      @click="resetContentScriptPosition"
+                    >
+                      {{ t("SetBase.ui.resetPosition") }}
+                    </v-btn>
+                  </template>
+                  {{ t("SetBase.ui.resetPositionNote") }}
+                </v-tooltip>
+              </v-col>
+            </v-row>
+
             <v-divider />
           </v-col>
         </v-row>
