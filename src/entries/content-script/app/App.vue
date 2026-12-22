@@ -2,12 +2,12 @@
 import { provide, useTemplateRef, ref, shallowReactive, computed, withModifiers, onMounted } from "vue";
 import { useI18n } from "vue-i18n";
 import { useDraggable, useEventListener } from "@vueuse/core";
-import type { Anchor } from "vuetify";
 import { type ITorrent } from "@ptd/site";
 
 import { sendMessage } from "@/messages.ts";
 import { useConfigStore } from "@/options/stores/config.ts";
 import { useRuntimeStore } from "@/options/stores/runtime.ts";
+import type { TContentScriptAnchor } from "@/shared/types.ts";
 import {
   DEFAULT_CONTENT_SCRIPT_INIT_POSITION,
   isContentScriptPositionInViewport,
@@ -59,12 +59,12 @@ function getElementSize() {
   return { width: rect?.width || 64, height: rect?.height || 64 };
 }
 
-function getInitPosition(): Anchor {
+function getInitPosition(): TContentScriptAnchor {
   return configStore.contentScript?.initPosition ?? DEFAULT_CONTENT_SCRIPT_INIT_POSITION;
 }
 
 /** 按 initPosition 重置按钮位置（不写回动态位置存储） */
-function resetToInitPosition(anchor: Anchor = getInitPosition()) {
+function resetToInitPosition(anchor: TContentScriptAnchor = getInitPosition()) {
   const position = resolveContentScriptAnchor(anchor, getViewportSize(), getElementSize());
   x.value = position.x;
   y.value = position.y;
@@ -107,7 +107,7 @@ onMounted(async () => {
     updatePageType(ptdData).catch(() => {});
   }
 
-  // 等一帧让 shadow DOM 里的样式表生效，Anchor 定位依赖按钮的实际宽高
+  // 等一帧让 shadow DOM 里的样式表生效，初始位置定位依赖按钮的实际宽高
   await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
   applyInitialPosition();
 });

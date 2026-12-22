@@ -2,9 +2,8 @@
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { supportSocialSite } from "@ptd/social";
-import type { Anchor } from "vuetify";
 
-import { supportTheme } from "@/shared/types.ts";
+import { supportTheme, type TContentScriptAnchor } from "@/shared/types.ts";
 import { definedLangMetaData } from "@/options/plugins/i18n.ts";
 import { sendMessage } from "@/messages.ts";
 
@@ -27,17 +26,17 @@ const socialSiteItems = computed(() =>
   supportSocialSite.map((site) => ({ title: t(`SetBase.ui.socialSiteName.${site}`), value: site })),
 );
 
-// 只提供物理方向（left / right / top / bottom / center），不使用逻辑方向 start / end
-const contentScriptInitPositionOptions: { value: Anchor; key: string }[] = [
-  { value: "top left", key: "topLeft" },
-  { value: "top center", key: "topCenter" },
-  { value: "top right", key: "topRight" },
+// 值为 `<horizontal> <vertical>`，只提供物理方向
+const contentScriptInitPositionOptions: { value: TContentScriptAnchor; key: string }[] = [
+  { value: "left top", key: "topLeft" },
+  { value: "center top", key: "topCenter" },
+  { value: "right top", key: "topRight" },
   { value: "left center", key: "leftCenter" },
-  { value: "center", key: "center" },
+  { value: "center center", key: "center" },
   { value: "right center", key: "rightCenter" },
-  { value: "bottom left", key: "bottomLeft" },
-  { value: "bottom center", key: "bottomCenter" },
-  { value: "bottom right", key: "bottomRight" },
+  { value: "left bottom", key: "bottomLeft" },
+  { value: "center bottom", key: "bottomCenter" },
+  { value: "right bottom", key: "bottomRight" },
 ];
 
 const contentScriptInitPositionItems = computed(() =>

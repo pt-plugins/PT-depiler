@@ -122,7 +122,7 @@ interface ProtocolMap extends TMessageMap {
    *
    * - `{ type: "social", socialSite, position }`：命中已启用的社交站点，按社交页面挂载
    * - `{ type: "site", siteId, position }`：命中已添加且未被例外站点规则排除的站点，按站点页面挂载
-   * - `position`：该站点已存的拖拽坐标 `{ x, y }`；没有则返回 `config.contentScript.initPosition`（Anchor）
+   * - `position`：该站点已存的拖拽坐标 `{ x, y }`；没有则返回 `config.contentScript.initPosition`
    * - `null`：不注入（全局关闭 / 未命中所属站点 / 用户单独关闭了该页面类型）
    */
   matchContentScriptPage(url: string): TContentScriptPageMatch | null;
