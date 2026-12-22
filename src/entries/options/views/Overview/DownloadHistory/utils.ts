@@ -23,11 +23,46 @@ export const tableCustomFilter = useTableCustomFilter({
 
 // 使用 setTimeout 监听下载状态变化
 const watchingMap = reactive<Record<TTorrentDownloadKey, number>>({});
+const isActiveDownloadStatus = (status: ITorrentDownloadMetadata["downloadStatus"]) =>
+  status === "downloading" || status === "pending";
+
 function watchDownloadHistory(downloadHistoryId: TTorrentDownloadKey) {
   watchingMap[downloadHistoryId] = setTimeout(async () => {
-    const history = await sendMessage("getDownloadHistoryById", downloadHistoryId);
-    downloadHistory.value[downloadHistoryId] = history;
-    if (history.downloadStatus == "downloading" || history.downloadStatus == "pending") {
+    let history: ITorrentDownloadMetadata | undefined;
+    try {
+      history = await sendMessage("getDownloadHistoryById", downloadHistoryId);
+    } catch (e) {
+      console.error(`[PTD] Failed to refresh download history #${downloadHistoryId}:`, e);
+      delete watchingMap[downloadHistoryId];
+      return;
+    }
+
+    // 轮询期间列表可能已被刷新/删除，此时不要用旧请求的结果把记录写回来
+    const current = downloadHistory.value[downloadHistoryId];
+    if (!current) {
+      delete watchingMap[downloadHistoryId];
+      return;
+    }
+
+    if (!history) {
+      // 记录在轮询期间被删除：从列表移除并停止轮询
+      const remaining = { ...downloadHistory.value };
+      delete remaining[downloadHistoryId];
+      downloadHistory.value = remaining;
+      tableCustomFilter.buildAdvanceItemPropsFn();
+      delete watchingMap[downloadHistoryId];
+      return;
+    }
+
+    const statusChanged = current.downloadStatus !== history.downloadStatus;
+    // shallowRef 不会追踪属性级写入，必须替换整个对象才能触发表格重新计算
+    downloadHistory.value = { ...downloadHistory.value, [downloadHistoryId]: history };
+    if (statusChanged) {
+      // downloadStatus 是高级筛选的可选值，状态变化后同步重建候选项
+      tableCustomFilter.buildAdvanceItemPropsFn();
+    }
+
+    if (isActiveDownloadStatus(history.downloadStatus)) {
       watchDownloadHistory(downloadHistoryId);
     } else {
       delete watchingMap[downloadHistoryId];
@@ -48,13 +83,15 @@ function loadDownloadHistory() {
 
   sendMessage("getDownloadHistory", undefined)
     .then((history: ITorrentDownloadMetadata[]) => {
-      downloadHistory.value = {}; // 清空目前的下载记录
+      const nextHistory: Record<TTorrentDownloadKey, ITorrentDownloadMetadata> = {};
       history.forEach((item) => {
-        downloadHistory.value[item.id!] = item;
-        if (item.downloadStatus == "downloading" || item.downloadStatus == "pending") {
+        nextHistory[item.id!] = item;
+        if (isActiveDownloadStatus(item.downloadStatus)) {
           watchDownloadHistory(item.id!);
         }
       });
+      // 整体替换引用，确保 computed（表格 / 高级筛选）能感知这次刷新
+      downloadHistory.value = nextHistory;
       tableCustomFilter.buildAdvanceItemPropsFn();
     })
     .catch(() => {});
