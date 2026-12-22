@@ -238,6 +238,17 @@ export const siteMetadata: ISiteMetadata = {
     },
   ],
 
+  detail: {
+    ...SchemaMetadata.detail,
+    selectors: {
+      ...SchemaMetadata.detail!.selectors,
+      title: {
+        ...SchemaMetadata.detail!.selectors!.title,
+        selector: [".meta-wrapper > h1.text-center", "h1.torrent__name", "html > body > title"],
+      },
+    },
+  },
+
   userInfo: {
     ...SchemaMetadata.userInfo,
     selectors: {
