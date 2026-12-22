@@ -12,6 +12,7 @@ import {
   type IUserInfo,
   NeedLoginError,
   CFBlockedError,
+  NoUserInputError,
 } from "../types.ts";
 import {
   buildCategoryOptionsFromList,
@@ -122,7 +123,13 @@ export const siteMetadata: ISiteMetadata = {
     {
       name: "apiKey",
       label: "API Key",
-      hint: "可选；在 Anthelion Settings → API Keys 中生成，至少勾选 User 权限。填写后用户统计改用 API 获取",
+      hint: "可选；在 Anthelion Settings → API Keys 中生成，至少勾选 User 权限。填写后用户统计改用 API 获取。首次使用 API 且没有历史缓存时，还需填写下面的用户名 / 用户 ID。",
+      required: false,
+    },
+    {
+      name: "username",
+      label: "用户名 / 用户 ID（API 首次使用）",
+      hint: "可选；仅在 API 模式下尚无历史缓存时需要填写一次，成功后会自动复用缓存。",
       required: false,
     },
   ],
@@ -407,18 +414,24 @@ export const siteMetadata: ISiteMetadata = {
 };
 
 export default class Anthelion extends Gazelle {
-  private async getAnthelionApiUsername(lastUserInfo: Partial<IUserInfo>): Promise<string> {
+  private getAnthelionApiIdentity(lastUserInfo: Partial<IUserInfo>): {
+    type: "id" | "username";
+    user: string;
+  } {
     const cachedName = typeof lastUserInfo.name === "string" ? lastUserInfo.name.trim() : "";
-    if (cachedName) return cachedName;
+    if (cachedName) return { type: "username", user: cachedName };
 
-    const { data: indexDocument } = await this.request<Document>({ url: "/index.php", responseType: "document" });
-    const nameSelector = this.metadata.userInfo?.selectors?.name;
-    const name = nameSelector ? this.getFieldData(indexDocument, nameSelector) : undefined;
-    if (typeof name !== "string" || !name.trim()) {
-      throw new Error("Unable to determine the Anthelion username for the API request");
+    const cachedId = String(lastUserInfo.id ?? "").trim();
+    if (cachedId) return { type: "id", user: cachedId };
+
+    const configuredUser = String(this.userConfig.inputSetting?.username ?? "").trim();
+    if (!configuredUser) {
+      throw new NoUserInputError("Anthelion 用户名 / 用户 ID");
     }
 
-    return name.trim();
+    return /^\d+$/.test(configuredUser)
+      ? { type: "id", user: configuredUser }
+      : { type: "username", user: configuredUser };
   }
 
   private async getUserInfoFromAnthelionApi(lastUserInfo: Partial<IUserInfo>): Promise<IUserInfo> {
@@ -433,16 +446,16 @@ export default class Anthelion extends Gazelle {
 
     try {
       const apiKey = this.userConfig.inputSetting?.apiKey?.trim();
-      const userName = await this.getAnthelionApiUsername(lastUserInfo);
+      const identity = this.getAnthelionApiIdentity(lastUserInfo);
       // Anthelion's API authenticates with the api_key query parameter and
-      // selects the account by username.
+      // selects the account by id or username.
       const { data } = await this.request<IAnthelionApiResponse>({
         url: "/api.php",
         params: {
           action: "user",
           method: "getuserinfo",
-          type: "username",
-          user: userName,
+          type: identity.type,
+          user: identity.user,
           api_key: apiKey,
         },
         responseType: "json",
@@ -512,6 +525,8 @@ export default class Anthelion extends Gazelle {
         flushUserInfo.status = EResultParseStatus.CFBlocked;
       } else if (error instanceof NeedLoginError) {
         flushUserInfo.status = EResultParseStatus.needLogin;
+      } else if (error instanceof NoUserInputError) {
+        flushUserInfo.status = EResultParseStatus.noUserInput;
       }
     }
 
