@@ -43,6 +43,9 @@ export const selectorSearchStatus: IElementQuery = {
   ],
 };
 
+const baseUserDetailsFields =
+  SchemaMetadata.userInfo.process!.find((item) => item.requestConfig.url === "/userdetails.php")?.fields ?? [];
+
 export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
 
@@ -187,8 +190,13 @@ export const siteMetadata: ISiteMetadata = {
         filters: [{ name: "parseNumber" }],
       },
     },
+    // v2 首页 /index.php 会跳转到 /v2/ SPA；经典 /userdetails.php 不带 id 即返回当前登录用户的资料页，
+    // 可一次取到 id 与其余字段，无需再请求首页或依赖缓存的 id。
     process: [
-      ...SchemaMetadata.userInfo.process!.filter((item) => item.requestConfig.url !== "/mybonus.php"),
+      {
+        requestConfig: { url: "/userdetails.php", responseType: "document" },
+        fields: ["id", ...baseUserDetailsFields],
+      },
       {
         requestConfig: { url: "/bonus.php", params: { show: "description" }, responseType: "document" },
         fields: ["bonusPerHour"],
