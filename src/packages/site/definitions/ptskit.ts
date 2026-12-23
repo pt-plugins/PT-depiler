@@ -3,7 +3,8 @@
  * Vue SPA + REST API（issue #1841）。旧定义 id 保持不变，旧域名移入 legacyUrls。
  *
  * 新站 API 约定（来自前端 bundle 与 issue #1841 中的响应样本）：
- *  - 浏览器登录态 Cookie 先换取 GET /session/token 返回的 API Token；
+ *  - 站点设置中填写的个人 API Token 优先直连；未填写时由浏览器登录态 Cookie
+ *    向 GET /session/token 换取临时 Token；
  *  - 所有 /api/* 请求需带 `Authorization: Bearer <token>`，响应为 `{ code, data, message }`；
  *  - 搜索 GET /api/torrents（params: page/per_page/area/search/sort/order/promotion/category/tags）；
  *  - 用户信息 GET /api/auth/me -> GET /api/users/{id}。
@@ -133,6 +134,15 @@ export const siteMetadata: ISiteMetadata = {
   // 成人站，全部写 rot13；旧 PTSkit 域名保留在 legacyUrls。
   urls: ["uggcf://jjj.fgntrnobir.gbc/"],
   legacyUrls: ["uggcf://jjj.cgfxvg.pbz/", "uggcf://jjj.cgfxvg.bet/", "uggcf://jjj.cgfxvg.arg/"],
+
+  userInputSettingMeta: [
+    {
+      name: "apiToken",
+      label: "API Token",
+      hint: "可选；在站点「安全设定 → API Token」中生成并填入（Token 只在创建时显示一次）。填写后优先使用该 Token 调用 API，留空则继续使用浏览器登录态。",
+      required: false,
+    },
+  ],
 
   category: [
     {
@@ -460,10 +470,16 @@ export default class StageAbove extends PrivateSite {
   private apiToken?: string;
 
   /**
-   * 浏览器登录态 Cookie 通过 GET /session/token 换取 API Bearer Token。
+   * 优先使用站点设置中的个人 API Token；未填写时再由浏览器登录态 Cookie
+   * 通过 GET /session/token 换取临时 API Bearer Token。
    * 调用 super.request 以避免再次进入本类对 /api 的分支。
    */
   private async getApiToken(force: boolean = false): Promise<string> {
+    const configuredToken = String(this.userConfig.inputSetting?.apiToken ?? "").trim();
+    if (configuredToken) {
+      return configuredToken;
+    }
+
     if (!force && this.apiToken) {
       return this.apiToken;
     }
