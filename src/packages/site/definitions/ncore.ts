@@ -3,7 +3,43 @@
  * @PDSDefinitions https://github.com/mantou568/pre-dessert-sites/blob/main/site_config/sites/ncore.json
  */
 import type { ISiteMetadata } from "../types";
-import { parseTimeToLiveToDate } from "../utils/datetime.ts";
+import { buildCategoryOptionsFromDict } from "../utils.ts";
+import { parseTimeToLiveToDate, parseTimeWithZone } from "../utils/datetime.ts";
+
+// 取自 Jackett ncore.yml 的 categorymappings（tipus 为站内分类代码）
+const categoryMap: Record<string, string> = {
+  ebook: "E-book/Eng",
+  ebook_hun: "E-book/Hun",
+  console: "Játék/Console",
+  game_iso: "Játék/ISO",
+  game_rip: "Játék/Rip",
+  xvid_hun: "Film/SD/Hun",
+  xvid: "Film/SD/Eng",
+  dvd_hun: "Film/DVD/Hun",
+  dvd: "Film/DVD/Eng",
+  dvd9_hun: "Film/Dvd9/Hun",
+  dvd9: "Film/Dvd9/Eng",
+  hd_hun: "Film/HD/Hun",
+  hd: "Film/HD/Eng",
+  xvidser: "Sorozat/SD/Eng",
+  xvidser_hun: "Sorozat/SD/Hun",
+  dvdser: "Sorozat/DVDR/Eng",
+  dvdser_hun: "Sorozat/DVDR/Hun",
+  hdser: "Sorozat/HD/Eng",
+  hdser_hun: "Sorozat/HD/Hun",
+  mp3_hun: "Zene/MP3/Hun",
+  mp3: "Zene/MP3/Eng",
+  lossless_hun: "Zene/Lossless/Hun",
+  lossless: "Zene/Lossless/Eng",
+  clip: "Zene/Klip",
+  iso: "Win/Program/ISO",
+  misc: "Win/Program/Rip",
+  mobil: "Win/Program/Rip",
+  xxx_xvid: "XXX/Film/SD",
+  xxx_dvd: "XXX/DVDR",
+  xxx_hd: "XXX/HD",
+  xxx_imageset: "XXX/Kép",
+};
 
 export const siteMetadata: ISiteMetadata = {
   id: "ncore",
@@ -14,6 +50,94 @@ export const siteMetadata: ISiteMetadata = {
   collaborator: ["haowenwu"],
   type: "private",
   urls: ["uggcf://apber.ceb/"],
+
+  category: [
+    {
+      name: "分类",
+      key: "kivalasztott_tipus",
+      options: buildCategoryOptionsFromDict(categoryMap),
+      cross: { mode: "brackets" },
+    },
+  ],
+
+  search: {
+    keywordPath: "params.mire",
+    requestConfig: {
+      url: "/torrents.php",
+      responseType: "document",
+      params: {
+        miben: "name",
+        tipus: "all_own",
+        "submit.x": 1,
+        "submit.y": 1,
+      },
+    },
+    advanceKeywordParams: {
+      imdb: {
+        requestConfigTransformer: ({ requestConfig: config }) => {
+          if (config?.params?.mire) {
+            config.params.mire = String(config.params.mire).replace(/^tt/i, "");
+            config.params.miben = "imdb";
+          }
+          return config!;
+        },
+      },
+    },
+    requestConfigTransformer: ({ requestConfig }) => {
+      const selected = requestConfig?.params?.kivalasztott_tipus;
+      if (Array.isArray(selected) ? selected.length > 0 : !!selected) {
+        requestConfig!.params.tipus = "kivalasztottak_kozott";
+      }
+      return requestConfig!;
+    },
+    selectors: {
+      rows: { selector: ".box_torrent_all .box_torrent" },
+      category: {
+        selector: ".box_alap_img > a",
+        attr: "href",
+        filters: [{ name: "querystring", args: ["tipus"] }, (cat: string) => categoryMap[cat] ?? cat],
+      },
+      title: {
+        selector: 'div[class^="torrent_txt"] > a',
+        elementProcess: (el: HTMLElement) => {
+          const rawTitle = el.getAttribute("title") ?? el.textContent ?? "";
+          const href = el.closest(".box_torrent")?.querySelector(".box_alap_img > a")?.getAttribute("href") ?? "";
+          const cat = href.match(/[?&]tipus=([^&]+)/)?.[1] ?? "";
+          return /^(xvid|dvd|dvd9|hd|xvidser|dvdser|hdser)_hun$/.test(cat) ? `${rawTitle} HUN` : rawTitle;
+        },
+      },
+      id: {
+        selector: 'div[class^="torrent_txt"] > a',
+        attr: "href",
+        filters: [(href: string) => href.match(/[?&]id=(\d+)/)?.[1] ?? ""],
+      },
+      url: { selector: 'div[class^="torrent_txt"] > a', attr: "href" },
+      // Jackett 将 details 链接转为 ajax.php?action=torrent_drop 作为下载地址
+      link: {
+        selector: 'div[class^="torrent_txt"] > a',
+        attr: "href",
+        filters: [{ name: "replace", args: ["torrents.php?action=details", "ajax.php?action=torrent_drop"] }],
+      },
+      size: { selector: "div.box_meret2", filters: [{ name: "parseSize" }] },
+      seeders: { selector: "div.box_s2", filters: [{ name: "parseNumber" }] },
+      leechers: { selector: "div.box_l2", filters: [{ name: "parseNumber" }] },
+      time: {
+        selector: "div.box_feltoltve2",
+        filters: [
+          (raw: string) => {
+            const m = /(\d{4}-\d{2}-\d{2})\s*(\d{1,2}:\d{2}:\d{2})/.exec(String(raw ?? ""));
+            // Jackett 按 EET（+02:00）解析日期
+            return m ? parseTimeWithZone(`${m[1]} ${m[2]}`, "+0200") : raw;
+          },
+        ],
+      },
+      ext_imdb: {
+        selector: 'a[href*="imdb.com/title/tt"]',
+        attr: "href",
+        filters: [{ name: "replace", args: ["https://dereferer.link/?", ""] }, { name: "extImdbId" }],
+      },
+    },
+  },
 
   userInfo: {
     pickLast: ["id"],
