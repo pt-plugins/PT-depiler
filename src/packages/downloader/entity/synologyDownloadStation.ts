@@ -707,7 +707,7 @@ export default class SynologyDownloadStation extends AbstractBittorrentClient<To
           state,
           dateAdded: task.additional!.detail!.created_time,
           isCompleted,
-          progress: download / task.size,
+          progress: task.size > 0 ? (download / task.size) * 100 : 0,
           savePath: task.additional!.detail!.destination,
           totalSize: task.size,
           ratio: upload / download,

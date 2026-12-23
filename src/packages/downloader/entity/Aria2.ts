@@ -516,7 +516,8 @@ export default class Aria2 extends AbstractBittorrentClient {
   }
 
   private parseRawTorrent(rawTask: rawTask): CTorrent<rawTask> {
-    const progress = rawTask.completedLength / rawTask.totalLength || 0;
+    const totalSize = Number(rawTask.totalLength);
+    const progress = totalSize > 0 ? (Number(rawTask.completedLength) / totalSize) * 100 : 0;
     let state = CTorrentState.unknown;
     switch (rawTask.status) {
       case "active":
@@ -548,7 +549,7 @@ export default class Aria2 extends AbstractBittorrentClient {
       dateAdded: 0, // Aria2 不返回添加时间
       savePath: rawTask.dir,
       state,
-      totalSize: Number(rawTask.totalLength),
+      totalSize,
       totalUploaded: Number(rawTask.uploadLength),
       totalDownloaded: Number(rawTask.completedLength),
       uploadSpeed: Number(rawTask.uploadSpeed),

@@ -334,7 +334,8 @@ export default class UTorrent extends AbstractBittorrentClient<TorrentClientConf
 
     return req.torrents.map((torrent: TorrentData) => {
       const torrentState: number = torrent[1];
-      const progress: number = torrent[4] / 100;
+      // torrent[4] 为千分比（0-1000），换算为 CTorrent.progress 的 0-100 百分比
+      const progress: number = torrent[4] / 10;
       const done = progress >= 100;
       const isCompleted = progress >= 100;
 
