@@ -3,7 +3,12 @@ import { getExtStorage } from "./storage.ts";
 import { stringifyQuery } from "@ptd/utils/url.ts";
 import { getHostFromUrl } from "@ptd/site/utils/html.ts"; // 同 contextMenus：不能用 @ptd/site 主入口，会导致 sw 无法加载
 import { matchSocialPageUrl } from "@ptd/social/pageUrlPatterns.ts"; // 仅引入构建期生成的轻量规则索引，避免把整个 social 包打进 SW
-import type { IConfigPiniaStorageSchema } from "@/shared/types.ts";
+import type {
+  IConfigPiniaStorageSchema,
+  TContentScriptPosition,
+  TContentScriptPositionStorageSchema,
+} from "@/shared/types.ts";
+import { DEFAULT_CONTENT_SCRIPT_INIT_POSITION } from "@/shared/utils/contentScriptPosition.ts";
 
 const optionsPagePath = "/src/entries/options/index.html";
 // tabs.query 的 url 匹配不包含 hash（vue-router 路由），因此该 pattern 会命中 options 页面的任意路由
@@ -124,6 +129,17 @@ onMessage("matchContentScriptPage", async ({ data: url }) => {
     return null;
   }
 
+  const initPosition = configStore?.contentScript?.initPosition ?? DEFAULT_CONTENT_SCRIPT_INIT_POSITION;
+  const contentScriptPositions: TContentScriptPositionStorageSchema =
+    (await getExtStorage("contentScriptPosition")) ?? {};
+  const getPosition = (siteKey: string): TContentScriptPosition => {
+    const position = contentScriptPositions[siteKey];
+    if (position && Number.isFinite(position.x) && Number.isFinite(position.y)) {
+      return position;
+    }
+    return initPosition;
+  };
+
   // 1. 社交站点优先：命中即按社交页面挂载；用户单独关掉的社交站点不挂载，也不再回落到站点匹配
   if (configStore?.contentScript?.enabledAtSocialSite ?? true) {
     const socialSite = matchSocialPageUrl(url);
@@ -133,7 +149,7 @@ onMessage("matchContentScriptPage", async ({ data: url }) => {
         return null;
       }
 
-      return { type: "social", socialSite } as const;
+      return { type: "social", socialSite, position: getPosition(socialSite) } as const;
     }
   }
 
@@ -149,5 +165,5 @@ onMessage("matchContentScriptPage", async ({ data: url }) => {
     metadataStore?.sites?.[siteId]?.allowContentScript === false
   );
 
-  return allowContentScript ? ({ type: "site", siteId } as const) : null;
+  return allowContentScript ? ({ type: "site", siteId, position: getPosition(siteId) } as const) : null;
 });

@@ -26,11 +26,11 @@ sendMessage("matchContentScriptPage", window.location.href)
 
     if (match.type === "social") {
       console.debug(`[PTD] Social site detected: ${match.socialSite}, loading app...`);
-      await loadApp({ socialSite: match.socialSite });
+      await loadApp({ socialSite: match.socialSite, position: match.position });
       return;
     }
 
     console.debug(`[PTD] host found for site: ${match.siteId}, loading app...`);
-    await loadApp({ siteId: match.siteId });
+    await loadApp({ siteId: match.siteId, position: match.position });
   })
   .catch(() => {});

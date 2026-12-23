@@ -5,6 +5,7 @@ import type { TLangCode } from "@/options/plugins/i18n.ts";
 import type { ITimelineUserInfoField } from "@/options/views/Overview/MyData/UserDataTimeline/utils.ts";
 
 import type { TLocalDownloadMethod } from "../common/download.ts";
+import type { TContentScriptAnchor } from "./other.ts";
 
 export const supportTheme = ["auto", "light", "dark"] as const;
 export type supportThemeType = (typeof supportTheme)[number];
@@ -51,7 +52,7 @@ export interface IConfigPiniaStorageSchema {
     disabledSocialSites: TSupportSocialSite[]; // 不显示侧边栏的社交站点（仅在 enabledAtSocialSite 开启时生效）
     allowExceptionSites: boolean; // 是否允许在 contentScript 中排除站点（即站点不显示侧边栏）
 
-    position: { x: number; y: number }; // 图标位置（运行时配置，用户不可以直接编辑）
+    initPosition: TContentScriptAnchor; // 图标初始位置（只使用物理方向；拖拽后的位置另行存储）
 
     applyTheme: boolean; // 是否响应主题样式
     defaultOpenSpeedDial: boolean; // 是否默认打开按钮

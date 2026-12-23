@@ -6,6 +6,7 @@ import { has, unset } from "es-toolkit/compat";
 import { usePreferredDark } from "@vueuse/core";
 
 import type { IConfigPiniaStorageSchema, supportThemeType } from "@/shared/types.ts";
+import { DEFAULT_CONTENT_SCRIPT_INIT_POSITION } from "@/shared/utils/contentScriptPosition.ts";
 
 // oxlint-disable-next-line import/no-cycle — Pinia 跨 store getter 是官方推荐用法，实际访问发生在调用期，静态成环但运行时安全
 import { useMetadataStore } from "./metadata.ts";
@@ -15,6 +16,7 @@ const deprecatedConfigKeys = [
   "myDataTableControl.joinTimeWeekOnly", // 已废弃，使用 joinTimeFormat 替代
   "myDataTableControl.limitLevelNameTdWidth", // 已废弃，由 tableColumnFit 替代
   "searchEntifyControl.limitTorrentTitleTdWidth", // 已废弃，由 tableColumnFit 替代
+  "contentScript.position", // 已废弃，动态位置改存 chrome.storage.local["contentScriptPosition"]
 ];
 
 export const defaultTimelineBackgroundColor = "#455A64";
@@ -103,7 +105,7 @@ export const useConfigStore = defineStore("config", {
       disabledSocialSites: [],
       allowExceptionSites: false,
 
-      position: { x: 0, y: 0 },
+      initPosition: DEFAULT_CONTENT_SCRIPT_INIT_POSITION,
 
       applyTheme: false,
       defaultOpenSpeedDial: false,
@@ -413,12 +415,6 @@ export const useConfigStore = defineStore("config", {
       if (this.saveTableBehavior) {
         this.$save();
       }
-    },
-
-    updateContentScriptPosition(x: number, y: number) {
-      this.contentScript.position.x = x;
-      this.contentScript.position.y = y;
-      this.$save();
     },
   },
 });
