@@ -72,13 +72,20 @@ const formatApiCategory = (category: unknown): string => {
   return values.map((value) => apiCategoryNames[value] ?? value).join(", ");
 };
 
+const apiHtmlEntities: Record<string, string> = {
+  amp: "&",
+  quot: '"',
+  apos: "'",
+  "#39": "'",
+  lt: "<",
+  gt: ">",
+};
+
 const decodeApiEntities = (value: string): string =>
-  value
-    .replace(/&amp;/g, "&")
-    .replace(/&quot;/g, '"')
-    .replace(/&#0*39;|&apos;/g, "'")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">");
+  value.replace(/&(amp|quot|apos|#0*39|lt|gt);/g, (entity, name: string) => {
+    const key = name.startsWith("#") ? "#39" : name;
+    return apiHtmlEntities[key] ?? entity;
+  });
 
 const getApiUrlParam = (value: string, ...keys: string[]): string | undefined => {
   try {
