@@ -198,33 +198,30 @@ export const siteMetadata: ISiteMetadata = {
         requestConfig: { url: "/index.php", responseType: "document" },
         selectors: {
           id: {
-            selector: "a[href*='index.php?page=usercp']:first",
+            selector: "a.hds-me",
             attr: "href",
             filters: [{ name: "querystring", args: ["uid"] }],
           },
-          name: { selector: "td[align='center'][style='text-align:center;']:contains('Welcome back')>span" },
+          name: { selector: "a.hds-me span" },
           messageCount: {
             selector: ["a[href*='do=pm']"],
             filters: [{ name: "parseNumber" }],
           },
           uploaded: {
-            selector: "td.green:contains('UP')",
+            selector: ".hds-ut-st span:contains('UP:') > b",
             filters: [{ name: "parseSize" }],
           },
           downloaded: {
-            selector: "td.red:contains('DL')",
+            selector: ".hds-ut-st span:contains('DL:') > b",
             filters: [{ name: "parseSize" }],
           },
-          ratio: { selector: "td.yellow:contains('Ratio')", filters: [{ name: "parseNumber" }] },
-          levelName: {
-            selector: "td[align='center'][style='text-align:center;']:contains('Rank')",
-            filters: [{ name: "replace", args: ["Rank: ", ""] }],
-          },
+          ratio: { selector: ".hds-ut-st span:contains('Ratio:') > b", filters: [{ name: "parseNumber" }] },
+          levelName: { selector: ".hds-rank b" },
           bonus: {
-            selector: "td.green:contains('Bonus')",
-            filters: [{ name: "replace", args: ["Bonus: ", ""] }, { name: "parseNumber" }],
+            selector: ".hds-ut-st a[href*='module=seedbonus'] > b",
+            filters: [{ name: "parseNumber" }],
           },
-          seeding: { selector: "img[src='images/actseed.png'] ~ font[color='green']" },
+          seeding: { selector: 'span.hds-pill-up[title="Seeding"]', filters: [{ name: "parseNumber" }] },
         },
       },
       {
@@ -236,23 +233,17 @@ export const siteMetadata: ISiteMetadata = {
         assertion: { id: "params.uid" },
         selectors: {
           joinTime: {
-            selector: [
-              "td.header:contains('Joined on') + td:not(:contains('day'))",
-              "td.header:contains('Joined on') + td:contains('day')",
-            ],
-            switchFilters: {
-              "td.header:contains('Joined on') + td:not(:contains('day'))": [timeFilterWithoutDay],
-              "td.header:contains('Joined on') + td:contains('day')": [timeFilterWithDay],
-            },
+            selector: "div.ud-line:has(span:contains('Joined on')) > div",
+            filters: [timeFilterWithoutDay],
           },
           lastAccessAt: {
             selector: [
-              "td.header:contains('Last access') + td:contains('day')",
-              "td.header:contains('Last access') + td:not(:contains('day'))",
+              "div.ud-line:has(span:contains('Last access')) > div:contains(' at')",
+              "div.ud-line:has(span:contains('Last access')) > div",
             ],
             switchFilters: {
-              "td.header:contains('Last access') + td:contains('day')": [timeFilterWithDay],
-              "td.header:contains('Last access') + td:not(:contains('day'))": [timeFilterWithoutDay],
+              "div.ud-line:has(span:contains('Last access')) > div:contains(' at')": [timeFilterWithDay],
+              "div.ud-line:has(span:contains('Last access')) > div": [timeFilterWithoutDay],
             },
           },
           // FIXME 暂未实现 uploads, seedingSize
