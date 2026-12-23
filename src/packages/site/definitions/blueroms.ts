@@ -80,9 +80,9 @@ export const siteMetadata: ISiteMetadata = {
 export default class BlueRoms extends BittorrentSite {
   public override async getTorrentDownloadLink(torrent: ITorrent): Promise<string> {
     if (torrent.link && !torrent.link.startsWith("magnet:")) {
-      // /download/<token> 页面上的 button#magnet-button[data-link] 是 base64 编码的 magnet
+      // /download/<token> 页面上的 .magnet-box[data-link] 是 base64 编码的 magnet
       const { data } = await this.request<Document>({ url: torrent.link, responseType: "document" });
-      const encoded = this.getFieldData(data, { selector: "button#magnet-button", attr: "data-link" }) as string;
+      const encoded = this.getFieldData(data, { selector: ".magnet-box", attr: "data-link" }) as string;
       if (encoded) {
         return atob(encoded.replace(/\s+/g, ""));
       }

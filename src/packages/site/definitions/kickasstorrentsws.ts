@@ -43,6 +43,8 @@ export const siteMetadata: ISiteMetadata = {
     "https://kickass-kat.com/",
     "https://kickass.sh/",
     "https://kickasshydra.dev/",
+    "https://kickasskat.org/",
+    "https://thekat.app/",
   ],
 
   search: {
