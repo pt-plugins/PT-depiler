@@ -29,6 +29,7 @@ export const useRuntimeStore = defineStore("runtime", {
   persist: {
     storage: sessionStorage,
     key: "__ptd_runtime_store", // 由于 runtimeStore 可能会在 content-script 中注册，所以此处需要使用一个独特的 key
+    exclude: ["uiGlobalSnackbar"], // 全局 snackbar 是瞬时 UI 状态，刷新后不应重放
   },
   persistWebExt: false,
   state: (): IRuntimePiniaStorageSchema => ({
