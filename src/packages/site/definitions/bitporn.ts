@@ -3,7 +3,7 @@
  * @JackettIssue https://github.com/Jackett/Jackett/issues/14816
  * @PDSDefinitions https://github.com/mantou568/pre-dessert-sites/blob/main/site_config/sites/bitporn.json
  */
-import { EResultParseStatus, type ISiteMetadata, type IUserInfo, NeedLoginError } from "../types";
+import { EResultParseStatus, type ISiteMetadata, type IUserInfo, NeedLoginError, NoUserInputError } from "../types";
 import Unit3D, { SchemaMetadata } from "../schemas/Unit3D";
 import { parseValidTimeString } from "../utils";
 
@@ -40,6 +40,15 @@ export const siteMetadata: ISiteMetadata = {
   schema: "Unit3D",
 
   urls: ["uggcf://ovgcbea.rh/"],
+
+  userInputSettingMeta: [
+    {
+      name: "username",
+      label: "用户名",
+      hint: "必填；BitPorn 的用户信息接口为 /api/profile/{username}，请填写站点上的用户名。需要保持站点登录状态以读取自己的统计数据。",
+      required: true,
+    },
+  ],
 
   category: [
     {
@@ -270,7 +279,7 @@ export const siteMetadata: ISiteMetadata = {
 };
 
 export default class BitPorn extends Unit3D {
-  public override async getUserInfoResult(_lastUserInfo: Partial<IUserInfo> = {}): Promise<IUserInfo> {
+  public override async getUserInfoResult(lastUserInfo: Partial<IUserInfo> = {}): Promise<IUserInfo> {
     const flushUserInfo = {
       status: EResultParseStatus.unknownError,
       updateAt: +new Date(),
@@ -283,8 +292,15 @@ export default class BitPorn extends Unit3D {
     }
 
     try {
+      const username =
+        String(this.userConfig.inputSetting?.username ?? "").trim() ||
+        (typeof lastUserInfo.name === "string" ? lastUserInfo.name.trim() : "");
+      if (!username) {
+        throw new NoUserInputError("BitPorn 用户名");
+      }
+
       const { data } = await this.request<IBitPornProfileResponse>({
-        url: "/api/profile",
+        url: `/api/profile/${encodeURIComponent(username)}`,
         responseType: "json",
         withCredentials: true,
       });
@@ -332,8 +348,13 @@ export default class BitPorn extends Unit3D {
       flushUserInfo.status = EResultParseStatus.success;
     } catch (error) {
       if (import.meta.env.DEV) console.error(error);
-      flushUserInfo.status =
-        error instanceof NeedLoginError ? EResultParseStatus.needLogin : EResultParseStatus.parseError;
+      if (error instanceof NeedLoginError) {
+        flushUserInfo.status = EResultParseStatus.needLogin;
+      } else if (error instanceof NoUserInputError) {
+        flushUserInfo.status = EResultParseStatus.noUserInput;
+      } else {
+        flushUserInfo.status = EResultParseStatus.parseError;
+      }
     }
 
     return flushUserInfo;
