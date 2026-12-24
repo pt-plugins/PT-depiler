@@ -17,6 +17,7 @@ const deprecatedConfigKeys = [
   "myDataTableControl.limitLevelNameTdWidth", // 已废弃，由 tableColumnFit 替代
   "searchEntifyControl.limitTorrentTitleTdWidth", // 已废弃，由 tableColumnFit 替代
   "contentScript.position", // 已废弃，动态位置改存 chrome.storage.local["contentScriptPosition"]
+  "isNavBarOpen", // 已迁移至 localStorage["isNavBarOpen"]
 ];
 
 export const defaultTimelineBackgroundColor = "#455A64";
@@ -80,7 +81,6 @@ export const useConfigStore = defineStore("config", {
     version: "",
     lang: "zh_CN",
     theme: "light",
-    isNavBarOpen: true,
     autoToggleNavBarOnDisplayChange: true,
 
     ignoreWrongPixelRatio: false,

@@ -2,6 +2,7 @@
 import { watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useDisplay } from "vuetify";
+import { useStorage } from "@vueuse/core";
 
 import { routes } from "@/options/plugins/router";
 import { useConfigStore } from "@/options/stores/config.ts";
@@ -17,6 +18,7 @@ const configStore = useConfigStore();
 
 // 当页面窗口大小发生变化时，调整 Navigation 的显示
 const display = useDisplay();
+const isNavBarOpen = useStorage("isNavBarOpen", true);
 
 // 小屏幕（手机 / 平板）下侧边栏改为抽屉式浮层并从收起状态开始，
 // 避免像桌面端那样挤占本就有限的内容宽度。
@@ -24,12 +26,12 @@ const display = useDisplay();
 // 这里直接读 media query：组件 setup 阶段 display 的宽度可能尚未初始化，
 // 用 display.lgAndDown 会把大屏也误关。在渲染前就置为收起，防止首帧先展开、下一帧再收起造成闪烁。
 if (window.matchMedia("(max-width: 1144.98px)").matches) {
-  configStore.isNavBarOpen = false;
+  isNavBarOpen.value = false;
 }
 
 watch(display.lgAndUp, () => {
   if (configStore.autoToggleNavBarOnDisplayChange) {
-    configStore.isNavBarOpen = display.lgAndUp.value;
+    isNavBarOpen.value = display.lgAndUp.value;
   }
 });
 
@@ -57,7 +59,7 @@ const menuOptions = routes
 <template>
   <v-navigation-drawer
     id="ptd-navigation"
-    v-model="configStore.isNavBarOpen"
+    v-model="isNavBarOpen"
     :permanent="display.lgAndUp.value"
     :width="220"
     expand-on-hover

@@ -3,6 +3,7 @@ import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useDisplay } from "vuetify";
 import { useRoute, useRouter } from "vue-router";
+import { useStorage } from "@vueuse/core";
 
 import { useConfigStore } from "@/options/stores/config.ts";
 import { useMetadataStore } from "@/options/stores/metadata.ts";
@@ -17,6 +18,7 @@ import RecommendationMenu from "./RecommendationMenu.vue";
 const route = useRoute();
 const router = useRouter();
 const display = useDisplay();
+const isNavBarOpen = useStorage("isNavBarOpen", true);
 const { t } = useI18n();
 
 const configStore = useConfigStore();
@@ -101,8 +103,7 @@ watch(
 );
 
 function updateNavBarOpenStatus() {
-  configStore.isNavBarOpen = !configStore.isNavBarOpen;
-  configStore.$save();
+  isNavBarOpen.value = !isNavBarOpen.value;
 }
 </script>
 

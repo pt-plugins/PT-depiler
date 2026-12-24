@@ -20,7 +20,6 @@ export interface IConfigPiniaStorageSchema {
   version: string; // 插件版本，格式为 v0.0.5.1147+23f758f7 ，如果为空则表示第一次安装
   lang: TLangCode;
   theme: supportThemeType;
-  isNavBarOpen: boolean;
   // 窗口大小变化（display 断点变化）时，是否自动展开/收起 Navigation 侧边栏
   autoToggleNavBarOnDisplayChange: boolean;
 
