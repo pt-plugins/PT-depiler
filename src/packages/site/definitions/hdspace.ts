@@ -3,7 +3,7 @@
  */
 import type { ISiteMetadata } from "../types.ts";
 import { set } from "es-toolkit/compat";
-import { buildCategoryOptionsFromDict } from "../utils.ts";
+import { buildCategoryOptionsFromDict, parseSizeString } from "../utils.ts";
 import type { TQueryFilter } from "../utils.ts";
 
 const categoryMap: Record<number, string> = {
@@ -246,7 +246,21 @@ export const siteMetadata: ISiteMetadata = {
               "div.ud-line:has(span:contains('Last access')) > div": [timeFilterWithoutDay],
             },
           },
-          // FIXME 暂未实现 uploads, seedingSize
+          seedingSize: {
+            selector: ":self",
+            elementProcess: (doc: Document) => {
+              for (const box of Array.from(doc.querySelectorAll("div.ud-table"))) {
+                if (box.querySelector(".dn-h2")?.textContent?.trim() !== "Active Torrents") continue;
+                return Array.from(box.querySelectorAll("table tbody > tr"))
+                  .slice(1)
+                  .reduce((total, row) => {
+                    const size = row.querySelector("td:nth-child(2)")?.textContent?.trim();
+                    return total + (size ? parseSizeString(size) : 0);
+                  }, 0);
+              }
+              return 0;
+            },
+          },
         },
       },
       {
@@ -256,7 +270,17 @@ export const siteMetadata: ISiteMetadata = {
           params: { page: "modules", module: "seedbonus" },
         },
         selectors: {
-          bonusPerHour: { selector: "td[valign='top'] > h3", filters: [{ name: "parseNumber" }] },
+          bonusPerHour: {
+            selector: "div:contains('points per hour')",
+            filters: [
+              (query: string) => {
+                const match = String(query ?? "")
+                  .replace(/,/g, "")
+                  .match(/earning\s+([\d.]+)\s+points?\s+per hour/i);
+                return match ? parseFloat(match[1]) : 0;
+              },
+            ],
+          },
         },
       },
     ],
