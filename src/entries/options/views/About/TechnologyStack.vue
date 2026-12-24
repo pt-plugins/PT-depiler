@@ -2,7 +2,7 @@
 import axios from "axios";
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
-import { useLocalStorage } from "@vueuse/core";
+import { useStorage } from "@vueuse/core";
 import type { DataTableHeader } from "vuetify";
 
 import { dependencies, devDependencies } from "~/../package.json";
@@ -25,7 +25,7 @@ interface ITData {
   url: string;
 }
 
-const technologyData = useLocalStorage<Record<ITDataName, ITData>>("PTD_TechnologyData", {
+const technologyData = useStorage<Record<ITDataName, ITData>>("PTD_TechnologyData", {
   Jackett: {
     name: "Jackett",
     version: "latest",
