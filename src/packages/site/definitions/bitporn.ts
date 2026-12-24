@@ -3,8 +3,28 @@
  * @JackettIssue https://github.com/Jackett/Jackett/issues/14816
  * @PDSDefinitions https://github.com/mantou568/pre-dessert-sites/blob/main/site_config/sites/bitporn.json
  */
-import { type ISiteMetadata } from "../types";
-import { SchemaMetadata } from "../schemas/Unit3D";
+import { EResultParseStatus, type ISiteMetadata, type IUserInfo, NeedLoginError, NoUserInputError } from "../types";
+import Unit3D, { SchemaMetadata } from "../schemas/Unit3D";
+import { parseValidTimeString } from "../utils";
+
+interface IBitPornProfileResponse {
+  profile?: {
+    user?: { id?: number | string; username?: string };
+    rank?: string;
+    joined?: string;
+    last_seen?: string;
+    stats?: Record<string, unknown>;
+  };
+}
+
+const bitPornNumber = (value: unknown): number | undefined => {
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (typeof value === "string" && value.trim()) {
+    const parsed = Number(value.replace(/,/g, ""));
+    return Number.isFinite(parsed) ? parsed : undefined;
+  }
+  return undefined;
+};
 
 export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
@@ -20,6 +40,15 @@ export const siteMetadata: ISiteMetadata = {
   schema: "Unit3D",
 
   urls: ["uggcf://ovgcbea.rh/"],
+
+  userInputSettingMeta: [
+    {
+      name: "username",
+      label: "用户名",
+      hint: "必填；BitPorn 的用户信息接口为 /api/profile/{username}，请填写站点上的用户名。需要保持站点登录状态以读取自己的统计数据。",
+      required: true,
+    },
+  ],
 
   category: [
     {
@@ -248,3 +277,86 @@ export const siteMetadata: ISiteMetadata = {
     },
   ],
 };
+
+export default class BitPorn extends Unit3D {
+  public override async getUserInfoResult(lastUserInfo: Partial<IUserInfo> = {}): Promise<IUserInfo> {
+    const flushUserInfo = {
+      status: EResultParseStatus.unknownError,
+      updateAt: +new Date(),
+      site: this.metadata.id,
+    } as IUserInfo;
+
+    if (!this.allowQueryUserInfo) {
+      flushUserInfo.status = EResultParseStatus.passParse;
+      return flushUserInfo;
+    }
+
+    try {
+      const username =
+        String(this.userConfig.inputSetting?.username ?? "").trim() ||
+        (typeof lastUserInfo.name === "string" ? lastUserInfo.name.trim() : "");
+      if (!username) {
+        throw new NoUserInputError("BitPorn 用户名");
+      }
+
+      const { data } = await this.request<IBitPornProfileResponse>({
+        url: `/api/profile/${encodeURIComponent(username)}`,
+        responseType: "json",
+        withCredentials: true,
+      });
+      const profile = data?.profile;
+      if (!profile?.user || !profile.stats) {
+        throw new Error("BitPorn profile response is missing user data");
+      }
+
+      const user = profile.user;
+      const stats = profile.stats;
+      if (user.id !== undefined) flushUserInfo.id = user.id;
+      if (user.username) flushUserInfo.name = user.username;
+      if (profile.rank) flushUserInfo.levelName = profile.rank;
+
+      const joined = parseValidTimeString(profile.joined ?? "");
+      if (typeof joined === "number") flushUserInfo.joinTime = joined;
+      const lastSeen = parseValidTimeString(profile.last_seen ?? "");
+      if (typeof lastSeen === "number") flushUserInfo.lastAccessAt = lastSeen;
+
+      const numberFields: Array<[keyof IUserInfo, unknown]> = [
+        ["uploaded", stats.uploaded],
+        ["downloaded", stats.downloaded],
+        ["trueUploaded", stats.real_uploaded],
+        ["trueDownloaded", stats.real_downloaded],
+        ["ratio", stats.ratio],
+        ["trueRatio", stats.real_ratio],
+        ["bonus", stats.bon],
+        ["seeding", stats.seeding],
+        ["leeching", stats.leeching],
+        ["seedingSize", stats.seeding_size],
+        ["seedingTime", stats.seedtime],
+        ["averageSeedingTime", stats.avg_seedtime],
+        ["uploads", stats.uploads],
+        ["posts", stats.forum_posts],
+        ["warnings", stats.warnings],
+      ];
+      for (const [key, value] of numberFields) {
+        const parsed = bitPornNumber(value);
+        if (parsed !== undefined) flushUserInfo[key] = parsed;
+      }
+
+      if (this.metadata.levelRequirements && flushUserInfo.levelName) {
+        flushUserInfo.levelId = this.guessUserLevelId(flushUserInfo);
+      }
+      flushUserInfo.status = EResultParseStatus.success;
+    } catch (error) {
+      if (import.meta.env.DEV) console.error(error);
+      if (error instanceof NeedLoginError) {
+        flushUserInfo.status = EResultParseStatus.needLogin;
+      } else if (error instanceof NoUserInputError) {
+        flushUserInfo.status = EResultParseStatus.noUserInput;
+      } else {
+        flushUserInfo.status = EResultParseStatus.parseError;
+      }
+    }
+
+    return flushUserInfo;
+  }
+}
