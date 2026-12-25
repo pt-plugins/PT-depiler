@@ -16,7 +16,7 @@ import { IEmbyQueryItem, IEmbyViewItem, IMediaBrowserConfig, MediaBrowser } from
 export const mediaServerMetaData: IMediaServerMetadata = {
   description: "绿联影视（UGREEN NAS）媒体服务器，通过绿联 NAS 内置的 Emby 兼容接口搜索影视库",
   warning: [
-    "地址填写绿联 NAS 的访问地址（如 https://192.168.1.2:9443）；未写协议时默认使用 HTTPS 的 9443 端口，无须追加 /emby。",
+    "地址填写绿联 NAS 的访问地址（如 https://192.168.1.2:9443），无须追加 /emby；只填写主机名时默认使用 https://<主机>:9443。",
     "使用绿联 NAS 账号登录（与网页端登录的账号密码一致）。绿联 NAS 使用自签名 HTTPS 证书，请先在浏览器中访问并信任该证书，或改用受信任的 HTTPS 反向代理地址。",
     "如果填写的是 http:// 开头的地址，仅在已经通过反向代理提供 HTTP 访问时使用。",
   ],
@@ -396,7 +396,8 @@ export default class Ugreen extends MediaBrowser<IUgreenConfig, IEmbyQueryItem> 
 export function normalizeUgreenAddress(address?: string): string {
   let raw = (address ?? "").trim();
   if (!raw) return "";
-  if (!/^https?:\/\//i.test(raw)) {
+  const hasScheme = /^https?:\/\//i.test(raw);
+  if (!hasScheme) {
     raw = `https://${raw}`;
   }
 
@@ -407,10 +408,12 @@ export function normalizeUgreenAddress(address?: string): string {
     return raw.replace(/\/+$/, "").replace(/\/(?:web|emby)(?:\/.*)?$/i, "");
   }
 
-  const authority = raw.replace(/^[a-z]+:\/\//i, "").split(/[/?#]/, 1)[0];
-  const hasExplicitPort = /:\d+$/.test(authority) || /^\[[^\]]+\]:\d+$/.test(authority);
-  if (!hasExplicitPort && !url.port && url.protocol === "https:") {
-    url.port = "9443";
+  if (!hasScheme) {
+    const authority = raw.replace(/^[a-z]+:\/\//i, "").split(/[/?#]/, 1)[0];
+    const hasExplicitPort = /:\d+$/.test(authority) || /^\[[^\]]+\]:\d+$/.test(authority);
+    if (!hasExplicitPort && !url.port) {
+      url.port = "9443";
+    }
   }
 
   return url.origin;
