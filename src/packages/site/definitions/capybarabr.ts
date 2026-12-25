@@ -24,6 +24,11 @@ export const siteMetadata: ISiteMetadata = {
     ...SchemaMetadata.userInfo,
     selectors: {
       ...SchemaMetadata.userInfo.selectors!,
+      joinTime: {
+        selector: ["span.profile__registration time", "time.profile__registration"],
+        attr: "datetime",
+        filters: [{ name: "parseTime" }],
+      },
       seedingSize: {
         ...SchemaMetadata.userInfo.selectors!.seedingSize,
         selector: [
