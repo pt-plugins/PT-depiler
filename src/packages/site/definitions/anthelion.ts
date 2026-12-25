@@ -2,7 +2,7 @@
  * @JackettDefinitions https://github.com/Jackett/Jackett/blob/master/src/Jackett.Common/Definitions/anthelion-api.yml
  * @PTPPDefinitions https://github.com/pt-plugins/PT-Plugin-Plus/blob/dev/resource/sites/anthelion.me/config.json
  */
-import Gazelle, { SchemaMetadata, GazelleUtils, commonPagesList, detailPageList } from "../schemas/Gazelle.ts";
+import Gazelle, { SchemaMetadata, commonPagesList, detailPageList } from "../schemas/Gazelle.ts";
 import {
   ETorrentStatus,
   EResultParseStatus,
@@ -10,16 +10,10 @@ import {
   type ISiteMetadata,
   type ITorrent,
   type IUserInfo,
-  NeedLoginError,
-  CFBlockedError,
+  NoTorrentsError,
+  NoUserInputError,
 } from "../types.ts";
-import {
-  buildCategoryOptionsFromList,
-  parseSizeString,
-  parseTimeToLiveToDate,
-  parseTimeWithZone,
-  parseValidTimeString,
-} from "../utils.ts";
+import { parseSizeString, parseTimeWithZone } from "../utils.ts";
 import type { AxiosRequestConfig, AxiosResponse } from "axios";
 
 interface IAnthelionApiResponse {
@@ -59,32 +53,52 @@ const parseAnthelionApiBoolean = (value: unknown): boolean => {
   return false;
 };
 
-// ANT 当前用户页的时间 span 不再带 title，回退解析相对时间；保留 title 以兼容旧页面。
-const parseAnthelionUserTime = (element: Element): number | string => {
-  const title = element.getAttribute("title");
-  if (title) {
-    return parseValidTimeString(title, ["MMM d yyyy, HH:mm 'UTC'"]);
-  }
-
-  return parseTimeToLiveToDate(element.textContent?.trim() ?? "");
+// Jackett anthelion-api.yml 的 caps.categorymappings
+const apiCategoryNames: Record<string, string> = {
+  "2000": "Movies",
+  "2030": "Movies/SD",
+  "2040": "Movies/HD",
+  "2045": "Movies/UHD",
+  "2050": "Movies/BluRay",
+  "2080": "Movies/WEB-DL",
+  "8000": "Other",
 };
 
-const tagKeywords = ["Internal", "Pollen"];
-const extractTags = (tags: string) => GazelleUtils.extractTags(tags, tagKeywords);
+const formatApiCategory = (category: unknown): string => {
+  const values = (Array.isArray(category) ? category : [category])
+    .flatMap((value) => String(value ?? "").split(","))
+    .map((value) => value.trim())
+    .filter(Boolean);
+  return values.map((value) => apiCategoryNames[value] ?? value).join(", ");
+};
 
-const antCategories = [
-  { name: "Feature Film", class: "featurefilm", value: 1 },
-  { name: "Short Film", class: "shortfilm", value: 2 },
-  { name: "Miniseries", class: "miniseries", value: 3 },
-  { name: "Other", class: "other", value: 4 },
-];
+const apiHtmlEntities: Record<string, string> = {
+  amp: "&",
+  quot: '"',
+  apos: "'",
+  "#39": "'",
+  lt: "<",
+  gt: ">",
+};
 
-const catClassMap = antCategories.reduce<Record<string, string>>((map, item) => {
-  map[item.class] = item.name;
-  return map;
-}, {});
+const decodeApiEntities = (value: string): string =>
+  value.replace(/&(amp|quot|apos|#0*39|lt|gt);/g, (entity, name: string) => {
+    const key = name.startsWith("#") ? "#39" : name;
+    return apiHtmlEntities[key] ?? entity;
+  });
 
-const categoryOptions = antCategories.map(({ name, value }) => ({ name, value }));
+const getApiUrlParam = (value: string, ...keys: string[]): string | undefined => {
+  try {
+    const url = new URL(value);
+    for (const key of keys) {
+      const param = url.searchParams.get(key);
+      if (param) return param;
+    }
+  } catch {
+    // 非完整 URL 无法解析时交给后续 id 回退逻辑
+  }
+  return undefined;
+};
 
 const detailPageSelectors = {
   ...detailPageList.selectors,
@@ -122,47 +136,23 @@ export const siteMetadata: ISiteMetadata = {
     {
       name: "apiKey",
       label: "API Key",
-      hint: "可选；在 Anthelion Settings → API Keys 中生成，至少勾选 User 权限。填写后用户统计改用 API 获取",
-      required: false,
+      hint: "必填；在 Anthelion Settings → API Keys 中生成，请勾选 User、Search 和 Download 权限。所有请求仅通过 API 发起，不再使用网页登录态。",
+      required: true,
+    },
+    {
+      name: "username",
+      label: "用户名 / 用户 ID",
+      hint: "必填；用于 API 的 getuserinfo 查询。成功刷新后会自动复用缓存，也可在此随时修改。",
+      required: true,
     },
   ],
 
   category: [
     {
       name: "Category",
-      key: "filter_cat",
-      options: categoryOptions,
-      cross: { mode: "appendQuote" },
-    },
-    {
-      name: "Container",
-      key: "container",
-      options: buildCategoryOptionsFromList(["AVI", "MPG", "MKV", "MP4", "VOB IFO", "ISO", "m2ts", "Other"]),
-    },
-    {
-      name: "Codec",
-      key: "codec",
-      options: buildCategoryOptionsFromList(["MPEG1", "MPEG2", "Xvid", "DivX", "H264", "H265", "VC-1"]),
-    },
-    {
-      name: "Source",
-      key: "media",
-      options: buildCategoryOptionsFromList([
-        "Blu-ray",
-        "DVD",
-        "WEB",
-        "LaserDisc",
-        "HD-DVD",
-        "HDTV",
-        "TV",
-        "VHS",
-        "Unknown",
-      ]),
-    },
-    {
-      name: "Resolution",
-      key: "resolution",
-      options: buildCategoryOptionsFromList(["SD", "720p", "1080i", "1080p", "2160p"]),
+      key: "cat",
+      options: Object.entries(apiCategoryNames).map(([value, name]) => ({ name, value })),
+      cross: { mode: "comma" }, // Jackett: cat = join(Categories, ",")
     },
     {
       name: "Leech Status",
@@ -178,76 +168,39 @@ export const siteMetadata: ISiteMetadata = {
 
   search: {
     ...SchemaMetadata.search,
+    keywordPath: "params.q",
     requestConfig: {
-      url: "/torrents.php",
-      responseType: "document",
+      url: "/api.php",
+      responseType: "json",
       params: {
-        group_results: 0,
-        order_way: "desc",
-        searchsubmit: 1,
+        t: "search",
+        o: "json",
+        limit: 100,
+        offset: 0,
+        freetorrent: 0,
       },
     },
     advanceKeywordParams: {
-      imdb: { enabled: true },
-      tmdb: { enabled: true },
+      imdb: {
+        requestConfigTransformer: ({ keywords, requestConfig }) => {
+          requestConfig!.params ??= {};
+          requestConfig!.params.t = "movie";
+          requestConfig!.params.imdb = String(keywords ?? "").replace(/^tt/i, "");
+          delete requestConfig!.params.q;
+          return requestConfig!;
+        },
+      },
+      tmdb: {
+        requestConfigTransformer: ({ keywords, requestConfig }) => {
+          requestConfig!.params ??= {};
+          requestConfig!.params.t = "movie";
+          requestConfig!.params.tmdb = keywords;
+          delete requestConfig!.params.q;
+          return requestConfig!;
+        },
+      },
     },
-    selectors: {
-      ...SchemaMetadata.search.selectors!,
-      title: {
-        ...SchemaMetadata.search.selectors!.title!,
-        elementProcess: GazelleUtils.genTitleElementProcess({ extractTagsFunc: extractTags }),
-      },
-      subTitle: {
-        selector: [".tags", "> td:has(a[href*='torrents.php']) a:not(span a):last"],
-        switchFilters: {
-          // 对应单种行，直接返回 tags
-          ".tags": [],
-          // 对应组内种子，提取并返回种子属性
-          "> td:has(a[href*='torrents.php']) a:not(span a):last": [extractTags],
-        },
-      },
-      category: {
-        text: "Other",
-        selector: "div[class^='tooltip cats_']",
-        attr: "class",
-        filters: [
-          (cat: string) => {
-            const match = cat.match(/cats_(\w+)/);
-            if (!match) return "";
-            return catClassMap[match[1]];
-          },
-        ],
-      },
-      tags: [
-        {
-          name: "Free",
-          selector: "strong:contains('Freeleech')",
-        },
-        {
-          name: "Internal",
-          selector: "strong:contains('Internal')",
-        },
-      ],
-      progress: {
-        selector: ["div.torrent_info:first", "a[data-toggle-target*='torrent']"],
-        filters: [(query: string) => (query.includes("Seeding") ? 100 : 0)],
-      },
-      status: {
-        selector: ["div.torrent_info:first", "a[data-toggle-target*='torrent']"],
-        filters: [
-          (query: string) => {
-            if (query.includes("Seeding")) {
-              return ETorrentStatus.seeding;
-            } else if (query.includes("Snatched")) {
-              return ETorrentStatus.inactive;
-            }
-            return ETorrentStatus.unknown;
-          },
-        ],
-      },
-
-      ext_imdb: { selector: "a[href*='imdb.com/title/tt']", attr: "href", filters: [{ name: "extImdbId" }] },
-    },
+    selectors: { rows: { selector: "item" } },
   },
 
   list: [
@@ -276,59 +229,9 @@ export const siteMetadata: ISiteMetadata = {
     // Top 10 不显示种子
   ],
 
+  // 用户信息完全由下方的 API 请求获取；保留非空对象以让站点出现在「我的数据」中。
   userInfo: {
     pickLast: ["id", "name", "joinTime"],
-    process: [
-      {
-        requestConfig: { url: "/store.php", responseType: "document" },
-        fields: ["id", "name", "messageCount", "bonusPerHour"],
-      },
-      {
-        requestConfig: { url: "/user.php", responseType: "document" },
-        assertion: { id: "params.id" },
-        fields: [
-          "uploaded",
-          "uploads",
-          "downloaded",
-          "adoptions",
-          "ratio",
-          "joinTime",
-          "lastAccessAt",
-          "seedingSize",
-          "bonus",
-          "levelName",
-        ],
-      },
-      {
-        requestConfig: { url: "/ajax.php", params: { action: "community_stats" }, responseType: "json" },
-        assertion: { id: "params.userid" },
-        fields: ["seeding"],
-      },
-    ],
-    selectors: {
-      ...SchemaMetadata!.userInfo!.selectors!,
-      bonusPerHour: {
-        selector: "h3.float_right",
-        filters: [
-          (query: string) => {
-            const match = query.replace(",", "").match(/making ([\d]+) Orbs/);
-            return match && match.length > 1 ? parseFloat(match[1]) : 0;
-          },
-        ],
-      },
-      adoptions: { selector: "li:contains('Adopted: ') span" },
-      joinTime: {
-        selector: "ul.stats li:contains('Joined:') span",
-        elementProcess: parseAnthelionUserTime,
-      },
-      lastAccessAt: {
-        selector: ["ul.stats li:contains('Last seen') span", "ul.stats li:contains('Last Seen') span"],
-        elementProcess: parseAnthelionUserTime,
-      },
-      seedingSize: { selector: "li:contains('Seeding Size: ') span", filters: [{ name: "parseSize" }] },
-      bonus: { selector: "a[href*='store.php']", filters: [{ name: "replace", args: [/,/g, ""] }] },
-      seeding: { selector: "response.seeding", filters: [{ name: "parseNumber" }] },
-    },
   },
 
   levelRequirements: [
@@ -407,18 +310,28 @@ export const siteMetadata: ISiteMetadata = {
 };
 
 export default class Anthelion extends Gazelle {
-  private async getAnthelionApiUsername(lastUserInfo: Partial<IUserInfo>): Promise<string> {
-    const cachedName = typeof lastUserInfo.name === "string" ? lastUserInfo.name.trim() : "";
-    if (cachedName) return cachedName;
+  private getAnthelionApiKey(): string {
+    return String(this.userConfig.inputSetting?.apiKey ?? "").trim();
+  }
 
-    const { data: indexDocument } = await this.request<Document>({ url: "/index.php", responseType: "document" });
-    const nameSelector = this.metadata.userInfo?.selectors?.name;
-    const name = nameSelector ? this.getFieldData(indexDocument, nameSelector) : undefined;
-    if (typeof name !== "string" || !name.trim()) {
-      throw new Error("Unable to determine the Anthelion username for the API request");
+  private getAnthelionApiIdentity(lastUserInfo: Partial<IUserInfo>): {
+    type: "id" | "username";
+    user: string;
+  } {
+    const configuredUser = String(this.userConfig.inputSetting?.username ?? "").trim();
+    if (configuredUser) {
+      return /^\d+$/.test(configuredUser)
+        ? { type: "id", user: configuredUser }
+        : { type: "username", user: configuredUser };
     }
 
-    return name.trim();
+    const cachedName = typeof lastUserInfo.name === "string" ? lastUserInfo.name.trim() : "";
+    if (cachedName) return { type: "username", user: cachedName };
+
+    const cachedId = String(lastUserInfo.id ?? "").trim();
+    if (cachedId) return { type: "id", user: cachedId };
+
+    throw new NoUserInputError("Anthelion 用户名 / 用户 ID");
   }
 
   private async getUserInfoFromAnthelionApi(lastUserInfo: Partial<IUserInfo>): Promise<IUserInfo> {
@@ -432,18 +345,19 @@ export default class Anthelion extends Gazelle {
     } as IUserInfo;
 
     try {
-      const apiKey = this.userConfig.inputSetting?.apiKey?.trim();
-      const userName = await this.getAnthelionApiUsername(lastUserInfo);
-      // Anthelion's API authenticates with the api_key query parameter and
-      // selects the account by username.
+      if (!this.getAnthelionApiKey()) {
+        throw new NoUserInputError("API Key");
+      }
+      const identity = this.getAnthelionApiIdentity(lastUserInfo);
+      // Anthelion's API selects the account by id or username; the API key is
+      // attached as the X-API-KEY request header in request().
       const { data } = await this.request<IAnthelionApiResponse>({
         url: "/api.php",
         params: {
           action: "user",
           method: "getuserinfo",
-          type: "username",
-          user: userName,
-          api_key: apiKey,
+          type: identity.type,
+          user: identity.user,
         },
         responseType: "json",
       });
@@ -508,10 +422,8 @@ export default class Anthelion extends Gazelle {
       if (import.meta.env.DEV) console.error(error);
       flushUserInfo.status = EResultParseStatus.parseError;
 
-      if (error instanceof CFBlockedError) {
-        flushUserInfo.status = EResultParseStatus.CFBlocked;
-      } else if (error instanceof NeedLoginError) {
-        flushUserInfo.status = EResultParseStatus.needLogin;
+      if (error instanceof NoUserInputError) {
+        flushUserInfo.status = EResultParseStatus.noUserInput;
       }
     }
 
@@ -519,8 +431,12 @@ export default class Anthelion extends Gazelle {
   }
 
   public override async getUserInfoResult(lastUserInfo: Partial<IUserInfo> = {}): Promise<IUserInfo> {
-    if (!this.allowQueryUserInfo || !this.userConfig.inputSetting?.apiKey?.trim()) {
-      return super.getUserInfoResult(lastUserInfo);
+    if (!this.allowQueryUserInfo) {
+      return {
+        site: this.metadata.id,
+        status: EResultParseStatus.passParse,
+        updateAt: +new Date(),
+      } as IUserInfo;
     }
 
     return this.getUserInfoFromAnthelionApi(lastUserInfo);
@@ -530,21 +446,113 @@ export default class Anthelion extends Gazelle {
     axiosConfig: AxiosRequestConfig,
     checkLogin: boolean = true,
   ): Promise<AxiosResponse<T>> {
-    // ANT 会拒绝 XHR 默认的 Sec-Fetch-Dest: empty，请求需伪装成页面导航。
-    axiosConfig.headers = {
-      ...axiosConfig.headers,
-      "Sec-Fetch-Dest": "document",
-    };
-    axiosConfig.withCredentials = true;
+    const apiKey = this.getAnthelionApiKey();
+    if (apiKey && `${axiosConfig.url ?? ""}`.includes("/api.php")) {
+      axiosConfig.headers = {
+        ...axiosConfig.headers,
+        "X-API-KEY": apiKey,
+      };
+    }
 
     return super.request<T>(axiosConfig, checkLogin);
   }
 
+  public override async getTorrentDownloadRequestConfig(torrent: ITorrent): Promise<AxiosRequestConfig> {
+    const config = await super.getTorrentDownloadRequestConfig(torrent);
+    const apiKey = this.getAnthelionApiKey();
+    if (apiKey) {
+      config.headers = {
+        ...config.headers,
+        "X-API-KEY": apiKey,
+      };
+    }
+    return config;
+  }
+
+  private transformAnthelionApiSearch(payload: any): ITorrent[] {
+    const items = payload?.item ?? payload?.response?.item ?? payload?.response?.items;
+    if (!Array.isArray(items) || items.length === 0) {
+      throw new NoTorrentsError();
+    }
+
+    return items.map((item: Record<string, any>) => {
+      const fixApiLink = (value: unknown) =>
+        this.fixLink(decodeApiEntities(String(value ?? "")), { baseURL: this.url, url: "/api.php" });
+      const link = fixApiLink(item.link);
+      const guid = fixApiLink(item.guid);
+      const id = String(
+        item.torrentid ??
+          item.torrentId ??
+          item.torrent_id ??
+          getApiUrlParam(link, "torrentid", "torrent_id", "id") ??
+          getApiUrlParam(guid, "torrentid", "torrent_id", "id") ??
+          item.id ??
+          item.infohash ??
+          guid ??
+          link,
+      );
+
+      const downloadVolumeFactor = parseAnthelionApiNumber(item.downloadvolumefactor);
+      const uploadVolumeFactor = parseAnthelionApiNumber(item.uploadvolumefactor);
+      const tags: NonNullable<ITorrent["tags"]> = [];
+      if (downloadVolumeFactor === 0) {
+        tags.push({ name: "Free", color: "blue" });
+      } else if (typeof downloadVolumeFactor === "number" && downloadVolumeFactor > 0 && downloadVolumeFactor < 1) {
+        tags.push({ name: `${Math.round((1 - downloadVolumeFactor) * 100)}%`, color: "yellow" });
+      }
+      if (typeof uploadVolumeFactor === "number" && uploadVolumeFactor > 1) {
+        tags.push({ name: `${uploadVolumeFactor}X`, color: "green" });
+      }
+
+      const subtitleParts = [
+        item.year,
+        item.resolution,
+        item.media,
+        item.container,
+        item.codec,
+        item.audioFormat,
+        item.flags,
+        item.tags,
+      ].flatMap((value) => (Array.isArray(value) ? value : [value]));
+      const subTitle = subtitleParts
+        .map((value) => String(value ?? "").trim())
+        .filter(Boolean)
+        .join(" / ");
+
+      const torrent = {
+        site: this.metadata.id,
+        id,
+        title: decodeApiEntities(String(item.releaseName ?? item.title ?? id)),
+        subTitle,
+        url: guid || link,
+        link,
+        infoHash: item.infohash ? String(item.infohash) : undefined,
+        time: parseAnthelionApiTime(item.pubDate) ?? 0,
+        size: parseAnthelionApiBytes(item.size) ?? 0,
+        seeders: parseAnthelionApiNumber(item.seeders) ?? 0,
+        leechers: parseAnthelionApiNumber(item.leechers) ?? 0,
+        completed: parseAnthelionApiNumber(item.grabs) ?? 0,
+        category: formatApiCategory(item.category),
+        tags,
+        progress: 0,
+        status: ETorrentStatus.unknown,
+      } as ITorrent;
+      if (typeof downloadVolumeFactor === "number") torrent.downloadVolumeFactor = downloadVolumeFactor;
+      if (typeof uploadVolumeFactor === "number") torrent.uploadVolumeFactor = uploadVolumeFactor;
+      if (item.imdb) torrent.ext_imdb = String(item.imdb).replace(/^tt/i, "");
+      if (item.tmdb) torrent.ext_tmdb = String(item.tmdb);
+      return torrent;
+    });
+  }
+
   /**
-   * Anthelion 特性：直接搜索 IMDB 或 TMDB id 会直接跳转到详情（种子组）页面
-   * 需要判断当前页面类型以选择对应的解析方式
+   * API 搜索返回 Torznab JSON；浏览页面时仍兼容 Gazelle 的详情页 HTML 解析。
    */
-  public override transformSearchPage(doc: Document, searchConfig: ISearchInput): Promise<ITorrent[]> {
+  public override transformSearchPage(doc: Document | object | any, searchConfig: ISearchInput): Promise<ITorrent[]> {
+    if (!(doc instanceof Document)) {
+      return Promise.resolve(this.transformAnthelionApiSearch(doc));
+    }
+
     if (doc.querySelector("div#covers")) {
       searchConfig = {
         ...searchConfig,
