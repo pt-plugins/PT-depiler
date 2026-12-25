@@ -157,6 +157,7 @@ export const siteMetadata: ISiteMetadata = {
     {
       name: "Leech Status",
       key: "freetorrent",
+      // API 的 freetorrent=0 表示“仅 Normal”，不是“全部”；默认不传该参数才返回全部促销状态。
       options: [
         { value: "0", name: "Normal" },
         { value: "1", name: "Free" },
@@ -177,7 +178,6 @@ export const siteMetadata: ISiteMetadata = {
         o: "json",
         limit: 100,
         offset: 0,
-        freetorrent: 0,
       },
     },
     advanceKeywordParams: {
