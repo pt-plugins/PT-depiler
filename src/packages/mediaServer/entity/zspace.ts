@@ -18,7 +18,7 @@ import { createOverviewAccumulator, getResolutionLabel } from "../utils.ts";
 export const mediaServerMetaData: IMediaServerMetadata = {
   description: "极空间影视（极影视）媒体服务器，直连极空间 NAS 的影视接口搜索媒体库",
   warning: [
-    "地址填写极空间 NAS 的访问地址（如 http://192.168.1.2:5055；未写端口时 HTTP 默认 5055、HTTPS 默认 5050），无须追加路径。",
+    "地址填写极空间 NAS 的访问地址（如 http://192.168.1.2:5055，或 HTTPS 的 https://192.168.1.2:5050），无须追加路径；只填写主机名时默认使用 http://<主机>:5055。",
     "使用极空间账号密码登录。若账号开启了二次验证，请先在极空间网页端/客户端完成验证，或直接填写 token。",
     "token 可选：可从已登录的极空间桌面客户端配置（vuex.json 的 state.user.token）中获取；填写 token 后无需账号密码。",
     "nasId 可选：通常会自动从 NAS 获取；若接口提示缺少 nasid，可手动填写。",
@@ -58,6 +58,8 @@ export const mediaServerConfig: IZSpaceConfig = {
 const ZSPACE_API_VERSION = "2.3.2026042401";
 const ZSPACE_DEVICE_NAME = "PT-depiler";
 const ZSPACE_AUTH_CODES = new Set(["401", "403", "n001401", "n001403", "n001412", "n001414"]);
+/** 单页上限：部分极影视版本的 `/zvideo/video/v2/list` 超过 10 条会直接返回空列表 */
+const ZSPACE_LIST_PAGE_FALLBACK = 10;
 
 interface IZSpaceSession {
   token: string;
@@ -95,6 +97,9 @@ export default class ZSpace extends AbstractMediaServer<IZSpaceConfig> {
   private static posterUrlCache = new Map<string, string>();
 
   private librariesPromise?: Promise<IZSpaceLibrary[]>;
+  private libraryRowsCache = new Map<string, { rows: Record<string, any>[]; done: boolean }>();
+  private listPageLimit = 200;
+  private cookiesSyncedKey = "";
 
   private get origin(): string {
     return normalizeZSpaceAddress(this.config.address);
@@ -309,16 +314,71 @@ export default class ZSpace extends AbstractMediaServer<IZSpaceConfig> {
   }
 
   private async request<T>(endpoint: string, payload: Record<string, any> = {}): Promise<T> {
-    let session = await this.login();
+    let session = await this.getSession();
     try {
       return await this.postForm<T>(endpoint, payload, session);
     } catch (e) {
       // 账号密码登录获得的 token 过期时，清缓存重新登录一次；手动填写的 token 不重试
       if (e instanceof ZSpaceAuthError && !this.config.auth.token?.trim()) {
-        session = await this.login(true);
+        session = await this.getSession(true);
         return await this.postForm<T>(endpoint, payload, session);
       }
       throw e;
+    }
+  }
+
+  private async getSession(force = false): Promise<IZSpaceSession> {
+    const session = await this.login(force);
+    await this.syncBrowserCookies(session);
+    return session;
+  }
+
+  /**
+   * 极空间网页端的影视接口还会校验 Cookie（尤其是反向代理/在线体验网关），
+   * 而浏览器扩展页面无法直接设置 Cookie 请求头，因此通过后台 Service Worker 写入登录态 Cookie。
+   * 在非扩展环境（如单元测试/Node）中静默跳过。
+   */
+  private async syncBrowserCookies(session: IZSpaceSession): Promise<void> {
+    const runtime = (globalThis as any).chrome?.runtime;
+    if (!runtime?.sendMessage || !this.origin) return;
+
+    const syncKey = [this.origin, session.token, session.nasId, this.deviceId].join("|");
+    if (this.cookiesSyncedKey === syncKey) return;
+    this.cookiesSyncedKey = syncKey;
+
+    try {
+      const { sendMessage } = await import("@/messages.ts");
+      const hostname = new URL(this.origin).hostname;
+      const secure = this.origin.startsWith("https:");
+      const expirationDate = Math.floor(Date.now() / 1000) + 7 * 24 * 3600;
+      const cookieValues: Record<string, string> = {
+        token: session.token,
+        zenithtoken: session.token,
+        nas_id: session.nasId,
+        nasid: session.nasId,
+        device_id: this.deviceId,
+        plat: "web",
+        version: ZSPACE_API_VERSION,
+        _l: "zh_cn",
+        app: "video",
+      };
+
+      for (const [name, value] of Object.entries(cookieValues)) {
+        if (!value) continue;
+        await sendMessage("removeCookie", { name, url: `${this.origin}/` });
+        await sendMessage("setCookie", {
+          name,
+          value,
+          url: `${this.origin}/`,
+          domain: hostname,
+          path: "/",
+          secure,
+          sameSite: secure ? "no_restriction" : "lax",
+          expirationDate,
+        });
+      }
+    } catch {
+      // Cookie 同步只是兼容反向代理/体验网关的增强；失败时仍按请求参数中的 token 鉴权
     }
   }
 
@@ -355,50 +415,71 @@ export default class ZSpace extends AbstractMediaServer<IZSpaceConfig> {
     }
   }
 
-  private async fetchLibraryCollections(
-    libraryId: string,
-    offset: number,
-    limit: number,
-  ): Promise<Record<string, any>[]> {
-    if (limit <= 0) return [];
+  private async fetchLibraryPage(libraryId: string, start: number, limit: number): Promise<Record<string, any>[]> {
     const data = await this.request<unknown>("/zvideo/video/v2/list", {
       classification_id: libraryId,
-      start: Math.max(0, offset) + 1,
+      start,
       limit,
       show_dir: 0,
     });
     return extractRows(data).map((row) => ({ classification_id: libraryId, ...row }));
   }
 
+  /** 按 offset/limit 拉取某个媒体库的条目；自动适配单页上限并为超限返回空的 NAS 回退到 10 条 */
+  private async fetchLibraryCollections(
+    libraryId: string,
+    offset: number,
+    limit: number,
+  ): Promise<Record<string, any>[]> {
+    if (limit <= 0) return [];
+    const rows: Record<string, any>[] = [];
+    let fetched = 0;
+    while (fetched < limit) {
+      const requested = Math.min(this.listPageLimit, limit - fetched);
+      const start = Math.max(0, offset) + fetched + 1;
+      let page = await this.fetchLibraryPage(libraryId, start, requested);
+      let effective = requested;
+      if (page.length === 0 && requested > ZSPACE_LIST_PAGE_FALLBACK) {
+        this.listPageLimit = ZSPACE_LIST_PAGE_FALLBACK;
+        effective = ZSPACE_LIST_PAGE_FALLBACK;
+        page = await this.fetchLibraryPage(libraryId, start, effective);
+      }
+      if (page.length === 0) break;
+      rows.push(...page);
+      fetched += page.length;
+      if (page.length < effective) break;
+    }
+    return rows;
+  }
+
+  private async getLibraryRowsUpTo(libraryId: string, wanted: number): Promise<Record<string, any>[]> {
+    let state = this.libraryRowsCache.get(libraryId);
+    if (!state) {
+      state = { rows: [], done: false };
+      this.libraryRowsCache.set(libraryId, state);
+    }
+    while (!state.done && state.rows.length < wanted) {
+      const need = Math.min(500, Math.max(wanted - state.rows.length, ZSPACE_LIST_PAGE_FALLBACK));
+      const page = await this.fetchLibraryCollections(libraryId, state.rows.length, need);
+      if (page.length === 0) {
+        state.done = true;
+        break;
+      }
+      state.rows.push(...page);
+    }
+    return state.rows;
+  }
+
   private async listCollections(startIndex: number, limit: number): Promise<Record<string, any>[]> {
     const libraries = await this.getLibrariesRaw();
-    const rows: Record<string, any>[] = [];
-    let remaining = limit;
-    let cursor = startIndex;
-
+    const allRows: Record<string, any>[] = [];
+    const targetEnd = startIndex + limit;
     for (const library of libraries) {
-      if (remaining <= 0) break;
-      if (typeof library.count === "number" && library.count > 0) {
-        if (cursor >= library.count) {
-          cursor -= library.count;
-          continue;
-        }
-        const take = Math.min(remaining, library.count - cursor);
-        const page = await this.fetchLibraryCollections(library.id, cursor, take);
-        rows.push(...page);
-        remaining -= page.length;
-        cursor = 0;
-      } else {
-        // 分类列表没有数量时只能先取一页再按游标切片
-        const page = await this.fetchLibraryCollections(library.id, 0, Math.max(limit, cursor + limit));
-        const slice = page.slice(cursor, cursor + remaining);
-        rows.push(...slice);
-        remaining -= slice.length;
-        cursor = Math.max(0, cursor - page.length);
-      }
+      if (allRows.length >= targetEnd) break;
+      const rows = await this.getLibraryRowsUpTo(library.id, targetEnd - allRows.length);
+      allRows.push(...rows);
     }
-
-    return rows.slice(0, limit);
+    return allRows.slice(startIndex, targetEnd);
   }
 
   public override async getLibraries(): Promise<IMediaServerLibrary[] | undefined> {
@@ -524,27 +605,34 @@ export default class ZSpace extends AbstractMediaServer<IZSpaceConfig> {
           collection_id: collectionId,
           get_type: 0,
         });
-        const merged: Record<string, any> = {
-          ...base,
-          ...extractCollectionInfo(infoRaw),
-          classification_id: library.id,
-          collection_id: collectionId,
-        };
+        const merged: Record<string, any> = mergeCollectionInfo(base, extractCollectionInfo(infoRaw));
+        merged.classification_id = library.id;
+        merged.collection_id = collectionId;
         if (!isCollectionRow(merged)) continue;
 
+        let videos: Record<string, any>[] = [];
         try {
-          const videosRaw = await this.request<unknown>("/zvideo/collection/videos", {
+          const videosRaw = await this.request<unknown>("/zvideo/collection/video", {
             classification_id: library.id,
             collection_id: collectionId,
           });
-          const videos = extractVideoList(videosRaw);
-          if (videos.length > 0) {
-            merged.video_list = videos;
-          }
+          videos = extractVideoList(videosRaw);
         } catch (e) {
           if (e instanceof ZSpaceAuthError) throw e;
-          // 文件列表只是补充信息，拿不到不影响详情展示
+          try {
+            // 兼容只提供复数路由的极影视版本
+            const videosRaw = await this.request<unknown>("/zvideo/collection/videos", {
+              classification_id: library.id,
+              collection_id: collectionId,
+            });
+            videos = extractVideoList(videosRaw);
+          } catch (fallbackError) {
+            if (fallbackError instanceof ZSpaceAuthError) throw fallbackError;
+            // 文件列表只是补充信息，拿不到不影响详情展示
+          }
         }
+        if (videos.length === 0) videos = extractVideoList(merged);
+        if (videos.length > 0) merged.video_list = videos;
 
         return await this.mapCollection(merged, { classificationId: library.id });
       } catch (e) {
@@ -643,7 +731,7 @@ export default class ZSpace extends AbstractMediaServer<IZSpaceConfig> {
     const position = parsePosition(raw);
     const isSeen = truthyFlag(raw.is_seen ?? raw.seen ?? raw.watched ?? raw.is_watched ?? raw.played);
     const isFavorite =
-      options.favorite || truthyFlag(raw.is_favorite ?? raw.favorite ?? raw.is_collect ?? raw.collected);
+      options.favorite || truthyFlag(raw.is_favorite ?? raw.is_fav ?? raw.favorite ?? raw.is_collect ?? raw.collected);
     let playedPercentage = parsePercentage(raw);
     if (playedPercentage === undefined && position !== undefined && duration) {
       playedPercentage = Math.min(100, Math.max(0, Math.round((position / duration) * 100)));
@@ -654,7 +742,7 @@ export default class ZSpace extends AbstractMediaServer<IZSpaceConfig> {
     const providerIds: Record<string, string> = {};
     const tmdbId = pickString(raw, ["tmdb_id", "tmdbid", "tmdbId", "tmdb"]);
     const imdbId = pickString(raw, ["imdb_id", "imdbid", "imdbId", "imdb"]);
-    const doubanId = pickString(raw, ["douban_id", "doubanid", "doubanId", "douban"]);
+    const doubanId = pickString(raw, ["douban_id", "doubanid", "doubanId", "douban", "dbid"]);
     if (tmdbId) providerIds.tmdb = tmdbId;
     if (imdbId) providerIds.imdb = imdbId;
     if (doubanId) providerIds.douban = doubanId;
@@ -662,7 +750,7 @@ export default class ZSpace extends AbstractMediaServer<IZSpaceConfig> {
     const episodeCount = firstNumber(raw, ["episode_count", "video_count", "child_count", "childCount", "episodes"]);
     const year = firstNumber(raw, ["release_year", "year", "production_year"]);
     const genres = stringList(raw.genres ?? raw.genre ?? raw.genres_name);
-    const labels = stringList(raw.labels ?? raw.tags);
+    const labels = stringList(raw.labels ?? raw.tags ?? raw.tag);
     const actors = peopleList(raw.actors ?? raw.cast, "Actor");
     const directors = peopleList(raw.directors ?? raw.director, "Director");
     const people = [...actors, ...directors].slice(0, 12);
@@ -675,8 +763,9 @@ export default class ZSpace extends AbstractMediaServer<IZSpaceConfig> {
         ? `${this.webBaseUrl}?collection_id=${encodeURIComponent(collectionId)}&classification_id=${encodeURIComponent(libraryId)}`
         : "",
       type,
-      description: pickString(raw, ["overview", "description", "summary", "intro", "plot", "introduction"]) ?? "",
-      format: pickString(raw, ["container", "format", "video_format", "file_ext"]),
+      description:
+        pickString(raw, ["overview", "description", "summary", "intro", "plot", "introduction", "storyline"]) ?? "",
+      format: parseFormat(raw),
       size: parseSize(raw),
       duration,
       poster: options.withPoster === false ? "" : await this.resolvePoster(raw),
@@ -690,8 +779,10 @@ export default class ZSpace extends AbstractMediaServer<IZSpaceConfig> {
       premiereDate: parseDateValue(raw.release_date ?? raw.air_date ?? raw.first_air_date),
       officialRating: pickString(raw, ["official_rating", "certification", "rated"]),
       criticRating: firstNumber(raw, ["critic_rating"]),
-      studios: stringList(raw.production_companies ?? raw.studios),
-      mediaSourceCount: firstNumber(raw, ["version_count", "media_source_count", "file_count"]),
+      studios: stringList(raw.production_companies ?? raw.studios ?? raw.company),
+      mediaSourceCount:
+        firstNumber(raw, ["version_count", "media_source_count", "file_count"]) ??
+        (isRecord(raw.file_list) ? firstNumber(raw.file_list, ["file_count"]) : undefined),
       childCount: episodeCount,
       recursiveItemCount: episodeCount,
       seriesName: pickString(raw, ["series_title", "series_name", "tv_title"]),
@@ -750,7 +841,7 @@ export default class ZSpace extends AbstractMediaServer<IZSpaceConfig> {
         return candidate;
       }
       try {
-        const session = await this.login();
+        const session = await this.getSession();
         const parsed = new URL(candidate);
         const response = await axios.request<ArrayBuffer>({
           baseURL: this.origin,
@@ -922,10 +1013,24 @@ function parseDuration(raw: Record<string, any>): number | undefined {
     "duration_seconds",
     "play_duration_seconds",
     "run_time_seconds",
+    "last_video_duration",
   ]);
   if (explicitSeconds !== undefined && explicitSeconds > 0) return explicitSeconds;
 
   let duration = firstNumber(raw, ["duration", "video_duration", "run_time", "runtime"]);
+  const minutes = firstNumber(raw, ["mins"]);
+  if ((duration === undefined || duration <= 0) && minutes !== undefined && minutes > 0) {
+    duration = minutes * 60;
+  }
+  if (duration === undefined || duration <= 0) {
+    for (const video of extractVideoList(raw)) {
+      const videoDuration = firstNumber(video, ["duration", "video_duration"]);
+      if (videoDuration !== undefined && videoDuration > 0) {
+        duration = videoDuration;
+        break;
+      }
+    }
+  }
   if (duration === undefined) return undefined;
   if (duration <= 0) return undefined;
   if (duration > 604800) duration = duration / 1000; // 毫秒兜底
@@ -964,7 +1069,7 @@ function parseSize(raw: Record<string, any>): number | undefined {
 }
 
 function parsePath(raw: Record<string, any>): string | undefined {
-  const path = pickString(raw, ["file_path", "path", "video_path", "dir_path", "first_file_path"]);
+  const path = pickString(raw, ["file_path", "play_file_path", "path", "video_path", "dir_path", "first_file_path"]);
   if (path) return path;
   const videos = extractVideoList(raw);
   for (const video of videos) {
@@ -972,6 +1077,14 @@ function parsePath(raw: Record<string, any>): string | undefined {
     if (videoPath) return videoPath;
   }
   return undefined;
+}
+
+function parseFormat(raw: Record<string, any>): string | undefined {
+  const direct = pickString(raw, ["container", "format", "video_format", "file_ext"]);
+  if (direct) return direct.replace(/^\./, "").toLowerCase();
+  const path = parsePath(raw) ?? pickString(raw, ["file_name", "play_file_name"]);
+  const matched = path?.match(/\.([a-z0-9]{2,5})(?:[?#].*)?$/i);
+  return matched ? matched[1].toLowerCase() : undefined;
 }
 
 function parseMediaInfo(raw: Record<string, any>): IMediaServerItem["mediaInfo"] {
@@ -989,6 +1102,7 @@ function parseMediaInfo(raw: Record<string, any>): IMediaServerItem["mediaInfo"]
 }
 
 function mapItemType(raw: Record<string, any>): string {
+  if (Number(raw.extend_type) === 7) return "Series";
   const rawType = raw.type;
   const numeric = toNumber(rawType);
   if (numeric === 100) return "Movie";
@@ -1005,7 +1119,6 @@ function isCollectionRow(row: Record<string, any>): boolean {
   row = flattenCollection(row);
   if (!pickString(row, ["title", "name", "collection_title", "video_title", "original_title"])) return false;
   if (!pickString(row, ["collection_id", "cid", "id", "video_id"])) return false;
-  if (String(row.extend_type ?? "") === "7") return false; // 合集（系列聚合）行，避免与单部影片重复
   return true;
 }
 
@@ -1060,11 +1173,41 @@ function extractCollectionInfo(value: unknown): Record<string, any> {
   return merged;
 }
 
-function extractVideoList(value: unknown): Record<string, any>[] {
-  if (Array.isArray(value)) return value.filter(isRecord);
-  if (!isRecord(value)) return [];
+function hasDisplayValue(value: unknown): boolean {
+  if (value === undefined || value === null || value === "") return false;
+  if (Array.isArray(value)) return value.length > 0;
+  if (isRecord(value)) return Object.keys(value).length > 0;
+  return true;
+}
+
+/** 详情响应里大量字段为空串，合并时只用非空值覆盖列表里的已有信息 */
+function mergeCollectionInfo(base: Record<string, any>, override: Record<string, any>): Record<string, any> {
+  const merged: Record<string, any> = { ...base };
+  for (const [key, value] of Object.entries(override)) {
+    if (hasDisplayValue(value) || !(key in merged)) {
+      merged[key] = value;
+    }
+  }
+  return merged;
+}
+
+function expandVideoRows(rows: Record<string, any>[]): Record<string, any>[] {
+  const expanded: Record<string, any>[] = [];
+  for (const row of rows) {
+    if (Array.isArray(row.version_list) && row.version_list.length > 0) {
+      expanded.push(...row.version_list.filter(isRecord));
+    } else {
+      expanded.push(row);
+    }
+  }
+  return expanded;
+}
+
+function extractVideoList(value: unknown, depth = 0): Record<string, any>[] {
+  if (Array.isArray(value)) return expandVideoRows(value.filter(isRecord));
+  if (!isRecord(value) || depth > 3) return [];
   for (const key of ["video_list", "videos", "list", "items", "data"]) {
-    const rows = extractVideoList(value[key]);
+    const rows = extractVideoList(value[key], depth + 1);
     if (rows.length > 0) return rows;
   }
   return [];
@@ -1105,7 +1248,8 @@ function buildPosterCandidates(origin: string, path: string): string[] {
 export function normalizeZSpaceAddress(address?: string): string {
   let raw = (address ?? "").trim();
   if (!raw) return "";
-  if (!/^https?:\/\//i.test(raw)) {
+  const hasScheme = /^https?:\/\//i.test(raw);
+  if (!hasScheme) {
     raw = `http://${raw}`;
   }
 
@@ -1115,10 +1259,12 @@ export function normalizeZSpaceAddress(address?: string): string {
   } catch {
     return raw.replace(/\/+$/, "");
   }
-  const authority = raw.replace(/^[a-z]+:\/\//i, "").split(/[/?#]/, 1)[0];
-  const hasExplicitPort = /:\d+$/.test(authority) || /^\[[^\]]+\]:\d+$/.test(authority);
-  if (!hasExplicitPort && !url.port) {
-    url.port = url.protocol === "https:" ? "5050" : "5055";
+  if (!hasScheme) {
+    const authority = raw.replace(/^[a-z]+:\/\//i, "").split(/[/?#]/, 1)[0];
+    const hasExplicitPort = /:\d+$/.test(authority) || /^\[[^\]]+\]:\d+$/.test(authority);
+    if (!hasExplicitPort && !url.port) {
+      url.port = "5055";
+    }
   }
   return url.origin;
 }
