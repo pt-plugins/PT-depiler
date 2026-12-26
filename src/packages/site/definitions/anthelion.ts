@@ -229,6 +229,9 @@ export const siteMetadata: ISiteMetadata = {
     // Top 10 不显示种子
   ],
 
+  // Anthelion API：每个 API Key 每 10 秒最多 5 次请求；下载间隔 3 秒可避免批量推送触发 429。
+  download: { interval: 3 },
+
   // 用户信息完全由下方的 API 请求获取；保留非空对象以让站点出现在「我的数据」中。
   userInfo: {
     pickLast: ["id", "name", "joinTime"],
@@ -447,7 +450,8 @@ export default class Anthelion extends Gazelle {
     checkLogin: boolean = true,
   ): Promise<AxiosResponse<T>> {
     const apiKey = this.getAnthelionApiKey();
-    if (apiKey && `${axiosConfig.url ?? ""}`.includes("/api.php")) {
+    const requestUrl = new URL(`${axiosConfig.url ?? ""}`, this.url);
+    if (apiKey && requestUrl.origin === new URL(this.url).origin && requestUrl.pathname === "/api.php") {
       axiosConfig.headers = {
         ...axiosConfig.headers,
         "X-API-KEY": apiKey,
@@ -457,16 +461,24 @@ export default class Anthelion extends Gazelle {
     return super.request<T>(axiosConfig, checkLogin);
   }
 
-  public override async getTorrentDownloadRequestConfig(torrent: ITorrent): Promise<AxiosRequestConfig> {
-    const config = await super.getTorrentDownloadRequestConfig(torrent);
-    const apiKey = this.getAnthelionApiKey();
-    if (apiKey) {
-      config.headers = {
-        ...config.headers,
-        "X-API-KEY": apiKey,
-      };
+  public override async getTorrentDownloadLink(torrent: ITorrent): Promise<string> {
+    if (!torrent.link) throw new Error("Anthelion: no download link");
+    // A magnet or another site's link stays as it is and never gets our key
+    if (new URL(torrent.link, this.url).host !== new URL(this.url).host) return torrent.link;
+
+    // super makes a download link of one with torrentid=
+    const { pathname, searchParams } = new URL(await super.getTorrentDownloadLink(torrent), this.url);
+    const id = searchParams.get("id") ?? "";
+    if (!/^\/(torrents|api)\.php$/.test(pathname) || searchParams.get("action") !== "download" || !/^\d+$/.test(id)) {
+      throw new Error("Anthelion: not a torrent download link");
     }
-    return config;
+    const apiKey = this.getAnthelionApiKey();
+    if (!apiKey) throw new NoUserInputError("API Key");
+
+    const link = new URL("/api.php", this.url);
+    link.search = new URLSearchParams({ action: "download", id, api_key: apiKey }).toString();
+    if (searchParams.get("usetoken") === "1") link.searchParams.set("usetoken", "1");
+    return link.toString();
   }
 
   private transformAnthelionApiSearch(payload: any): ITorrent[] {
