@@ -117,7 +117,7 @@ export default class Example extends GazelleJSONAPI {}
 
 ## 范例定义
 
-- `definitions/ianon.ts`、`definitions/snakepop.ts` — 最小形态：身份字段 + `isDead: true`，不展开 `SchemaMetadata`。
+- `definitions/ianon.ts`、`definitions/snakepop.ts` — 旧式最小形态：身份字段 + `isDead: true`，不展开 `SchemaMetadata`。**现行规则**：对原有站点标记 `isDead` 时，应保留 `levelRequirements` 并将其余原配置改为注释而非直接删除，详见 [SKILL.md](../../SKILL.md) 的「对原来使用的站点标记 `isDead`」。
 - `definitions/redacted.ts` — 音乐站的标准适配：`category` 筛选 + `levelRequirements`，覆写 `transformUnGroupTorrent`（`definitions/redacted.ts:173`）、`transformGroupTorrent`（181）、`getSeedingSize`（189）。
 - `definitions/orpheus.ts` — 与 redacted 同源的站，可作为「站点参数差异」的对照（覆写 1 处）。
 - `definitions/dicmusic.ts` — 中文音乐站，覆写 `getSeedingSize`（`definitions/dicmusic.ts:365`）与 `transformGroupTorrent`（380）。

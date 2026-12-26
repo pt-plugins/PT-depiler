@@ -118,7 +118,7 @@ export default class Example extends Gazelle {}
 
 ## 范例定义
 
-- `definitions/awesomehd.ts`、`definitions/gfxpeers.ts` — 最小形态：只写身份字段 + `isDead: true`，不展开 `SchemaMetadata`（关站后无需解析能力）。
+- `definitions/awesomehd.ts`、`definitions/gfxpeers.ts` — 旧式最小形态：只写身份字段 + `isDead: true`，不展开 `SchemaMetadata`。**现行规则**：对原有站点标记 `isDead` 时，应保留 `levelRequirements` 并将其余原配置改为注释而非直接删除，详见 [SKILL.md](../../SKILL.md) 的「对原来使用的站点标记 `isDead`」。
 - `definitions/simurg.ts` — 只写 `category` 与 `levelRequirements`、不覆写任何方法的典型「页面结构标准」站。
 - `definitions/jpopsuki.ts` — 音乐站，覆写三处引擎钩子：`guessSearchFieldIndexConfig`（`definitions/jpopsuki.ts:253`）、`getTorrentGroupInfo`（264）、`getUserTorrentList`（268）。
 - `definitions/anthelion.ts` — 覆写 `transformSearchPage`（`definitions/anthelion.ts:332`）与 `getTorrentGroupInfo`（346），示范组信息结构不同时的处理。

@@ -3,7 +3,7 @@
 ## 0. 前置确认
 
 - **站点是否已被支持**：查 `src/packages/site/definitions/` 是否有同名文件；注意域名可能已在别的文件的 `legacyUrls` 里（换域名场景）。已支持就改为修改既有文件，不要新建。
-- **站点是否还活着**：彻底死亡才写 `isDead: true`。
+- **站点是否还活着**：彻底死亡且经用户确认才写 `isDead: true`。对既有站点标记停运时按 [SKILL.md](../SKILL.md) 的「对原来使用的站点标记 `isDead`」处理：保留身份字段与 `levelRequirements`，其余配置改注释，不要直接删除；Jackett 单方面移除或 savept 病危不能单独作为依据。
 - **是不是"换域名"**：旧域名要从 `urls` 移到 `legacyUrls`，不要删除。
 
 查重命令：

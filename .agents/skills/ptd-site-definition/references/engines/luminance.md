@@ -23,7 +23,7 @@ Luminance 是 Gazelle 的一个分支（Empornium / MoreThanTV / PixelCove 等�
 - **Gazelle / GazelleJSONAPI**：Gazelle 的列表是「种子组行 + 组内种子行」（`Gazelle.ts:459-580`），分类从中部 `.cats_col` 自动取得；Luminance 走通用单行解析，**分类选择器在源码里被注释掉了**（`:45`），必须自己补。
 - **MoreThanTV**：虽然 `schema: "Luminance"`，搜索已切到 `/api/torznab`（XML）（`definitions/morethantv.ts:58-108`）。判引擎要看站点源码而不是搜索接口。
 - **同一引擎内分类列结构不同**：有的站分类在 `td.cats_col > div[title] > a` 的 href 里（cathoderaytube），有的只能读 `div` 的 `title` 属性（happyfappy / kufirc）。写选择器前先看真实页面。
-- **`pornbay`** 只是保留 `schema: "Luminance"` 并标记 `isDead` 的极简定义，`...SchemaMetadata` 被注释掉（`definitions/pornbay.ts:2`、`:5`），不要把它当模板。
+- **`pornbay`** 只是保留 `schema: "Luminance"` 并标记 `isDead` 的旧式极简定义，`...SchemaMetadata` 被注释掉（`definitions/pornbay.ts:2`、`:5`）；不要把它当模板。现行既有站点停运规则见 [SKILL.md](../../SKILL.md) 的「对原来使用的站点标记 `isDead`」（保留 `levelRequirements`，其余配置改注释而非删除）。
 - 现有 8 个 Luminance 定义里，`definitions/pornbay.ts:18` 与 `definitions/morethantv.ts:45` 已 `isDead: true`；它们仍能反映 schema 的用法，但不要据此推断站点当前行为。
 
 ## SchemaMetadata 默认值
