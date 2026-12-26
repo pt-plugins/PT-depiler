@@ -336,6 +336,8 @@ export interface CAddTorrentResult {
   success: boolean; // 是否添加成功
   message?: any; // 错误信息
   id?: string; // 添加成功后返回的种子ID
+  alreadyExists?: boolean; // 已有相同哈希的任务，未更改其配置
+  error?: import("./errors").DownloadErrorDetail;
 }
 
 /**

@@ -33,6 +33,7 @@
     "check": "vue-tsc --noEmit && tsx vite/scripts/checkSiteDefinition.ts && tsx vite/scripts/checkMdiIcons.ts",
     "check:site-definition": "tsx vite/scripts/checkSiteDefinition.ts",
     "check:mdi-icons": "tsx vite/scripts/checkMdiIcons.ts",
+    "check:download": "tsx vite/scripts/checkDownloadReliability.ts",
     "build:dist": "vite build && tsx vite/scripts/subsetMdiFont.ts dist-chrome",
     "build:dist-firefox": "cross-env TARGET=firefox vite build && tsx vite/scripts/subsetMdiFont.ts dist-firefox",
     "build:watch": "vite build --watch --mode development --minify false",

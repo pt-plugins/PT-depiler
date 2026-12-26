@@ -41,6 +41,25 @@
     "title": "Debug Page!!!!"
   },
   "DownloadHistory": {
+    "alreadyExists": "Already exists",
+    "stage": {
+      "download_link": "Generate torrent download link",
+      "torrent_fetch": "Fetch torrent file",
+      "torrent_parse": "Parse torrent file",
+      "downloader_auth": "Authenticate downloader",
+      "downloader_request": "Request downloader",
+      "downloader_add": "Add download task"
+    },
+    "reason": {
+      "http_error": "The server rejected the request. Check the status, endpoint, authentication and access restrictions",
+      "timeout": "The request timed out. Check the network and service status",
+      "network_error": "The connection failed. Check the endpoint and network",
+      "request_failed": "The request failed. Check the service configuration and logs",
+      "auth_rejected": "Downloader login failed. Check your account and credentials",
+      "invalid_torrent": "The site did not return a valid torrent file. Check login status or site verification",
+      "invalid_response": "The downloader returned an unexpected response. Check reverse proxy authentication and service status",
+      "add_rejected": "The downloader rejected the torrent and no duplicate was confirmed. Check its logs, save path and category"
+    },
     "AdvanceFilterGenerateDialog": {
       "downloader": "Downloader"
     },
@@ -50,6 +69,7 @@
       "title": "Re-download {0} records"
     },
     "detail": {
+      "alreadyExists": "This torrent already exists in the downloader. Duplicate submission was skipped and the existing task settings were preserved.",
       "errorMessage": "Error Message"
     },
     "filterPlaceholder": "Filter download history",
