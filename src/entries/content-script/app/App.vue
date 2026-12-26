@@ -5,8 +5,10 @@ import { useDraggable } from "@vueuse/core";
 import { type ITorrent } from "@ptd/site";
 
 import { sendMessage } from "@/messages.ts";
+import { useMetadataStore } from "@/options/stores/metadata.ts";
 import { useConfigStore } from "@/options/stores/config.ts";
 import { useRuntimeStore } from "@/options/stores/runtime.ts";
+import { findSiteIdByHost, getHttpUrlHost, normalizeSiteHost } from "@/shared/utils/siteHost.ts";
 
 import { REMOTE_DOWNLOAD_DIALOG_DATA_KEY, usePtdData } from "./injectionKeys.ts";
 import type { IRemoteDownloadDialogData } from "./types.ts";
@@ -16,6 +18,7 @@ import SpeedDialBtn from "./components/SpeedDialBtn.vue";
 import SentToDownloaderDialog from "@/options/components/SentToDownloaderDialog/Index.vue";
 
 const configStore = useConfigStore();
+const metadataStore = useMetadataStore();
 const runtimeStore = useRuntimeStore();
 const { t } = useI18n();
 
@@ -93,6 +96,17 @@ function fixDraggingLink(link: string): string {
   return link;
 }
 
+function getSiteIdForLink(link: string, fallbackSiteId: string = ""): string {
+  const host = getHttpUrlHost(link, window.location.href);
+  if (host) {
+    return (
+      findSiteIdByHost(metadataStore.siteHostMap, host) ||
+      (host === normalizeSiteHost(window.location.host) ? ptdData.siteId || "" : "")
+    );
+  }
+  return link.startsWith("magnet:") ? fallbackSiteId || ptdData.siteId || "" : "";
+}
+
 document.addEventListener("dragstart", (e: DragEvent) => {
   const target = e.target as HTMLElement;
   if (target.tagName == "A") {
@@ -101,7 +115,7 @@ document.addEventListener("dragstart", (e: DragEvent) => {
     if (link) {
       let list: ITorrent[] = [
         {
-          site: ptdData.siteId || "",
+          site: getSiteIdForLink(link),
           link,
           title: a.getAttribute("title") || target.innerText,
           id: getIDFromURL(URL.parse(link, location.href)),
@@ -187,6 +201,10 @@ function onDrop(event: DragEvent) {
   if (Array.from(dataTransfer.types).includes(CUSTOM_DRAG_MIME)) {
     try {
       torrents = JSON.parse(dataTransfer.getData(CUSTOM_DRAG_MIME));
+      torrents = torrents.map((torrent) => ({
+        ...torrent,
+        site: typeof torrent.link === "string" ? getSiteIdForLink(torrent.link, torrent.site) : "",
+      }));
     } catch (error) {
       console.warn("[PTD] Failed to parse dropped data as JSON:", error);
     }
@@ -196,7 +214,7 @@ function onDrop(event: DragEvent) {
     for (const link of links) {
       const url = URL.parse(link);
       if (!url || !(url.protocol.startsWith("http") || url.protocol.startsWith("magnet"))) continue;
-      const torrentData: ITorrent = { link, title: "", site: ptdData.siteId || "", id: getIDFromURL(url) };
+      const torrentData: ITorrent = { link, title: "", site: getSiteIdForLink(link), id: getIDFromURL(url) };
       torrents.push(torrentData);
     }
   }

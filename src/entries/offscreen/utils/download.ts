@@ -35,6 +35,7 @@ import type {
 import { logger } from "./logger.ts";
 import { getSiteInstance } from "./site.ts";
 import { ptdIndexDb } from "../adapter/indexdb.ts";
+import { findSiteIdByHost, getHttpUrlHost, normalizeSiteHost } from "@/shared/utils/siteHost.ts";
 
 type TLocalDownloadOption = AugmentedRequired<IDownloadTorrentOption, "downloadId" | "localDownloadMethod">;
 type TRemoteDownloadOption = AugmentedRequired<
@@ -107,18 +108,65 @@ onMessage("getDownloaderStatus", async ({ data: downloaderId }) => {
   return downloaderStatus;
 });
 
+/**
+ * A torrent's `site` comes from the caller (including content scripts). For http(s) links,
+ * trust the link host rather than the caller-supplied site id so a dropped link can never
+ * make one site adapter attach its credentials to another site's URL.
+ */
+async function resolveDownloadSite<T extends Partial<ITorrent>>(torrent: T): Promise<T> {
+  if (!torrent.link) return torrent;
+
+  let linkUrl: URL;
+  try {
+    linkUrl = new URL(torrent.link);
+  } catch {
+    // 相对路径仍属于当前站点；协议相对 URL（//host/...）可能指向外站，清空 site。
+    return torrent.link.startsWith("//") ? ({ ...torrent, site: "" } as T) : torrent;
+  }
+  if (linkUrl.protocol !== "http:" && linkUrl.protocol !== "https:") return torrent;
+  const linkHost = normalizeSiteHost(linkUrl.host);
+
+  if (torrent.site) {
+    try {
+      const declaredSite = await getSiteInstance<"public">(torrent.site, { mergeUserConfig: false });
+      const declaredHosts = [
+        declaredSite.url,
+        ...(declaredSite.metadata.urls ?? []),
+        ...(declaredSite.metadata.legacyUrls ?? []),
+      ]
+        .map((url) => getHttpUrlHost(url))
+        .filter((host): host is string => !!host);
+      if (declaredHosts.includes(linkHost)) return torrent;
+    } catch {
+      // 无效站点 id 交给下方 host 反查或清空 site。
+    }
+  }
+
+  const metadataStore = (await sendMessage("getExtStorage", "metadata")) as IMetadataPiniaStorageSchema;
+  const mappedSiteId = findSiteIdByHost(metadataStore?.siteHostMap, linkHost);
+  if (mappedSiteId) return mappedSiteId === torrent.site ? torrent : ({ ...torrent, site: mappedSiteId } as T);
+  return torrent.site ? ({ ...torrent, site: "" } as T) : torrent;
+}
+
 export async function getTorrentDownloadLink(torrent: ITorrent) {
-  const site = await getSiteInstance<"public">(torrent.site);
-  return await site.getTorrentDownloadLink(torrent);
+  const guardedTorrent = await resolveDownloadSite(torrent);
+  if (!guardedTorrent.site) return guardedTorrent.link ?? "";
+  const site = await getSiteInstance<"public">(guardedTorrent.site);
+  return await site.getTorrentDownloadLink(guardedTorrent);
 }
 
 onMessage("getTorrentDownloadLink", async ({ data: torrent }) => await getTorrentDownloadLink(torrent));
 
 export async function getTorrentInfoForVerification(torrent: ITorrent) {
-  const downloadUrl = await getTorrentDownloadLink(torrent);
-  const siteInstance = await getSiteInstance<"public">(torrent.site);
-
-  const downloadRequestConfig = await siteInstance.getTorrentDownloadRequestConfig(torrent);
+  const guardedTorrent = await resolveDownloadSite(torrent);
+  const siteInstance = guardedTorrent.site ? await getSiteInstance<"public">(guardedTorrent.site) : null;
+  const downloadUrl = siteInstance
+    ? await siteInstance.getTorrentDownloadLink(guardedTorrent)
+    : (guardedTorrent.link ?? "");
+  if (!downloadUrl) throw new Error("Torrent download link is missing");
+  const downloadRequestConfig = siteInstance
+    ? await siteInstance.getTorrentDownloadRequestConfig(guardedTorrent)
+    : { url: downloadUrl, method: "GET", timeout: 30e3 };
   downloadRequestConfig.url = downloadUrl;
   downloadRequestConfig.responseType = "arraybuffer";
 
@@ -321,6 +369,10 @@ async function downloadTorrent(downloadOption: IDownloadTorrentOption) {
   const configStoreRaw = (await sendMessage("getExtStorage", "config")) as IConfigPiniaStorageSchema;
 
   // 0. 解析传来的下载参数
+  const guardedTorrent = await resolveDownloadSite(downloadOption.torrent);
+  if (guardedTorrent !== downloadOption.torrent) {
+    downloadOption = { ...downloadOption, torrent: guardedTorrent };
+  }
   const { torrent, downloaderId = "local", addTorrentOptions = {} as CAddTorrentOptions } = downloadOption;
   const isDownloadToLocalFile: boolean = downloaderId === "local"; // 如果前端没有传入下载器的id，则认为下载为本地文件
 
