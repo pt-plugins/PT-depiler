@@ -236,8 +236,8 @@ importers:
         specifier: ^2.3.10
         version: 2.3.10
       url-join:
-        specifier: ^6.0.0
-        version: 6.0.0
+        specifier: ^6.0.1
+        version: 6.0.1
       valid-filename:
         specifier: ^5.0.0
         version: 5.0.0
@@ -2950,8 +2950,8 @@ packages:
     resolution: {integrity: sha512-/tMVQdp/2eE90fGb6npbd2nLHH8jamzLLeZhLEKTz4Rc38wO5AeEuIhoWroWWfQJS50ZzL4Xod9JER/pJWTTEQ==}
     engines: {node: ^12.20.0 || ^14.13.1 || >=16.0.0}
 
-  url-join@6.0.0:
-    resolution: {integrity: sha512-GrPbZO5/Il4fCWGbvu9nWsanTvCBOPluHf3lzCA+NlfTyObhpt4T6MufVyRj4HAkh3XARV1OTPGHmJfj6LI/jg==}
+  url-join@6.0.1:
+    resolution: {integrity: sha512-GnxPqmfpKlhsqkfIbSeVbQEHWMHAQdK04XAhPx+xIC8ysjS60n2TCfHl3ZV0McoeoMFEtxV0QSjFK/3GKWat4Q==}
     engines: {node: ^12.20.0 || ^14.13.1 || >=16.0.0}
 
   url-parse@1.5.10:
@@ -3147,6 +3147,7 @@ packages:
   webdav@5.11.0:
     resolution: {integrity: sha512-DbUS8rHvWse55EiHM0q5q1z3eVRCLWW7Va7mUqA2/JJdQHIew4Op2HTglHkBJDOAVrQeQf0I+REUJkIrYqtL+w==}
     engines: {node: '>=14'}
+    deprecated: 'This version of WebDAV contains critical vulnerabilities: please upgrade to at least 5.12.1'
 
   webextension-polyfill@0.10.0:
     resolution: {integrity: sha512-c5s35LgVa5tFaHhrZDnr3FpQpjj1BB+RXhLTYUxGqBVN460HkbM8TBtEqdXWbpTKfzwCcjAZVF7zXCYSKtcp9g==}
@@ -5578,7 +5579,7 @@ snapshots:
 
   url-join@5.2.0: {}
 
-  url-join@6.0.0: {}
+  url-join@6.0.1: {}
 
   url-parse@1.5.10:
     dependencies:

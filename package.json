@@ -67,7 +67,7 @@
     "pinia-plugin-state-persistence": "^1.12.20",
     "search-query-parser": "^1.6.0",
     "sizzle": "^2.3.10",
-    "url-join": "^6.0.0",
+    "url-join": "^6.0.1",
     "valid-filename": "^5.0.0",
     "vue": "^3.5.47",
     "vue-echarts": "^8.3.2",
