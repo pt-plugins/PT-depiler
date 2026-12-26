@@ -49,7 +49,7 @@ export const siteMetadata: ISiteMetadata = {
 | `legacyUrls` | 历史域名。换域名时不要删 `urls` 中的旧值，而应移入此处；曾出现在 ptpp 中但未出现在 `urls` 的域名必须补进来（`types/site.ts:88-96`） |
 | `trackerUrls` | 站点使用的 tracker 地址（可选，`types/site.ts:98-107`）；同样会被 `restoreSecureLink` 还原 |
 | `favicon` | 三种写法：完整 favicon URL、`./<name>.png`（指向 `public/icons/site/`）、`data:image/...`；若 `public/icons/site/` 已有 `{id}.{png,ico,svg}` 可不写（`types/site.ts:98-106`）。**`favicon` 不参与 rot13 还原**，成人站点不要在这里写本站域名的明文 URL（用本地图标，或省略后由 `utils/favicon.ts` 从首页自动解析） |
-| `isDead` | 只在站点彻底死亡时写 `true`；写 `true` 后插件不再展示该站点、停止搜索与用户信息（`types/site.ts:108-115`）。临时故障不要用这个字段 |
+| `isDead` | 只在站点彻底死亡、无恢复可能且经用户确认时写 `true`；写 `true` 后插件不再展示该站点、停止搜索与用户信息（`types/site.ts:108-115`）。临时故障、仅 savept 病危或 Jackett 单方面移除不要用这个字段。既有站点标记停运时不要删光配置：保留 `levelRequirements`，其余原配置改为注释，详见 [SKILL.md](../SKILL.md)「对原来使用的站点标记 `isDead`」 |
 
 ## 搜索相关
 

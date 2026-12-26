@@ -137,7 +137,7 @@ export const siteMetadata: ISiteMetadata = {
 - **下载链接**：`getTorrentDownloadLink` 会先用 `detail.selectors.link` 补（`schemas/AbstractBittorrentSite.ts:764-770`），再追加用户的 `userConfig.downloadLinkAppendix`（772-775）。
 - **下载请求**：`getTorrentDownloadRequestConfig` 把 `metadata.download.requestConfig` 合并到 `{ baseURL: this.url, url: torrentDownloadLink, method: "GET", timeout }` 之上（`schemas/AbstractBittorrentSite.ts:784-790`，字段定义见 `types/site.ts:244-258`）；`download.interval` 会被提升为批量下载间隔（`types/site.ts:252-257`）。下载要 POST 或带一次性 token 时覆写该方法（`definitions/gtnet.ts:216-251`）。
 - **请求延迟**：站点级 `requestDelay` 在 `request()` 里统一等待（`schemas/AbstractBittorrentSite.ts:126`），`search.requestDelay` 与 `userInfo.process[n].requestDelay` 是叠加关系（`types/site.ts:119-124`、`339-342`）。
-- **开关语义**：没有 `search` 配置时 `allowSearch` 为 false（`schemas/AbstractBittorrentSite.ts:86-88`、`index.ts:105`）；站点 `isDead` 或用户把 `isOffline` 打开后 `isOnline` 为 false，进而 `allowQueryUserInfo` 也为 false（`schemas/AbstractPrivateSite.ts:27-29`）。写 `isDead: true` 的站点只需保留身份字段即可（`definitions/baconbits.ts`、`definitions/sdbits.ts`）。
+- **开关语义**：没有 `search` 配置时 `allowSearch` 为 false（`schemas/AbstractBittorrentSite.ts:86-88`、`index.ts:105`）；站点 `isDead` 或用户把 `isOffline` 打开后 `isOnline` 为 false，进而 `allowQueryUserInfo` 也为 false（`schemas/AbstractPrivateSite.ts:27-29`）。对既有站点标记 `isDead: true` 时按 [SKILL.md](../../SKILL.md) 的「对原来使用的站点标记 `isDead`」：保留身份字段与 `levelRequirements`，其余配置改为注释（不要直接删除），可参考 `definitions/hdbao.ts`。
 
 ## 常被覆写的类方法
 

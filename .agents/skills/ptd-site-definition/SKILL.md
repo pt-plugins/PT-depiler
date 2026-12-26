@@ -40,7 +40,7 @@ description: 为 PT-depiler 仓库新增或修改 PT/BT 站点定义文件（src
   - 站点登录态/请求头需要明文域名时，范例见 `definitions/pussytorrents.ts` 的 `SITE_ORIGIN`。
 - **legacyUrls**：更换域名时**不要**删 `urls` 里的旧地址，把它移入 `legacyUrls`；若该域名曾出现在 ptpp 中而未出现在 `urls` 中，必须补进 `legacyUrls`（`types/site.ts:88-96`）。
 - **favicon**（`types/site.ts:98-106`）：可写完整 `https://.../favicon.ico`、`./<name>.png`（`public/icons/site/` 下的文件）或 `data:image/...`；若 `public/icons/site/` 已存在 `{id}.{png,ico,svg}` 则无需声明。
-- **isDead**：只在站点彻底死亡、无恢复可能时写 `isDead: true`；临时不可用应交给用户配置，不要写进 metadata（`types/site.ts:108-115`）。
+- **isDead**：只在站点彻底死亡、无恢复可能且经用户确认时写 `isDead: true`（用户明确要求按 `isDead` 处理也可）；临时不可用、仅第三方面板标 `down` 或 Jackett 单方面移除，不要直接写进 metadata（`types/site.ts:108-115`）。既有站点标记停运时**保留 `levelRequirements`，其余原配置改为注释而非删除**，详见下文「对原来使用的站点标记 `isDead`」。
 - **prettier**：printWidth 120、分号、trailing comma all（根 `package.json` 的 prettier 配置）。
 - **`userInfo.process[*]` 的字段声明按层分工**（`types/site.ts:355-363`）：每步要取的字段是 `[...fields, ...Object.keys(selectors)]`，二选一即可，不要两处都写。
   - **schema（`schemas/*.ts`）优先用 `process[*].fields`**：字段清单写在步骤里，具体选择器放在全局 `userInfo.selectors`；这样 definition 只需覆写选择器就能快速适配站点改版，不必重写请求流程（NexusPHP / Luminance / Gazelle 等引擎都是这个形态）。
@@ -52,6 +52,23 @@ description: 为 PT-depiler 仓库新增或修改 PT/BT 站点定义文件（src
   - `/api/user` 仅 9.0.0+ 存在，且只有 10 个字段（没有注册时间 / 做种体积 / 平均做种 / 发布数），8.x 只能走 HTML 资料页；
   - 默认 `rows` 只覆盖 7.0.0+ 的 `torrent-search--list__results` 结构，6.x 站点要补 `table.data-table > tbody > tr` 候选。
 - 若同时修改了公共类型/schema，必须同步检查其余定义文件是否受影响（`definitions/` 下 415 个定义文件、11 个 schema）。
+
+## 对原来使用的站点标记 `isDead`
+
+当既有站点确认永久关闭，或用户明确要求把已有定义按 `isDead` 处理时，**不要直接把定义精简到只剩身份字段，也不要直接删除原来的搜索 / 用户信息 / 分类等配置**；按以下方式做可逆停运改造：
+
+1. **前置确认**：只有站点彻底死亡、无恢复可能，且用户明确确认（或直接指示按 `isDead` 处理）才标记。`savept.icu` 的 `down` / 病危、Jackett 单方面移除、临时 502 / 超时都只是证据，不能单独作为 `isDead` 依据；证据不足时只报告、不落盘。
+2. **保留身份与等级字段**：保留原有 `version`、`lang`、`id`、`name`、`aka`、`description`、`tags`、`timezoneOffset`、`collaborator`、`type`、`schema`、`urls` 等身份字段；**`levelRequirements`（用户等级阶梯）保持为活动配置，原样保留，不注释、不删减**。
+3. **其余配置改为注释保留**：在身份字段后、等级字段前写 `isDead: true`，其余配置全部用注释保留而非删除：
+   - `...SchemaMetadata` 改为 `// ...SchemaMetadata`；
+   - `category`、`search`、`userInfo`、`list`、`detail`、`userInputSettingMeta` 等整块用 `/* ... */` 包起来；
+   - 自定义 `default class` / helper 若只服务这些停用配置，也按注释保留（不可行时至少停用并说明）；
+   - 仅被注释块使用的 import 也改为注释，避免未使用导入；身份字段与 `levelRequirements` 仍使用的 import 保留；
+   - 例：`definitions/hdbao.ts`（2026-12-26）—— 保留 `schema: "NexusPHP"`、`urls`、`isDead: true` 与完整 `levelRequirements`，`category`、`SchemaMetadata` 及对应 import 改为注释。
+4. **头注与来源引用**：若原 `@JackettDefinitions` 页面已被移除（404），不要再保留失效链接；改为 `@JackettIssue` / `@JackettRemoval`（完整 GitHub 直链），保留 `@PDSDefinitions` / `@PTPPDefinitions` 等历史来源；写清关闭 / 移除依据（日期、savept 状态、用户确认等）。
+5. **校验**：运行站点检查。`isDead` 提示可能建议「注释或删除其后的全部配置项」，保留 `levelRequirements` 与注释配置属于符合本约定的例外；确认无未使用 import、类型检查通过。
+
+简言之：**身份字段 + `isDead: true` + 保留 `levelRequirements`；其余原配置全部注释保留。**
 
 ## 站点「复活 / 改名」：先证明它就是我方已有定义
 
@@ -119,6 +136,7 @@ pnpm check:site-definition src/packages/site/definitions/<id>.ts   # 只校验�
 - [ ] `userInfo.process[*]` 的字段声明符合分层约定：definition 侧用 `selectors`（键即字段清单），没有和 `fields` 重复声明；覆写引擎步骤时展开了 `...SchemaMetadata.userInfo!.process![n]`
 - [ ] 所有选择器/接口路径都有真实依据，没有猜测值
 - [ ] 若是「复活 / 改名」：已确认它就是既有定义（name/aka 命中）、新域未被其它定义占用、旧域进了 `legacyUrls`、`isDead` 已撤销
+- [ ] 若为既有站点标记 `isDead`：保留身份字段和 `levelRequirements`；其余原配置用注释保留（不要直接删除），失效的 `@JackettDefinitions` 换成 `@JackettIssue` / `@JackettRemoval` 并写明依据
 - [ ] Unit3D JSON API 站：分类用 `categories`、`author` 取字符串 `uploader`、`freeleech` 按 `1 − free/100` 计费、`featured` 只做徽章；`/api/user` 只用于 9.0.0+ 站点
 - [ ] Unit3D 列表行选择器与站点版本匹配（6.x 的 `div.data-table-wrapper > table.data-table` 需要 `table.data-table > tbody > tr` 候选）
 - [ ] Torznab 站：`schema: "Torznab"` 由 definition 显式声明（`schemas/Torznab.ts` 的 `SchemaMetadata` 不含 `schema`——Torznab 是通用 API 协议而非站点架构，缺省会按 `type` 回落基类）；主架构为其它引擎的站只复用 helper 不换继承；`size` 已由 `parseTorznabSize` 兼容纯字节/带单位两种口径（只有 `<size>` 元素型 feed 才需覆写）；category 的数字→名称映射必须用 `torznabCategoryName` 覆写（默认只给数字 id），取第一个/最后一个已核对；错误响应是 HTTP 200 + 根级 `<error>`（引擎已翻译，勿只看状态码）

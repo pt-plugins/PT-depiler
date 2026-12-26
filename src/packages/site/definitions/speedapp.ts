@@ -1,21 +1,26 @@
 /**
- * @JackettDefinitions https://github.com/Jackett/Jackett/blob/master/src/Jackett.Common/Indexers/Definitions/SpeedApp.cs
+ * @JackettDefinitions https://github.com/Jackett/Jackett/blob/master/src/Jackett.Common/Definitions/speedapp.yml
  * @PTPPDefinitions https://github.com/pt-plugins/PT-Plugin-Plus/blob/dev/resource/sites/speedapp.io/config.json
+ *
+ * SpeedApp —— 罗马尼亚私有综合站（MOVIES / TV / GENERAL）。
+ *
+ * 2026-12-22 Jackett 将旧的 `SpeedApp.cs`（HTML 抓取）移除并改为 Torznab API；
+ * 本定义搜索按最新 `speedapp.yml` 改走 `/rss/torznab/api`，
+ * 同时保留站内既有的自定义用户信息（userInfo / getUserInfoResult）与等级要求（levelRequirements）。
+ * `apikey` 为 https://speedapp.io/feeds 的 RSS feeds /「Connect a client」中的 Torznab API Key。
+ * 字段、分类与参数取自 Jackett；本机无有效账号 API Key，未做真机搜索验证。
  */
-import type {
-  ISiteMetadata,
-  ISearchEntryRequestConfig,
-  ISearchInput,
-  ISearchResult,
-  ITorrent,
-  IUserInfo,
-  TLevelId,
-} from "../types.ts";
-import PrivateSite from "../schemas/AbstractPrivateSite.ts";
-import { buildCategoryOptionsFromDict } from "../utils.ts";
-import { EResultParseStatus, NoTorrentsError } from "../types.ts";
+import type { AxiosRequestConfig, AxiosResponse } from "axios";
 
-const ignoredSearchTerms = new Set(["the", "and", "for", "with", "from", "into", "onto", "in", "of", "on"]);
+import type { ISearchCategoryOptions, ISiteMetadata, IUserInfo, TLevelId } from "../types.ts";
+import PrivateSite from "../schemas/AbstractPrivateSite.ts";
+import {
+  SchemaMetadata as TorznabSchemaMetadata,
+  parseTorznabApiError,
+  parseTorznabSize,
+  torznabCategoryName,
+} from "../schemas/Torznab.ts";
+import { EResultParseStatus, NoUserInputError } from "../types.ts";
 
 // /profile/menu-stats 片段会根据站点语言翻译 title 属性，这里同时保留中英文，
 // 并在其后附加按片段内顺序定位的兜底选择器（见下方 userInfo.process）。
@@ -45,56 +50,39 @@ const parseUserJsonNumber =
     return matched ? Number(matched[1]) : undefined;
   };
 
-const categoryMapXXX: Record<number, string> = {
-  15: "XXX Movies",
-  47: "XXX DVD",
-  48: "XXX HD",
-  49: "XXX Images",
-  50: "XXX Packs",
-  51: "XXX SD",
-};
+// 取自 Jackett speedapp.yml 的 categorymappings（其注释注明来自 torznab?t=caps）
+const CATEGORIES: ISearchCategoryOptions[] = [
+  { name: "Movies", value: 2000 },
+  { name: "Movies/SD", value: 2030 },
+  { name: "Movies/HD", value: 2040 },
+  { name: "Movies/UHD", value: 2045 },
+  { name: "Movies/BluRay", value: 2050 },
+  { name: "Movies/DVD", value: 2070 },
+  { name: "Audio", value: 3000 },
+  { name: "Audio/Video", value: 3020 },
+  { name: "Audio/Lossless", value: 3040 },
+  { name: "PC", value: 4000 },
+  { name: "PC/Mac", value: 4030 },
+  { name: "PC/Mobile-Other", value: 4040 },
+  { name: "PC/Games", value: 4050 },
+  { name: "TV", value: 5000 },
+  { name: "TV/SD", value: 5030 },
+  { name: "TV/HD", value: 5040 },
+  { name: "TV/UHD", value: 5045 },
+  { name: "TV/Sport", value: 5060 },
+  { name: "TV/Anime", value: 5070 },
+  { name: "TV/Documentary", value: 5080 },
+  { name: "XXX", value: 6000 },
+  { name: "XXX/UHD", value: 6045 },
+  { name: "XXX/Pack", value: 6050 },
+  { name: "XXX/ImageSet", value: 6060 },
+  { name: "XXX/SD", value: 6080 },
+  { name: "Books", value: 7000 },
+  { name: "Books/EBook", value: 7020 },
+  { name: "Other", value: 8000 },
+];
 
-const categoryMapNormal: Record<number, string> = {
-  38: "Movie Packs",
-  10: "Movies: SD",
-  35: "Movies: SD Ro",
-  8: "Movies: HD",
-  29: "Movies: HD Ro",
-  7: "Movies: DVD",
-  2: "Movies: DVD Ro",
-  17: "Movies: BluRay",
-  24: "Movies: BluRay Ro",
-  59: "Movies: Ro",
-  57: "Movies: 4K (2160p) Ro",
-  61: "Movies: 4K (2160p)",
-  41: "TV Packs",
-  66: "TV Packs Ro",
-  45: "TV Episodes",
-  46: "TV Episodes Ro",
-  43: "TV Episodes HD",
-  44: "TV Episodes HD Ro",
-  60: "TV Ro",
-  11: "Games: PC-ISO",
-  52: "Games: Console",
-  1: "Applications",
-  14: "Applications: Linux",
-  37: "Applications: Mac",
-  19: "Applications: Mobile",
-  62: "TV Cartoons",
-  3: "TV Anime / Hentai",
-  6: "E-books",
-  5: "Music",
-  64: "Music Video",
-  18: "Images",
-  22: "TV Sports",
-  58: "TV Sports Ro",
-  9: "TV Documentary",
-  63: "TV Documentary Ro",
-  65: "Tutorial",
-  67: "Miscellaneous",
-};
-
-const categoryMap = { ...categoryMapNormal, ...categoryMapXXX };
+const categoryName = torznabCategoryName(CATEGORIES);
 
 export const siteMetadata: ISiteMetadata = {
   version: 2,
@@ -120,298 +108,64 @@ export const siteMetadata: ISiteMetadata = {
     ],
   },
 
-  // 这里除了 categories 其它均为自定义 key，需要在自定义站点方法中统一处理
+  // Jackett requestDelay: 2.1（秒）
+  requestDelay: 2100,
+
+  userInputSettingMeta: [
+    {
+      name: "apikey",
+      label: "API Key",
+      hint: "必填。登录 SpeedApp 后在 https://speedapp.io/feeds 的 RSS feeds 页面，从「Connect a client」复制 Torznab API Key（非 passkey）",
+      required: true,
+    },
+  ],
+
   category: [
     {
-      name: "搜索入口",
-      key: "#url",
-      options: [
-        { name: "综合", value: "/browse" },
-        { name: "成人", value: "/adult" },
-      ],
-    },
-    {
-      name: "Categories",
-      key: "categories_normal",
-      notes: "请先设置分类入口为“综合”！请勿与 成人 区类别同时选择！",
-      options: buildCategoryOptionsFromDict(categoryMapNormal),
-      cross: { key: "categories", mode: "brackets" },
-    },
-    {
-      name: "Categories (Adult)",
-      key: "categories_xxx",
-      notes: "请先设置分类入口为“成人”！请勿与 综合 区类别同时选择！",
-      options: buildCategoryOptionsFromDict(categoryMapXXX),
-      cross: { key: "categories", mode: "brackets" },
-    },
-    {
-      name: "Resolution",
-      key: "resolution",
-      options: [
-        { name: "SD", value: 1 },
-        { name: "720p", value: 3 },
-        { name: "1080p", value: 4 },
-        { name: "2160p", value: 5 },
-        { name: "4320p", value: 6 },
-      ],
-      cross: { mode: "brackets" },
-    },
-    {
-      name: "3D",
-      key: "3d",
-      options: [
-        { name: "3D", value: 44 },
-        { name: "SBS", value: 45 },
-        { name: "Top-Down", value: 46 },
-        { name: "Anaglyph", value: 47 },
-      ],
-      cross: { mode: "brackets" },
-    },
-    {
-      name: "OS",
-      key: "os",
-      options: [
-        { name: "Windows", value: 48 },
-        { name: "Linux", value: 49 },
-        { name: "MacOS", value: 50 },
-        { name: "Android", value: 51 },
-        { name: "iOS", value: 52 },
-      ],
-      cross: { mode: "brackets" },
-    },
-    {
-      name: "Internal",
-      key: "internal",
-      options: [
-        { name: "Internal", value: 43 },
-        { name: "EShare", value: 106 },
-      ],
-      cross: { mode: "brackets" },
-    },
-    {
-      name: "Procedure",
-      key: "procedure",
-      options: [
-        { name: "Encode", value: 40 },
-        { name: "Remux", value: 41 },
-        { name: "BRRip", value: 42 },
-        { name: "CBR", value: 68 },
-        { name: "VBR", value: 69 },
-        { name: "BDRip", value: 79 },
-        { name: "Torent status", value: 103 },
-        { name: "Bumped", value: 104 },
-      ],
-      cross: { mode: "brackets" },
-    },
-    {
-      name: "Audio codec",
-      key: "audio",
-      options: [
-        { name: "MP3", value: 13 },
-        { name: "AAC", value: 14 },
-        { name: "FLAC", value: 15 },
-        { name: "Vorbis", value: 16 },
-        { name: "AC3", value: 17 },
-        { name: "DTS", value: 18 },
-        { name: "DTS-HD", value: 19 },
-        { name: "DTS-X", value: 20 },
-        { name: "Atmos", value: 21 },
-        { name: "True-HD", value: 22 },
-        { name: "LPCM", value: 23 },
-        { name: "WAVE", value: 24 },
-        { name: "ALAC", value: 67 },
-        { name: "RealAudio", value: 73 },
-        { name: "APE", value: 74 },
-        { name: "WMA", value: 75 },
-        { name: "EAC3", value: 80 },
-        { name: "Opus", value: 101 },
-      ],
-      cross: { mode: "brackets" },
-    },
-    {
-      name: "Image codec",
-      key: "image",
-      options: [
-        { name: "JPEG", value: 53 },
-        { name: "GIF", value: 54 },
-        { name: "PNG", value: 55 },
-        { name: "WEBP", value: 56 },
-        { name: "TIFF", value: 57 },
-        { name: "PSD", value: 58 },
-        { name: "Vector", value: 59 },
-        { name: "PNM", value: 70 },
-      ],
-      cross: { mode: "brackets" },
-    },
-    {
-      name: "Subtitle",
-      key: "subtitle",
-      options: [
-        { name: "English", value: 25 },
-        { name: "Romanian", value: 26 },
-      ],
-      cross: { mode: "brackets" },
-    },
-    {
-      name: "Console",
-      key: "console",
-      options: [
-        { name: "PS2", value: 60 },
-        { name: "PS3", value: 61 },
-        { name: "Xbox 360", value: 62 },
-        { name: "Wii", value: 63 },
-        { name: "PS4", value: 64 },
-        { name: "Xbox One", value: 65 },
-        { name: "PS5", value: 105 },
-      ],
-      cross: { mode: "brackets" },
-    },
-    {
-      name: "Dubbing",
-      key: "dubbing",
-      options: [
-        { name: "English", value: 27 },
-        { name: "Romanian", value: 28 },
-      ],
-      cross: { mode: "brackets" },
-    },
-    {
-      name: "Video codec",
-      key: "codec",
-      options: [
-        { name: "XviD", value: 7 },
-        { name: "AVC", value: 93 },
-        { name: "MPEG4", value: 8 },
-        { name: "HEVC", value: 9 },
-        { name: "VP8", value: 10 },
-        { name: "VP9", value: 11 },
-        { name: "VC1", value: 12 },
-        { name: "AV1", value: 100 },
-      ],
-      cross: { mode: "brackets" },
-    },
-    {
-      name: "Source format",
-      key: "source",
-      options: [
-        { name: "CD", value: 29 },
-        { name: "DVD", value: 30 },
-        { name: "DVD-R", value: 31 },
-        { name: "HD-DVD", value: 32 },
-        { name: "BluRay", value: 33 },
-        { name: "TV", value: 34 },
-        { name: "HD", value: 35 },
-        { name: "HD TV", value: 36 },
-        { name: "CAM", value: 37 },
-        { name: "TS", value: 38 },
-        { name: "WEB DL", value: 39 },
-        { name: "SACD", value: 66 },
-        { name: "SCR", value: 71 },
-        { name: "Bootleg", value: 72 },
-        { name: "SDTV", value: 76 },
-        { name: "WEBRip", value: 77 },
-        { name: "TVRip", value: 81 },
-        { name: "HDTVRip", value: 82 },
-        { name: "DVB", value: 84 },
-        { name: "SATRip", value: 85 },
-        { name: "IPTVRip", value: 86 },
-        { name: "VHSRip", value: 87 },
-      ],
-      cross: { mode: "brackets" },
-    },
-    {
-      name: "Color space",
-      key: "colorspace",
-      options: [
-        { name: "Dolby Vision", value: 94 },
-        { name: "HDR", value: 95 },
-        { name: "HDR10", value: 96 },
-        { name: "HDR10+", value: 98 },
-        { name: "SDR", value: 99 },
-      ],
-      cross: { mode: "brackets" },
+      name: "分类",
+      key: "cat",
+      // Jackett: cat = join(Categories, ",")
+      options: CATEGORIES,
+      cross: { mode: "comma" },
     },
   ],
 
   search: {
-    keywordPath: "params.search",
+    ...TorznabSchemaMetadata.search,
     requestConfig: {
-      url: "/browse",
-      responseType: "document",
+      ...TorznabSchemaMetadata.search.requestConfig,
+      url: "/rss/torznab/api",
+      params: {
+        t: "search",
+        limit: 100,
+      },
+    },
+    advanceKeywordParams: {
+      imdb: {
+        requestConfigTransformer: ({ keywords, requestConfig }) => {
+          requestConfig!.params ??= {};
+          requestConfig!.params.t = "movie";
+          requestConfig!.params.imdbid = keywords;
+          delete requestConfig!.params.q;
+          return requestConfig!;
+        },
+      },
     },
     selectors: {
-      rows: { selector: "div.row.mr-0.ml-0.py-3" },
-      title: { selector: "div:nth-child(2) > a[href^='/browse/']:first-child" },
-      url: { selector: "div:nth-child(2) > a[href^='/browse/']:first-child", attr: "href" },
-      link: { selector: "a.btn[href^='/torrents/']", attr: "href" },
+      ...TorznabSchemaMetadata.search.selectors,
+      id: { selector: "[name=infohash]", attr: "value" },
+      infoHash: { selector: "[name=infohash]", attr: "value" },
       category: {
-        selector: "a[href*='?categories']",
-        attr: "href",
-        filters: [{ name: "split", args: ["=", 1] }, (catID: number) => categoryMap[catID]],
+        selector: "[name=category]",
+        attr: "value",
+        filters: [categoryName],
       },
-      size: { selector: "> div:nth-child(4)", filters: [{ name: "parseSize" }] },
-      comments: { selector: "a[href$='#comments_content']", filters: [{ name: "parseNumber" }] },
-      seeders: { selector: "span.text-success", filters: [{ name: "parseNumber" }] },
-      leechers: { selector: "span.text-danger", filters: [{ name: "parseNumber" }] },
-      completed: { selector: "> div:nth-child(3)", filters: [{ name: "parseNumber" }] },
-      time: {
-        selector: "> div:nth-child(2)",
-        attr: "title",
-        filters: [
-          { name: "replace", args: [/日/g, " "] },
-          { name: "replace", args: [/[年月]/g, "-"] },
-          { name: "parseTime" },
-        ],
-      },
-      tags: [
-        {
-          name: "Free",
-          selector: "span.label-success",
-        },
-        {
-          name: "Internal",
-          selector: "div[title='Internal']",
-          color: "purple",
-        },
-        {
-          name: "2xUp",
-          selector: "span:contains('double up')",
-        },
-      ],
+      // Jackett 的 size 字段取 RSS <size> 元素（而非 <torznab:attr name="size">）
+      size: { selector: "size", filters: [parseTorznabSize] },
+      // Jackett 的 leechers 字段取 [name=peers]
+      leechers: { selector: "[name=peers]", attr: "value" },
     },
   },
-
-  searchEntry: {
-    area_normal: { name: "综合", requestConfig: { url: "/browse" } },
-    area_adult: { name: "成人", enabled: false, requestConfig: { url: "/adult" } },
-  },
-
-  list: [
-    {
-      urlPattern: [/\/(browse|internal|adult)(\?.*)?$/],
-      mergeSearchSelectors: true,
-      selectors: {
-        time: {
-          selector: "> div:nth-child(2)",
-          data: "originalTitle",
-          filters: [
-            { name: "replace", args: [/日/g, " "] },
-            { name: "replace", args: [/[年月]/g, "-"] },
-            { name: "parseTime" },
-          ],
-        },
-      },
-    },
-  ],
-
-  detail: {
-    urlPattern: [/\/browse\/\d+\/t\//],
-    selectors: {
-      title: { selector: "h5.text-emphasis" },
-      link: { selector: "a[href^='/torrents/']:first", attr: "href" },
-    },
-  },
-
   userInfo: {
     pickLast: ["name", "joinTime"],
     process: [
@@ -602,13 +356,6 @@ export const siteMetadata: ISiteMetadata = {
 };
 
 export default class SpeedApp extends PrivateSite {
-  private normalizeSearchText(text: string): string {
-    return text
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, " ")
-      .trim();
-  }
-
   /**
    * 2026-11 改版后，做种体积等统计只由成员接口 `/api/members/{id}` 返回（个人页正文不再服务端渲染）。
    * 该接口与页面共用登录会话（页面下发的 api token 为 null），这里用同一会话补取；
@@ -655,67 +402,36 @@ export default class SpeedApp extends PrivateSite {
     return super.guessUserLevelId(userInfo);
   }
 
-  public override async transformSearchPage(doc: Document, searchConfig: ISearchInput): Promise<ITorrent[]> {
-    const torrents = await super.transformSearchPage(doc, searchConfig);
-    const normalizedKeywords = this.normalizeSearchText(searchConfig.keywords || "");
-    const terms = normalizedKeywords.split(" ").filter((term) => term.length > 1 && !ignoredSearchTerms.has(term));
-
-    if (terms.length <= 1) {
-      return torrents;
+  public override async request<T>(
+    axiosConfig: AxiosRequestConfig,
+    checkLogin: boolean = true,
+  ): Promise<AxiosResponse<T>> {
+    if (`${axiosConfig.url ?? ""}`.includes("/rss/torznab/api")) {
+      const apikey = this.userConfig.inputSetting?.apikey?.trim();
+      if (!apikey) {
+        throw new NoUserInputError("API Key");
+      }
+      axiosConfig.params = { ...axiosConfig.params, apikey };
     }
 
-    const filteredTorrents = torrents.filter((torrent) => {
-      const title = this.normalizeSearchText([torrent.title, torrent.subTitle].filter(Boolean).join(" "));
-      return terms.every((term) => title.includes(term));
-    });
-
-    if (filteredTorrents.length === 0) {
-      throw new NoTorrentsError();
-    }
-
-    return filteredTorrents;
+    return super.request<T>(axiosConfig, checkLogin);
   }
 
-  /**
-   * SpeedApp 搜索方法
-   * 适配 SpeedApp 高级搜索多个分类共用 tags 参数的情况
-   */
-  public override async getSearchResult(
-    keywords?: string,
-    searchEntry: ISearchEntryRequestConfig = {},
-  ): Promise<ISearchResult> {
-    const params = searchEntry.requestConfig?.params;
-
-    if (params) {
-      // 整合自定义 key 的值到同一数组中
-      const merged = Object.entries(params)
-        .filter(([k, v]) => k !== "categories" && Array.isArray(v))
-        .flatMap(([, v]) => v);
-
-      // 删除自定义 key
-      Object.keys(params).forEach((k) => {
-        if (k !== "categories") {
-          delete params[k];
+  protected override loggedCheck(raw: AxiosResponse): boolean {
+    if (`${raw.config?.url ?? ""}`.includes("/rss/torznab/api")) {
+      const apiError = parseTorznabApiError(raw.data);
+      if (apiError) {
+        const detail = apiError.description ? `${apiError.code} ${apiError.description}` : `${apiError.code}`;
+        if (apiError.code >= 100 && apiError.code < 200) {
+          throw new NoUserInputError(`API Key (${detail})`);
         }
-      });
-
-      // tags 为最终的 params key
-      params.tags = merged;
+        throw Error(`Torznab API error: ${detail}`);
+      }
+      if (raw.status === 401 || raw.status === 403) {
+        throw new NoUserInputError("API Key");
+      }
     }
 
-    return super.getSearchResult(keywords, searchEntry);
-  }
-
-  public override async getTorrentDownloadLink(torrent: ITorrent): Promise<string> {
-    const downloadLink = await super.getTorrentDownloadLink(torrent);
-    if (downloadLink && !downloadLink.includes("/torrents/")) {
-      const { data: detailDocument } = await this.request<Document>({
-        url: downloadLink,
-        responseType: "document",
-      });
-      return this.getFieldData(detailDocument, this.metadata.search!.selectors!.link!);
-    }
-
-    return downloadLink;
+    return super.loggedCheck(raw);
   }
 }

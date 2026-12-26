@@ -23,30 +23,11 @@ export const siteMetadata: ISiteMetadata = {
   tags: ["综合"],
 
   type: "public",
-  urls: ["https://1czr17js.529075.xyz/", "https://5dnq5vkq.529076.xyz/"],
-  legacyUrls: [
-    "https://www.52btbt.icu/",
-    "https://kniqgmy2.529075.xyz/",
-    "https://h38jny4v.529076.xyz/",
-    "https://0i8durjc.529075.xyz/",
-    "https://ytow713o.529076.xyz/",
-    "https://wk98up47.529075.xyz/",
-    "https://8nxcbp6u.529076.xyz/",
-    "https://71zlavfb.529075.xyz/",
-    "https://ft28p1q8.529076.xyz/",
-    "https://ytxwhdnw.529076.xyz/",
-    "https://u5m2egbz.529076.xyz/",
-    "https://m31770xb.529075.xyz/",
-    "https://mpm8gwt5.529076.xyz/",
-    "https://4hedkwid.529075.xyz/",
-    "https://f108jg09.529076.xyz/",
-    "https://g6dvq6ii.529075.xyz/",
-    "https://rxc3rcm0.529076.xyz/",
-    "https://is290ll2.529075.xyz/",
-    "https://xrzocy76.529076.xyz/",
-    "https://8vney4ul.529075.xyz/",
-    "https://9e2bmuve.529075.xyz/",
-  ],
+  // 2026-12-26 按 Jackett 050c9487 更新（两个新域实测 200）
+  urls: ["https://ofp2vaxq.529075.xyz/", "https://f2cwrflq.529076.xyz/"],
+
+  // 上一轮 urls 与地址发布页；更早历史批次不保留
+  legacyUrls: ["https://www.52btbt.icu/", "https://1czr17js.529075.xyz/", "https://5dnq5vkq.529076.xyz/"],
 
   category: [
     {
