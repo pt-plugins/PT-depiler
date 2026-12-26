@@ -71,7 +71,7 @@
     "valid-filename": "^5.0.0",
     "vue": "^3.5.48",
     "vue-echarts": "^8.4.0",
-    "vue-i18n": "^11.4.25",
+    "vue-i18n": "^11.5.2",
     "vue-konva": "^4.0.1",
     "vue-router": "^5.5.1",
     "vuetify": "^4.3.3",
