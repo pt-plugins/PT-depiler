@@ -1,4 +1,6 @@
 /**
+ * @JackettDefinitions https://github.com/Jackett/Jackett/blob/master/src/Jackett.Common/Definitions/stageabove-api.yml
+ *
  * 站点于 2026-12 迁移为 StageAbove（戏台之上），由 NexusPHP 页面改为前后端分离的
  * Vue SPA + REST API（issue #1841）。旧定义 id 保持不变，旧域名移入 legacyUrls。
  *

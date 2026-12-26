@@ -43,34 +43,8 @@ export const siteMetadata: ISiteMetadata = {
   tags: ["综合"],
 
   type: "public",
-  urls: ["https://torrenttip256.top/"],
-  legacyUrls: [
-    "https://torrenttip254.top/",
-    "https://torrenttip255.top/",
-    "https://torrenttip232.top/",
-    "https://torrenttip233.top/",
-    "https://torrenttip234.top/",
-    "https://torrenttip235.top/",
-    "https://torrenttip236.top/",
-    "https://torrenttip237.top/",
-    "https://torrenttip238.top/",
-    "https://torrenttip239.top/",
-    "https://torrenttip240.top/",
-    "https://torrenttip241.top/",
-    "https://torrenttip242.top/",
-    "https://torrenttip243.top/",
-    "https://torrenttip244.top/",
-    "https://torrenttip245.top/",
-    "https://torrenttip246.top/",
-    "https://torrenttip247.top/",
-    "https://torrenttip248.top/",
-    "https://torrenttip249.top/",
-    "https://torrenttip250.top/",
-    // 2026-11-14 按 Jackett dac7534c 域名轮换更新：主域 251 → 252，旧域进 legacyUrls
-    "https://torrenttip251.top/",
-    // 2026-11-20 按 Jackett 35976663 轮换：主域 252 → 253（周五，落在进包窗口内）
-    "https://torrenttip252.top/",
-  ],
+  // 2026-12-26 按 Jackett ed591451 轮换至 258；按用户确认清理 legacyUrls
+  urls: ["https://torrenttip258.top/"],
 
   timezoneOffset: "+0000",
 

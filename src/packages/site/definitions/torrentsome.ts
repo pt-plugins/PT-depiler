@@ -42,34 +42,8 @@ export const siteMetadata: ISiteMetadata = {
   tags: ["综合"],
 
   type: "public",
-  urls: ["https://torrentsome276.com/"],
-  legacyUrls: [
-    "https://torrentsome274.com/",
-    "https://torrentsome275.com/",
-    "https://torrentsome252.com/",
-    "https://torrentsome253.com/",
-    "https://torrentsome254.com/",
-    "https://torrentsome255.com/",
-    "https://torrentsome256.com/",
-    "https://torrentsome257.com/",
-    "https://torrentsome258.com/",
-    "https://torrentsome259.com/",
-    "https://torrentsome260.com/",
-    "https://torrentsome261.com/",
-    "https://torrentsome262.com/",
-    "https://torrentsome263.com/",
-    "https://torrentsome264.com/",
-    "https://torrentsome265.com/",
-    "https://torrentsome266.com/",
-    "https://torrentsome267.com/",
-    "https://torrentsome268.com/",
-    "https://torrentsome269.com/",
-    "https://torrentsome270.com/",
-    // 2026-11-14 按 Jackett dd402db2 域名轮换更新：主域 271 → 272，旧域进 legacyUrls
-    "https://torrentsome271.com/",
-    // 2026-11-20 按 Jackett a6a1f063 轮换：主域 272 → 273（周五，落在进包窗口内）
-    "https://torrentsome272.com/",
-  ],
+  // 2026-12-26 按 Jackett 13a181d3 轮换至 278；按用户确认清理 legacyUrls
+  urls: ["https://torrentsome278.com/"],
 
   timezoneOffset: "+0900",
 
