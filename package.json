@@ -80,7 +80,7 @@
   "devDependencies": {
     "@intlify/unplugin-vue-i18n": "^11.2.9",
     "@types/chrome": "^0.3.7",
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.12",
     "@types/parse-torrent": "^11.0.1",
     "@types/sizzle": "^2.3.10",
     "@types/subset-font": "^2.3.0",
