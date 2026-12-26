@@ -1,12 +1,20 @@
 /**
- * @JackettDefinitions https://github.com/Jackett/Jackett/blob/master/src/Jackett.Common/Definitions/hdbao.yml
+ * @JackettIssue https://github.com/Jackett/Jackett/issues/15893
+ * @JackettRemoval https://github.com/Jackett/Jackett/commit/921700961d3ee97a03550042a6da735c66acea8b
+ * @JackettRemoval https://github.com/Jackett/Jackett/commit/97c5f087cd722d0125c3296687002abbdd145018
  * @PDSDefinitions https://github.com/mantou568/pre-dessert-sites/blob/main/site_config/sites/hdbao.json
+ *
+ * HDBao —— 中文私有综合 PT 站（NexusPHP，MOVIES / TV / MUSIC / SPORTS）。
+ *
+ * 站点已关闭：Jackett 于 2026-12-26 移除 hdbao.yml（commit 92170096）与 hdbao-api.yml
+ * （commit 97c5f087，均关联 issue #15893）；savept.icu 2026-12-26 标注病危；
+ * 2026-12-26 经用户确认按停运处理，保留等级要求，其余配置改为注释。
  */
 import { type ISiteMetadata } from "../types";
-import { CategoryInclbookmarked, CategoryIncldead, CategorySpstate, SchemaMetadata } from "../schemas/NexusPHP";
+// import { CategoryInclbookmarked, CategoryIncldead, CategorySpstate, SchemaMetadata } from "../schemas/NexusPHP";
 
 export const siteMetadata: ISiteMetadata = {
-  ...SchemaMetadata,
+  // ...SchemaMetadata,
   version: 1,
   lang: "zh-CN",
   id: "hdbao",
@@ -18,6 +26,9 @@ export const siteMetadata: ISiteMetadata = {
 
   urls: ["https://hdbao.cc/"],
 
+  isDead: true,
+
+  /*
   category: [
     {
       name: "分类",
@@ -41,6 +52,7 @@ export const siteMetadata: ISiteMetadata = {
     CategorySpstate,
     CategoryInclbookmarked,
   ],
+  */
 
   levelRequirements: [
     {
