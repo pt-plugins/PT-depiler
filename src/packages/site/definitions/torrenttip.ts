@@ -43,8 +43,11 @@ export const siteMetadata: ISiteMetadata = {
   tags: ["综合"],
 
   type: "public",
-  // 2026-12-26 按 Jackett ed591451 轮换至 258；按用户确认清理 legacyUrls
+  // 2026-12-26 按 Jackett ed591451 轮换至 258
   urls: ["https://torrenttip258.top/"],
+
+  // 上一轮 urls；更早历史批次不保留
+  legacyUrls: ["https://torrenttip256.top/"],
 
   timezoneOffset: "+0000",
 

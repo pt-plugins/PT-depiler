@@ -21,7 +21,7 @@ export const siteMetadata: ISiteMetadata = {
   tags: ["综合"],
 
   type: "public",
-  // 2026-12-26 按 Jackett 0f60ba79 更新（四个新轮换域实测 200，4cgdqndp 经代理）；按用户确认清理 legacyUrls
+  // 2026-12-26 按 Jackett 0f60ba79 更新（四个新轮换域实测 200，4cgdqndp 经代理）
   urls: [
     "https://magnetcatcat.com/",
     "https://clmclm.com/",
@@ -29,6 +29,14 @@ export const siteMetadata: ISiteMetadata = {
     "https://lweacggi.8800592.xyz/",
     "https://c17ckwm5.8800593.xyz/",
     "https://4cgdqndp.8800594.xyz/",
+  ],
+
+  // 上一轮 urls 中已不在当前 urls 的轮换域；更早历史批次不保留
+  legacyUrls: [
+    "https://u7ngg047.8800591.xyz/",
+    "https://iwnczqz9.8800592.xyz/",
+    "https://k1dmgrpo.8800593.xyz/",
+    "https://i5s2o6zc.8800594.xyz/",
   ],
 
   category: [

@@ -18,7 +18,7 @@ export const siteMetadata: ISiteMetadata = {
   // darkfox.rocks / vidlox.rocks / wikibox.rocks / sharkibox.mom / worldivx.mom /
   // workino.mom / oxtorrent.rocks / torrent911.mom
   // 注：Jackett 当前写 www.wikibox.mom，但该域 /derniers 会 301 到首页 wikibox.rocks；
-  // 这里直接使用实际可用的 canonical 域名。按用户确认，不再保留历史 legacyUrls。
+  // 这里直接使用实际可用的 canonical 域名。
   urls: [
     "https://darkfox.rocks/",
     "https://vidlox.rocks/",
@@ -28,6 +28,15 @@ export const siteMetadata: ISiteMetadata = {
     "https://www.workino.mom/",
     "https://oxtorrent.rocks/",
     "https://www.torrent911.mom/",
+  ],
+
+  // 上一轮 urls 中已不在当前 urls 的域名予以保留，便于识别旧配置；更早历史批次不保留
+  legacyUrls: [
+    "https://www.darkfox8.cc/",
+    "https://www.wikibox.mom/",
+    "https://www.vidlox.mom/",
+    "https://www.oxtorrent8.cc/",
+    "https://www.sharkibox.ws/",
   ],
 
   search: {

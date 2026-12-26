@@ -23,8 +23,11 @@ export const siteMetadata: ISiteMetadata = {
   tags: ["综合"],
 
   type: "public",
-  // 2026-12-26 按 Jackett 050c9487 更新（两个新域实测 200）；按用户确认清理 legacyUrls
+  // 2026-12-26 按 Jackett 050c9487 更新（两个新域实测 200）
   urls: ["https://ofp2vaxq.529075.xyz/", "https://f2cwrflq.529076.xyz/"],
+
+  // 上一轮 urls 与地址发布页；更早历史批次不保留
+  legacyUrls: ["https://www.52btbt.icu/", "https://1czr17js.529075.xyz/", "https://5dnq5vkq.529076.xyz/"],
 
   category: [
     {
