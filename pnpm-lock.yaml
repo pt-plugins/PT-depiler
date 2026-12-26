@@ -245,8 +245,8 @@ importers:
         specifier: ^3.5.47
         version: 3.5.47(typescript@6.0.3)
       vue-echarts:
-        specifier: ^8.3.2
-        version: 8.3.2(echarts@6.1.0)(vue@3.5.47(typescript@6.0.3))
+        specifier: ^8.4.0
+        version: 8.4.0(echarts@6.1.0)(vue@3.5.47(typescript@6.0.3))
       vue-i18n:
         specifier: ^11.4.25
         version: 11.4.25(vue@3.5.47(typescript@6.0.3))
@@ -3059,8 +3059,8 @@ packages:
   vscode-uri@3.2.0:
     resolution: {integrity: sha512-m2gXo3bn0G1kT9InzMf07fTbqMbGtyckj3bH5ktLO+1Ssv+yiATZ4dhwaQv9UZWxJh6E9IFGnQyjgWVDWVBDrg==}
 
-  vue-echarts@8.3.2:
-    resolution: {integrity: sha512-FbJD49OZZZv1I8aclHQ+gcQxU+Y9nNWQMuod1sewE7/YjGQUJAaeVcf6WrSfQDBRPke+WoVsUtdRFIqPOsRrnw==}
+  vue-echarts@8.4.0:
+    resolution: {integrity: sha512-vAbgRVHDGYV7SB6lT06+NkjHa2c9cJyS6KqY17Sr8IdDC7RMg5r6p/iCULyfxGmuF4Tmwbqd9jee5L5/vX16pg==}
     peerDependencies:
       echarts: ^6.0.0
       vue: ^3.3.0
@@ -5702,7 +5702,7 @@ snapshots:
 
   vscode-uri@3.2.0: {}
 
-  vue-echarts@8.3.2(echarts@6.1.0)(vue@3.5.47(typescript@6.0.3)):
+  vue-echarts@8.4.0(echarts@6.1.0)(vue@3.5.47(typescript@6.0.3)):
     dependencies:
       echarts: 6.1.0
       vue: 3.5.47(typescript@6.0.3)
