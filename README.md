@@ -26,6 +26,7 @@ PT-depiler 是在原 [PT-Plugin-Plus](https://github.com/pt-plugins/PT-Plugin-Pl
 - **下载器集成**：支持 qBittorrent、Transmission、Deluge、ruTorrent、Aria2、Flood、uTorrent、Synology Download Station 等多种下载器，可设置保存路径、标签等参数，并保留下载历史记录
 - **辅种检测**：对搜索结果进行辅种校验，将已有种子批量发送到下载器完成辅种
 - **媒体服务器联动**：接入 Emby、Jellyfin、飞牛影视（fnOS）、Plex，浏览媒体库并直接搜索站点上的同款资源
+- **极空间影视联动**：适配极空间影视（ZSpace）媒体服务器，支持浏览媒体库并搜索同款资源
 - **种子收藏**：将种子收藏到本地（支持分类与备注），可等到站免等活动时集中推送到下载器
 - **用户信息管理**：集中显示和管理各站点的用户信息和统计数据，并提供数据图表、历史时间轴与数据导出
 - **备份服务器管理**：集成 WebDAV、Gist、CookieCloud、Google Drive、DropBox、OWSS、S3 兼容存储、Backblaze B2 等备份服务，支持定时备份与备份保留策略
