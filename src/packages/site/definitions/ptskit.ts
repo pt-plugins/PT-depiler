@@ -7,9 +7,10 @@
  * 新站 API 约定（来自前端 bundle 与 issue #1841 中的响应样本）：
  *  - 站点设置中填写的个人 API Token 优先直连；未填写时由浏览器登录态 Cookie
  *    向 GET /session/token 换取临时 Token；
- *  - 所有 /api/* 请求需带 `Authorization: Bearer <token>`，响应为 `{ code, data, message }`；
- *  - 搜索 GET /api/torrents（params: page/per_page/area/search/sort/order/promotion/category/tags）；
- *  - 用户信息 GET /api/auth/me -> GET /api/users/{id}。
+ *  - 业务 API 前缀为 /bff/web（issue #1894，旧 /api 前缀已 404），请求需带
+ *    `Authorization: Bearer <token>`，响应为 `{ code, data, message }`；
+ *  - 搜索 GET /bff/web/torrents（params: page/per_page/area/search/sort/order/promotion/category/tags）；
+ *  - 用户信息 GET /bff/web/auth/me -> GET /bff/web/users/{id}。
  */
 import { type AxiosRequestConfig, type AxiosResponse } from "axios";
 
@@ -19,6 +20,9 @@ import PrivateSite, { SchemaMetadata } from "../schemas/AbstractPrivateSite.ts";
 
 // tags 含成人标记，站点地址必须 rot13 保存；需要明文 origin 时从同一份 rot13 字面量派生。
 const SITE_ORIGIN = restoreSecureLink("uggcf://jjj.fgntrnobir.gbc/").replace(/\/+$/, "");
+
+const API_BASE = "/bff/web";
+const API_PREFIX = `${API_BASE}/`;
 
 interface IStageAboveResponse<T> {
   code: number;
@@ -191,7 +195,7 @@ export const siteMetadata: ISiteMetadata = {
     keywordPath: "params.search",
     requestConfig: {
       method: "GET",
-      url: "/api/torrents",
+      url: `${API_BASE}/torrents`,
       responseType: "json",
       withCredentials: true,
       params: {
@@ -214,10 +218,13 @@ export const siteMetadata: ISiteMetadata = {
       link: {
         selector: ":self",
         filters: [
-          (row: IStageAboveTorrent) =>
-            row.download_url
-              ? new URL(row.download_url, `${SITE_ORIGIN}/`).toString()
-              : `${SITE_ORIGIN}/api/torrents/${row.id}/download`,
+          (row: IStageAboveTorrent) => {
+            // 旧接口样本中的 download_url 仍可能是 /api/ 前缀，统一改写到当前 API 前缀。
+            const downloadUrl = row.download_url?.replace(/^\/api\//, API_PREFIX);
+            return downloadUrl
+              ? new URL(downloadUrl, `${SITE_ORIGIN}/`).toString()
+              : `${SITE_ORIGIN}${API_PREFIX}torrents/${row.id}/download`;
+          },
         ],
       },
       time: { selector: "added", filters: [{ name: "parseTime" }] },
@@ -272,14 +279,14 @@ export const siteMetadata: ISiteMetadata = {
     pickLast: ["id", "name", "joinTime"],
     process: [
       {
-        requestConfig: { method: "GET", url: "/api/auth/me", responseType: "json" },
+        requestConfig: { method: "GET", url: `${API_BASE}/auth/me`, responseType: "json" },
         selectors: {
           id: { selector: "data.user.id" },
           name: { selector: "data.user.username" },
         },
       },
       {
-        requestConfig: { method: "GET", url: "/api/users/$id$", responseType: "json" },
+        requestConfig: { method: "GET", url: `${API_BASE}/users/$id$`, responseType: "json" },
         assertion: { id: "url" },
         selectors: {
           id: { selector: "data.id" },
@@ -311,7 +318,7 @@ export const siteMetadata: ISiteMetadata = {
         },
       },
       {
-        requestConfig: { method: "GET", url: "/api/messages/unread", responseType: "json" },
+        requestConfig: { method: "GET", url: `${API_BASE}/messages/unread`, responseType: "json" },
         selectors: {
           messageCount: { selector: "data.unread" },
         },
@@ -474,7 +481,7 @@ export default class StageAbove extends PrivateSite {
   /**
    * 优先使用站点设置中的个人 API Token；未填写时再由浏览器登录态 Cookie
    * 通过 GET /session/token 换取临时 API Bearer Token。
-   * 调用 super.request 以避免再次进入本类对 /api 的分支。
+   * 调用 super.request 以避免再次进入本类对业务 API 的分支。
    */
   private async getApiToken(force: boolean = false): Promise<string> {
     const configuredToken = String(this.userConfig.inputSetting?.apiToken ?? "").trim();
@@ -547,8 +554,12 @@ export default class StageAbove extends PrivateSite {
     axiosConfig: AxiosRequestConfig,
     checkLogin: boolean = true,
   ): Promise<AxiosResponse<T>> {
-    const url = `${axiosConfig.url ?? ""}`;
+    let url = `${axiosConfig.url ?? ""}`;
     if (url.startsWith("/api/")) {
+      url = `${API_BASE}/${url.slice(5)}`;
+      axiosConfig.url = url;
+    }
+    if (url.startsWith(API_PREFIX)) {
       return this.requestApi<T>(axiosConfig, checkLogin);
     }
 
