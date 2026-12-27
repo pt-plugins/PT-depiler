@@ -230,6 +230,11 @@ function formatBonus(bonusKey: "bonus" | "seedingBonus") {
     {{ formatNumber(levelRequirement.posts, { minimumFractionDigits: 0 }) }};
   </template>
 
+  <template v-if="levelRequirement.contribution">
+    <v-icon :title="t('levelRequirement.contribution')" color="green-darken-4" icon="mdi-medal" size="small" />
+    {{ formatNumber(levelRequirement.contribution) }};
+  </template>
+
   <template v-if="levelRequirement.adoptions">
     <v-icon :title="t('levelRequirement.adoptions')" color="green-darken-4" icon="mdi-hand-extended" size="small" />
     {{ formatNumber(levelRequirement.adoptions, { minimumFractionDigits: 0 }) }};
