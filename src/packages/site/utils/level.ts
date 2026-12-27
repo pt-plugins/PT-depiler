@@ -215,9 +215,20 @@ export function levelRequirementUnMet(
     }
   }
 
-  // 比较 bonus, bonusPerHour, seedingBonus, uploads, leeching, snatches, posts 等应该大于的字段
+  // 比较 bonus, bonusPerHour, seedingBonus, uploads, leeching, snatches, posts, contribution 等应该大于的字段
   for (const currentGtElement of intersection(
-    ["bonus", "bonusPerHour", "seedingBonus", "uploads", "leeching", "snatches", "posts", "perfectFlacs", "groups"],
+    [
+      "bonus",
+      "bonusPerHour",
+      "seedingBonus",
+      "uploads",
+      "leeching",
+      "snatches",
+      "posts",
+      "contribution",
+      "perfectFlacs",
+      "groups",
+    ],
     levelRequirementKeys,
   )) {
     let currentGtRequirement = levelRequirement[currentGtElement];
