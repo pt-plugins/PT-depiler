@@ -5,6 +5,15 @@
 import { type ISiteMetadata } from "../types";
 import { SchemaMetadata } from "../schemas/Unit3D";
 
+// 按阶数排列：[上传阶梯, 做种阶梯]
+const rankSteps = [
+  ["Debut", "Stasher"],
+  ["Kikaku", "Hoarder"],
+  ["Tantai", "Datahoarder"],
+  ["Senzoku", "Curator"],
+  ["Legend", "Archivist"],
+];
+
 export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
   version: 1,
@@ -58,47 +67,101 @@ export const siteMetadata: ISiteMetadata = {
     },
   },
 
+  userInfo: {
+    ...SchemaMetadata.userInfo,
+    selectors: {
+      ...SchemaMetadata.userInfo.selectors,
+      // title: "Debut (upload) · Curator (seeding)"，权限取两条阶梯中较高的一阶
+      levelName: {
+        selector: "span.profile__group",
+        attr: "title",
+        filters: [
+          (query: string) => {
+            const names = query.split("·").map((x) => x.replace(/\(.*?\)/g, "").trim());
+            const step = (name: string) => rankSteps.findIndex((x) => x.includes(name));
+            return names.reduce((a, b) => (step(b) > step(a) ? b : a));
+          },
+        ],
+      },
+      seedingSize: { selector: "dt:contains('Seeding size for ranks') + dd", filters: [{ name: "parseSize" }] },
+      averageSeedingTime: {
+        selector: "dt:contains('Average seed time for ranks') + dd",
+        filters: [{ name: "parseDuration" }],
+      },
+    },
+  },
+
+  // /stats/groups/requirements 上传、做种两条阶梯，任一达成即可
   levelRequirements: [
     {
+      id: 0,
+      name: "Mosaic",
+      privilege: "Ratio under 0.40: can't download until it is back",
+    },
+    {
+      id: 1,
+      name: "Shirouto",
+      nameAka: ["Member"],
+      ratio: 0.4,
+      privilege: "Where everyone starts",
+    },
+    {
+      id: 2,
+      name: "Debut / Stasher",
+      nameAka: ["Debut", "Stasher"],
+      ratio: 0.4,
+      alternative: [
+        { uploaded: "1TiB", interval: "P30D" },
+        { seedingSize: "256GiB", averageSeedingTime: "P7D", interval: "P14D" },
+      ],
+      privilege: "Download refund",
+    },
+    {
       id: 3,
-      name: "User",
-      privilege: "基础用户权限",
+      name: "Kikaku / Hoarder",
+      nameAka: ["Kikaku", "Hoarder"],
+      ratio: 0.4,
+      alternative: [
+        { uploaded: "5TiB", interval: "P60D" },
+        { seedingSize: "1TiB", averageSeedingTime: "P14D", interval: "P30D" },
+      ],
+      privilege: "BON +10% from seeding",
     },
     {
-      id: 11,
-      name: "PowerUser",
-      uploaded: "1TB",
-      interval: "P30D",
+      id: 4,
+      name: "Tantai / Datahoarder",
+      nameAka: ["Tantai", "Datahoarder"],
       ratio: 0.4,
+      alternative: [
+        { uploaded: "20TiB", interval: "P90D" },
+        { seedingSize: "2.5TiB", averageSeedingTime: "P21D", interval: "P30D" },
+      ],
+      isKept: true,
+      privilege: "Trusted (with 25 approved uploads); never disabled for inactivity",
     },
     {
-      id: 12,
-      name: "SuperUser",
-      uploaded: "5TB",
-      interval: "P60D",
+      id: 5,
+      name: "Senzoku / Curator",
+      nameAka: ["Senzoku", "Curator"],
       ratio: 0.4,
+      alternative: [
+        { uploaded: "50TiB", interval: "P180D" },
+        { seedingSize: "5TiB", averageSeedingTime: "P30D", interval: "P30D" },
+      ],
+      isKept: true,
+      privilege: "H&R immune",
     },
     {
-      id: 13,
-      name: "ExtremeUser",
-      uploaded: "20TB",
-      interval: "P90D",
+      id: 6,
+      name: "Legend / Archivist",
+      nameAka: ["Legend", "Archivist"],
       ratio: 0.4,
-    },
-    {
-      id: 14,
-      name: "InsaneUser",
-      uploaded: "50TB",
-      interval: "P180D",
-      ratio: 0.4,
-    },
-    {
-      id: 17,
-      name: "Seeder",
-      seedingSize: "5TB",
-      averageSeedingTime: "P30D",
-      interval: "P30D",
-      ratio: 0.4,
+      alternative: [
+        { uploaded: "100TiB", interval: "P365D" },
+        { seedingSize: "10TiB", averageSeedingTime: "P60D", interval: "P90D" },
+      ],
+      isKept: true,
+      privilege: "Freeleech",
     },
   ],
 
