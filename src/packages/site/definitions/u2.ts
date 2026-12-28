@@ -152,7 +152,10 @@ export const siteMetadata: ISiteMetadata = {
       },
       seeding: {
         selector: [":self"],
-        filters: [(query: string) => query.match(/<b>(\d+)<\/b>条记录/)?.[1] ?? "0", { name: "parseNumber" }],
+        filters: [
+          (query: string) => query.match(/<b>(\d+)<\/b>(?:条记录|條紀錄)/)?.[1] ?? "0",
+          { name: "parseNumber" },
+        ],
       },
       seedingSize: {
         selector: [":self"],
