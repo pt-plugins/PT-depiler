@@ -1,6 +1,8 @@
-import { ETorrentStatus, type ISiteMetadata } from "../types";
-import { parseSizeString } from "../utils";
+import type { AxiosRequestConfig } from "axios";
 import Sizzle from "sizzle";
+import PrivateSite from "../schemas/AbstractPrivateSite";
+import { ETorrentStatus, type ISiteMetadata, type IUserInfo } from "../types";
+import { parseSizeString } from "../utils";
 
 const levelMap: Record<string, string> = {
   class1: "User",
@@ -197,21 +199,7 @@ export const siteMetadata: ISiteMetadata = {
       },
       {
         requestConfig: { url: "/p_torrent/torrent_user.php", params: { pop: 8 } },
-        selectors: {
-          seedingSize: {
-            text: 0,
-            selector: "table#table_tm > tbody",
-            elementProcess: (element: HTMLElement) => {
-              let seedingSize = 0;
-              const trAnothers = Sizzle("tr[class^='tm_tr']", element);
-              trAnothers.forEach((trAnother) => {
-                const sizeAnother = Sizzle("td:nth-child(4)", trAnother)[0] as HTMLElement | undefined;
-                seedingSize += parseSizeString((sizeAnother?.innerText?.trim() ?? "0") + "B");
-              });
-              return seedingSize;
-            },
-          },
-        },
+        fields: ["seedingSize"], // 见 parseUserInfoForSeedingSize
       },
       {
         requestConfig: { url: "/p_torrent/torrent_user.php", params: { pop: 7 } },
@@ -322,3 +310,28 @@ export const siteMetadata: ISiteMetadata = {
     },
   ],
 };
+
+export default class StarSpace extends PrivateSite {
+  // 做种列表每页 50 个且没有总体积，需要逐页累加
+  protected async parseUserInfoForSeedingSize(
+    flushUserInfo: Partial<IUserInfo>,
+    doc: Document,
+    requestConfig: AxiosRequestConfig,
+  ): Promise<Partial<IUserInfo>> {
+    let seedingSize = 0;
+
+    for (let page = 2; ; page++) {
+      Sizzle("table#table_tm > tbody > tr[class^='tm_tr'] > td:nth-child(4)", doc).forEach((td) => {
+        seedingSize += parseSizeString((td.textContent?.trim() || "0") + "B");
+      });
+
+      if (Sizzle(`#table_pager a[href$='&page=${page}']`, doc).length === 0) break;
+      ({ data: doc } = await this.request<Document>({
+        ...requestConfig,
+        params: { ...requestConfig.params, page },
+      }));
+    }
+
+    return { ...flushUserInfo, seedingSize };
+  }
+}
