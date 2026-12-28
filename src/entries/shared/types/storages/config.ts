@@ -118,6 +118,8 @@ export interface IConfigPiniaStorageSchema {
 
     // 是否展示距离下一等级积分的时间（小时）
     showBonusNeededInterval: boolean;
+    // 是否固定表头（表格在卡片内滚动），默认不固定
+    fixedHeader: boolean;
   };
 
   userDataTimelineControl: {
@@ -173,6 +175,8 @@ export interface IConfigPiniaStorageSchema {
     // 是否限制种子标题列的最大宽度，防止过长导致表格布局混乱
     // 按种子大小排序时，是否用色条标记出相同大小的种子（ #1411 ）
     highlightSameSizeTorrent: boolean;
+    // 是否固定表头（表格在卡片内滚动），默认不固定，与 myDataTableControl.fixedHeader 互不影响
+    fixedHeader: boolean;
     // 种子标签数量超过多少个时使用分组显示（0表示不限制）
     maxTagCountBeforeGroup: number;
     // 默认隐藏的标签名称列表

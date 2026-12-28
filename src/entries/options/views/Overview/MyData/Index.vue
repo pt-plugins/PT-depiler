@@ -236,7 +236,7 @@ const { tableRef: fitTableRef, fittedHeaders, tableClass: fitTableClass } = useT
 
 <template>
   <v-alert :title="t('route.Overview.MyData')" type="info" />
-  <v-card class="my-data-card">
+  <v-card :class="{ 'table-fixed-header-card': configStore.myDataTableControl.fixedHeader }">
     <v-card-title>
       <v-row gap="0" class="ma-0">
         <!-- 刷新，取消刷新 -->
@@ -449,6 +449,7 @@ const { tableRef: fitTableRef, fittedHeaders, tableClass: fitTableClass } = useT
       :class="fitTableClass"
       v-model="tableSelected"
       :custom-filter="tableFilterFn"
+      :fixed-header="configStore.myDataTableControl.fixedHeader"
       :filter-keys="['site'] /* 对每个item值只检索一次 */"
       :headers="fittedHeaders"
       :items="tableData"
@@ -457,7 +458,6 @@ const { tableRef: fitTableRef, fittedHeaders, tableClass: fitTableClass } = useT
       :search="tableFilterRef"
       :sort-by="configStore.tableBehavior.MyData.sortBy"
       class="table-stripe table-header-no-wrap table-no-ext-padding"
-      fixed-header
       hover
       item-selectable="selectable"
       item-value="site"
@@ -718,29 +718,6 @@ const { tableRef: fitTableRef, fittedHeaders, tableClass: fitTableClass } = useT
 </template>
 
 <style scoped lang="scss">
-/* 卡片高度不超过可视区，让表格在卡片内滚动，表头才能固定（手机或过矮的窗口仍随页面滚动） */
-@media screen and (min-width: 600px) and (min-height: 600px) {
-  .my-data-card {
-    display: flex;
-    flex-direction: column;
-    /* 32px 为 #ptd-main > .v-container 的上下留白 */
-    max-height: calc(100dvh - var(--v-layout-top) - var(--v-layout-bottom) - 32px);
-
-    > .v-card-title {
-      flex: none;
-    }
-
-    > .v-data-table {
-      min-height: 0;
-    }
-  }
-}
-
-/* fixed-header 会让所有表头带上 left: 0，横向滚动时与列错位；固定列的 left 是行内样式，不受影响 */
-.my-data-card :deep(.v-data-table__th--sticky) {
-  left: auto;
-}
-
 .favicon-hover-wrapper {
   cursor: pointer;
 }

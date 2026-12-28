@@ -522,7 +522,7 @@ const { tableRef: fitTableRef, fittedHeaders, tableClass: fitTableClass } = useT
       </template>
     </v-alert-title>
   </v-alert>
-  <v-card>
+  <v-card :class="{ 'table-fixed-header-card': configStore.searchEntifyControl.fixedHeader }">
     <v-card-title>
       <v-row gap="0" class="ma-0">
         <!-- 不指定 size：Vuetify 4 下图标按钮为 (--v-btn-height + 12px) 的正方形（48 × 48），与 ActionTd 保持一致 -->
@@ -688,6 +688,7 @@ const { tableRef: fitTableRef, fittedHeaders, tableClass: fitTableClass } = useT
         id="ptd-search-entity-table"
         v-model="tableSelectedRaw"
         :custom-filter="tableFilterFn"
+        :fixed-header="configStore.searchEntifyControl.fixedHeader"
         :filter-keys="['uniqueId'] /* 对每个item值只检索一次 */"
         :headers="fittedHeaders"
         :items="runtimeStore.search.searchResult"
