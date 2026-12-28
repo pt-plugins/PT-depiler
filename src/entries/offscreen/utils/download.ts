@@ -334,47 +334,49 @@ async function downloadTorrent(downloadOption: IDownloadTorrentOption) {
   let downloadStatus = await setDownloadStatus(downloadId!, "pending");
   let errorMessage: string | undefined;
 
-  // 2. 构建下载链接的请求配置
-  let downloadRequestConfig: AxiosRequestConfig = { url: torrent.link, method: "GET", timeout: 30e3 };
-  let siteInstance: Awaited<ReturnType<typeof getSiteInstance<"public">>> | null = null;
+  try {
+    // 2. 构建下载链接的请求配置
+    // 注意：站点实例获取与下载链接生成也可能抛错（如登录态/Token 失效），
+    // 必须包含在异常边界内，否则任务会永久停留在 pending，且无法写入 errorMessage。
+    let downloadRequestConfig: AxiosRequestConfig = { url: torrent.link, method: "GET", timeout: 30e3 };
+    let siteInstance: Awaited<ReturnType<typeof getSiteInstance<"public">>> | null = null;
 
-  if (torrent.site) {
-    // 生成站点，并检查站点下载间隔，如果触及到站点下载间隔，则将下载任务放入到 alarms 中等待
-    siteInstance = await getSiteInstance<"public">(torrent.site);
+    if (torrent.site) {
+      // 生成站点，并检查站点下载间隔，如果触及到站点下载间隔，则将下载任务放入到 alarms 中等待
+      siteInstance = await getSiteInstance<"public">(torrent.site);
 
-    if (
-      siteInstance.downloadInterval > 0 &&
-      // 允许本地下载时忽略站点设置中的下载间隔
-      !(isDownloadToLocalFile && configStoreRaw?.download?.ignoreSiteDownloadIntervalWhenLocalDownload)
-    ) {
-      const leftInterval =
-        siteInstance.downloadInterval * 1000 - (new Date().getTime() - (lastSiteDownloadAt.get(torrent.site) ?? 0));
+      if (
+        siteInstance.downloadInterval > 0 &&
+        // 允许本地下载时忽略站点设置中的下载间隔
+        !(isDownloadToLocalFile && configStoreRaw?.download?.ignoreSiteDownloadIntervalWhenLocalDownload)
+      ) {
+        const leftInterval =
+          siteInstance.downloadInterval * 1000 - (new Date().getTime() - (lastSiteDownloadAt.get(torrent.site) ?? 0));
 
-      if (leftInterval > 0) {
-        logger({ msg: `Site ${torrent.site} download interval not reached, waiting...` });
-        sendMessage("reDownloadTorrent", { ...downloadOption, downloadId, leftInterval }).catch(() => {});
-        return {
-          downloadId,
-          downloadStatus: await setDownloadStatus(downloadId, "pending"),
-        } as IDownloadTorrentResult;
+        if (leftInterval > 0) {
+          logger({ msg: `Site ${torrent.site} download interval not reached, waiting...` });
+          sendMessage("reDownloadTorrent", { ...downloadOption, downloadId, leftInterval }).catch(() => {});
+          return {
+            downloadId,
+            downloadStatus: await setDownloadStatus(downloadId, "pending"),
+          } as IDownloadTorrentResult;
+        }
+
+        lastSiteDownloadAt.set(torrent.site, new Date().getTime());
       }
 
-      lastSiteDownloadAt.set(torrent.site, new Date().getTime());
+      // 添加站点配置的上传速度限制
+      if (!isDownloadToLocalFile && (siteInstance.userConfig?.uploadSpeedLimit ?? 0) > 0) {
+        addTorrentOptions.uploadSpeedLimit = siteInstance.userConfig.uploadSpeedLimit;
+      }
+
+      downloadRequestConfig = toMerged(
+        downloadRequestConfig,
+        await siteInstance.getTorrentDownloadRequestConfig(torrent as ITorrent),
+      );
     }
+    await patchDownloadHistory(downloadId!, { downloadRequestConfig }).catch(() => {}); // 存储下载请求配置，方便后续调试
 
-    // 添加站点配置的上传速度限制
-    if (!isDownloadToLocalFile && (siteInstance.userConfig?.uploadSpeedLimit ?? 0) > 0) {
-      addTorrentOptions.uploadSpeedLimit = siteInstance.userConfig.uploadSpeedLimit;
-    }
-
-    downloadRequestConfig = toMerged(
-      downloadRequestConfig,
-      await siteInstance.getTorrentDownloadRequestConfig(torrent as ITorrent),
-    );
-  }
-  await patchDownloadHistory(downloadId!, { downloadRequestConfig }).catch(() => {}); // 存储下载请求配置，方便后续调试
-
-  try {
     downloadStatus = await setDownloadStatus(downloadId, "downloading");
     if (isDownloadToLocalFile) {
       // 本地下载
@@ -405,6 +407,9 @@ async function downloadTorrent(downloadOption: IDownloadTorrentOption) {
   }
 
   await setDownloadStatus(downloadId, downloadStatus);
+  if (downloadStatus === "failed") {
+    errorMessage = errorMessage?.trim() || "下载失败，未返回具体错误原因";
+  }
   if (errorMessage) {
     // 将失败原因写入下载历史，方便在下载历史页面定位问题（见 issue #1430）
     await patchDownloadHistory(downloadId, { errorMessage }).catch(() => {
@@ -538,12 +543,17 @@ async function downloadTorrentToRemote(
 }
 
 function getErrorMessage(error: unknown): string {
-  if (error instanceof Error) return error.message;
-  if (typeof error === "string") return error;
+  if (error instanceof Error) {
+    return error.message.trim() || (error.name && error.name !== "Error" ? error.name : "未知错误");
+  }
+  if (typeof error === "string") {
+    return error.trim() || "未知错误";
+  }
   try {
-    return JSON.stringify(error);
+    const text = JSON.stringify(error);
+    return text && text !== "{}" ? text : "未知错误";
   } catch {
-    return String(error);
+    return String(error) || "未知错误";
   }
 }
 
