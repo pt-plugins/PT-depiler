@@ -1,35 +1,15 @@
 /**
  * @JackettDefinitions https://github.com/Jackett/Jackett/blob/master/src/Jackett.Common/Definitions/fappaizuri.yml
  */
-import {
-  ETorrentStatus,
-  EResultParseStatus,
-  type ISiteMetadata,
-  type IUserInfo,
-  type ITorrent,
-  NeedLoginError,
-} from "../types";
-import PrivateSite from "../schemas/AbstractPrivateSite";
+import { ETorrentStatus, type ISiteMetadata } from "../types";
 import { buildCategoryOptionsFromList } from "../utils";
 
 /**
- * Fappaizuri —— 成人向私有 PT 站（HENTAI / JAV / Manga / H-games）
+ * Fappaizuri —— 成人向私有 PT 站（HENTAI / JAV / Manga / H-games），引擎为 evolution
  *
- * 引擎：Jackett 定义末尾标注 `# evolution`（其收录请求 https://github.com/Jackett/Jackett/issues/14438
- * 的 Tracker details 中亦写明 "Engine: evolution"），本仓库没有该引擎，故按 aidoruonline 的做法采用自定义
- * schema 名 + 本文件导出的 default class 承载解析逻辑。
- *
- * 站点特征（与 aidoruonline 高度同构，同属 evolution 系）：
- *  - 登录 `account-login.php`（POST username/password，另有隐藏字段 browser_fingerprint）；
- *  - 检索 `torrents-search.php`，分类参数为 `c{id}=1`，另有 incldead/freeleech/lang/sort/order；
- *  - 详情 `torrents-details.php?id=`，下载 `download.php?id=`，用户页 `account-details.php`。
- *
- * ⚠️ 选择器来源说明：本站全站需登录（未登录时 torrents-search.php / index.php 返回空体），
- * 且站点位于 Cloudflare JS 挑战之后（Jackett 标注需 FlareSolverr），本机无法登录核对真实 DOM。
- * 因此下述 search/detail/userInfo 选择器**全部直译自 Jackett 定义**，并由同引擎的 aidoruonline
- * 交叉印证路径形态；未在真实登录态下验证，若站点改版需以实际页面为准。
- *
- * 另：站点有配套的 fappaizuri2fa.yml（启用 2FA 时使用），本定义未覆盖 2FA 流程。
+ * 检索页、个人页、魔力页与 FAQ 均于 2026-12-28 在登录态下核对（站点已改版，与 Jackett 定义不再一致）：
+ *  - 检索页分类参数为单选的 `cat`，旧的 `c{id}=1` 已失效；语言筛选已移除；
+ *  - 检索页不再给出下载链接，需要从详情页获取。
  */
 const categoryMap: Record<number, string> = {
   5: "JAV",
@@ -48,7 +28,7 @@ export const siteMetadata: ISiteMetadata = {
   tags: ["成人", "xxx"],
 
   type: "private",
-  schema: "Fappaizuri",
+  schema: "AbstractPrivateSite",
 
   // links / legacylinks 取自 Jackett：www 为主域，裸域为旧域
   urls: ["uggcf://jjj.snccnvmhev.zr/"],
@@ -57,36 +37,8 @@ export const siteMetadata: ISiteMetadata = {
   category: [
     {
       name: "类别",
-      // Jackett inputs.$raw = "&c{{.}}=1&"，即以 c{id}=1 形式追加
       key: "cat",
-      options: [
-        { name: "JAV", value: "c5" },
-        { name: "Manga", value: "c6" },
-        { name: "H-games", value: "c7" },
-        { name: "Hentai", value: "c8" },
-        { name: "OFFS", value: "c9" },
-      ],
-      cross: { mode: "custom" },
-      generateRequestConfig: (selectedOptions) => {
-        const params: Record<string, any> = {};
-        (selectedOptions as string[]).forEach((value) => {
-          params[value] = "1";
-        });
-        return { requestConfig: { params } };
-      },
-    },
-    {
-      name: "语言",
-      // Jackett: lang (0 All / 4 Japanese / 5 Chinese / 6 Malaysia / 7 North Korea / 8 English)
-      key: "lang",
-      options: [
-        { name: "All", value: "0" },
-        { name: "Japanese", value: "4" },
-        { name: "Chinese", value: "5" },
-        { name: "Malaysia", value: "6" },
-        { name: "North Korea", value: "7" },
-        { name: "English", value: "8" },
-      ],
+      options: Object.entries(categoryMap).map(([value, name]) => ({ name, value })),
     },
     {
       name: "活跃度",
@@ -100,11 +52,9 @@ export const siteMetadata: ISiteMetadata = {
     },
     {
       name: "免费",
-      // Jackett: freeleech (0 all / 1 notfree / 2 onlyfree)
       key: "freeleech",
       options: [
         { name: "全部", value: "0" },
-        { name: "非免费", value: "1" },
         { name: "仅免费", value: "2" },
       ],
     },
@@ -124,11 +74,9 @@ export const siteMetadata: ISiteMetadata = {
   search: {
     requestConfig: {
       url: "/torrents-search.php",
-      // Jackett inputs 的默认值：incldead=1、freeleech=0、lang=0、sort=id、order=desc
       params: {
         incldead: 1,
         freeleech: 0,
-        lang: 0,
         sort: "id",
         order: "desc",
       },
@@ -144,10 +92,6 @@ export const siteMetadata: ISiteMetadata = {
       title: { selector: ["a[href^='torrents-details.php?id='] > b"] },
       url: {
         selector: ["a[href^='torrents-details.php?id=']"],
-        attr: "href",
-      },
-      link: {
-        selector: ["a[href^='download.php?id=']"],
         attr: "href",
       },
       // Jackett fields.size: td:nth-child(3)
@@ -184,7 +128,7 @@ export const siteMetadata: ISiteMetadata = {
   detail: {
     urlPattern: ["/torrents-details\\.php\\?id=\\d+"],
     selectors: {
-      title: { selector: ["a[href^='download.php?id=']"] },
+      title: { selector: ["title"], filters: [{ name: "split", args: ["Torrent Details: ", 1] }] },
       id: {
         selector: ["a[href^='download.php?id=']"],
         attr: "href",
@@ -196,87 +140,112 @@ export const siteMetadata: ISiteMetadata = {
 
   userInfo: {
     pickLast: ["id", "name"],
-    selectors: {
-      id: {
-        selector: ["a[href*='account-details.php?id=']"],
-        attr: "href",
-        filters: [{ name: "querystring", args: ["id"] }],
+    process: [
+      {
+        requestConfig: { url: "/account-details.php" },
+        selectors: {
+          id: {
+            selector: ["a[href*='account-details.php?id=']"],
+            attr: "href",
+            filters: [{ name: "querystring", args: ["id"] }],
+          },
+          name: { selector: ["div.np-info-row > span.k:contains('Username') + span.v"] },
+          levelName: { selector: ["div.np-info-row > span.k:contains('Class') + span.v"] },
+          joinTime: {
+            selector: ["div.np-info-row > span.k:contains('Join Date') + span.v"],
+            filters: [{ name: "parseTime", args: ["dd MMM yyyy, HH:mm"] }],
+          },
+          uploaded: {
+            selector: ["div.np-info-row > span.k:contains('Uploaded') + span.v"],
+            filters: [{ name: "parseSize" }],
+          },
+          downloaded: {
+            selector: ["div.np-info-row > span.k:contains('Downloaded') + span.v"],
+            filters: [{ name: "parseSize" }],
+          },
+          seeding: {
+            selector: ["div.np-info-row > span.k:contains('Seeding') + span.v"],
+            filters: [{ name: "parseNumber" }],
+          },
+          uploads: {
+            selector: ["div.np-info-row > span.k:contains('Torrents posted') + span.v"],
+            filters: [{ name: "parseNumber" }],
+          },
+        },
       },
-      name: { selector: ["td.prof-lbl:contains('Username:') + td"] },
-      uploaded: { selector: ["td.prof-lbl:contains('Uploaded:') + td"], filters: [{ name: "parseSize" }] },
-      downloaded: { selector: ["td.prof-lbl:contains('Downloaded:') + td"], filters: [{ name: "parseSize" }] },
-      ratio: { selector: ["td.prof-lbl:contains('Ratio:') + td"], filters: [{ name: "parseNumber" }] },
-      levelName: { selector: ["td.prof-lbl:contains('User Class:') + td"] },
-      joinTime: { selector: ["td.prof-lbl:contains('Joined:') + td"], filters: [{ name: "parseTime" }] },
-    },
+      {
+        requestConfig: { url: "/mybonus.php" },
+        selectors: {
+          bonus: {
+            selector: ["span:contains('Your Points') ~ b"],
+            filters: [{ name: "parseNumber" }],
+          },
+        },
+      },
+    ],
   },
 
-  // Jackett 未给出各等级门槛，故只保留默认等级占位，不编造数值
-  levelRequirements: [{ id: 1, name: "User", privilege: "默认等级" }],
+  // 门槛取自 /faq.php「User Classes」各等级说明；同页汇总表的部分魔力值与之不一致
+  levelRequirements: [
+    { id: 1, name: "Flat Chested", privilege: "同时下载数 5" },
+    {
+      id: 2,
+      name: "Modest Mounds",
+      interval: "P30D",
+      uploaded: "50GB",
+      downloaded: "100GB",
+      ratio: 1.0,
+      bonus: 5000,
+      privilege: "同时下载数 10",
+    },
+    {
+      id: 3,
+      name: "Well Endowed",
+      interval: "P60D",
+      uploaded: "100GB",
+      downloaded: "200GB",
+      ratio: 1.1,
+      uploads: 10,
+      bonus: 15000,
+      privilege: "同时下载数 15；升级时获得 1 个邀请",
+    },
+    {
+      id: 4,
+      name: "Bombshell",
+      interval: "P120D",
+      uploaded: "2TB",
+      downloaded: "500GB",
+      ratio: 1.5,
+      uploads: 50,
+      bonus: 35000,
+      privilege: "同时下载数 25",
+    },
+    {
+      id: 5,
+      name: "Top Heavy",
+      interval: "P365D",
+      uploaded: "4TB",
+      downloaded: "800GB",
+      ratio: 2.0,
+      uploads: 100,
+      bonus: 75000,
+      privilege: "同时下载数 35",
+    },
+    {
+      id: 6,
+      name: "Titty Monster",
+      interval: "P420D",
+      uploaded: "8TB",
+      downloaded: "1.2TB",
+      ratio: 2.5,
+      uploads: 200,
+      bonus: 200000,
+      privilege: "同时下载数 50；升级时获得 10 个邀请",
+    },
+    { id: 100, name: "VIP", groupType: "vip", privilege: "同时下载数不限；下载免费" },
+    { id: 200, name: "Torrent Celery", groupType: "manager", privilege: "由管理组选出；同时下载数不限" },
+    { id: 201, name: "Recruiter", groupType: "manager", privilege: "由管理组选出；同时下载数不限" },
+    { id: 202, name: "Uploader", groupType: "manager", privilege: "每周至少发布 10 个种子；同时下载数不限" },
+    { id: 203, name: "Editor", groupType: "manager", privilege: "可编辑站点内容；同时下载数不限" },
+  ],
 };
-
-export default class Fappaizuri extends PrivateSite {
-  public override async getUserInfoResult(lastUserInfo: Partial<IUserInfo> = {}): Promise<IUserInfo> {
-    let flushUserInfo: IUserInfo = {
-      status: EResultParseStatus.unknownError,
-      updateAt: +new Date(),
-      site: this.metadata.id,
-    };
-
-    if (!this.allowQueryUserInfo) {
-      flushUserInfo.status = EResultParseStatus.passParse;
-      return flushUserInfo;
-    }
-
-    try {
-      // 站点未登录时各页面返回空体（而非跳转），因此以「是否取到页面标题」判定登录态
-      const { data: userDetailDocument } = await this.request<Document>(
-        {
-          url: "/account-details.php",
-          responseType: "document",
-        },
-        true,
-      );
-
-      if (!userDetailDocument || !userDetailDocument.title) {
-        throw new NeedLoginError("请求未获取到数据，需要重新登录");
-      }
-
-      flushUserInfo = {
-        ...flushUserInfo,
-        ...(this.getFieldsData(userDetailDocument, this.metadata.userInfo!.selectors!, [
-          "name",
-          "uploaded",
-          "downloaded",
-          "ratio",
-          "levelName",
-          "joinTime",
-        ]) as Partial<IUserInfo>),
-      };
-
-      if (this.metadata.levelRequirements && flushUserInfo.levelName && typeof flushUserInfo.levelId === "undefined") {
-        flushUserInfo.levelId = this.guessUserLevelId(flushUserInfo as IUserInfo);
-      }
-
-      flushUserInfo.status = EResultParseStatus.success;
-    } catch (e) {
-      flushUserInfo.status = e instanceof NeedLoginError ? EResultParseStatus.needLogin : EResultParseStatus.parseError;
-    }
-
-    return flushUserInfo;
-  }
-
-  public override async getTorrentDownloadLink(torrent: ITorrent): Promise<string> {
-    const downloadLink = await super.getTorrentDownloadLink(torrent);
-    // 列表页已给出 download.php?id= 直链；若拿到的是详情页，则再取一次真实下载链接
-    if (downloadLink && !downloadLink.includes("download.php")) {
-      const { data: detailDocument } = await this.request<Document>({
-        url: downloadLink,
-        responseType: "document",
-      });
-      return this.getFieldData(detailDocument, this.metadata.search!.selectors!.link!);
-    }
-
-    return downloadLink;
-  }
-}
