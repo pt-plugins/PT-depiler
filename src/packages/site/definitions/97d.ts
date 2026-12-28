@@ -7,6 +7,8 @@
  * 2026-12-16 实测：q=test → 13 条；c=2_0 → 75 条（total 1347）；page=2 生效；
  * 多分类 c=2_0,3_0 → HTTP 422（**分类不可多选**）；/download/<id>.torrent 可直下（bencode）。
  *
+ * 2026-12-28 站点公告：主域在大陆部分地区受限，新增两个大陆免代理直连入口并置前；旧域移入 legacyUrls。
+ *
  * ⚠️ 成人站：urls 必须 rot13，且文件内不得出现本站明文域名（checkSiteDefinition 强制）。
  */
 import { type ISiteMetadata } from "../types";
@@ -20,7 +22,8 @@ export const siteMetadata: ISiteMetadata = {
   tags: ["成人", "XXX"],
 
   type: "public",
-  urls: ["uggcf://97d.bet/"],
+  urls: ["uggcf://pnatfuh02.pp/", "uggcf://thnyr.pp/", "uggcf://97q.bet/"],
+  legacyUrls: ["uggcf://97q.org/"],
 
   category: [
     {
