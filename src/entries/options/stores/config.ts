@@ -216,6 +216,7 @@ export const useConfigStore = defineStore("config", {
       showIntervalAsDate: false,
       simplifyBonusNumbers: false,
       showBonusNeededInterval: true,
+      fixedHeader: false,
     },
 
     userDataTimelineControl: {
@@ -279,6 +280,7 @@ export const useConfigStore = defineStore("config", {
       socialInformationSearchOnNewTab: true,
       uploadAtFormatAsAlive: false,
       highlightSameSizeTorrent: false,
+      fixedHeader: false,
       maxTagCountBeforeGroup: 0,
       hiddenTagNames: [],
     },

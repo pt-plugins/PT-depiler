@@ -236,7 +236,7 @@ const { tableRef: fitTableRef, fittedHeaders, tableClass: fitTableClass } = useT
 
 <template>
   <v-alert :title="t('route.Overview.MyData')" type="info" />
-  <v-card>
+  <v-card :class="{ 'table-fixed-header-card': configStore.myDataTableControl.fixedHeader }">
     <v-card-title>
       <v-row gap="0" class="ma-0">
         <!-- 刷新，取消刷新 -->
@@ -449,6 +449,7 @@ const { tableRef: fitTableRef, fittedHeaders, tableClass: fitTableClass } = useT
       :class="fitTableClass"
       v-model="tableSelected"
       :custom-filter="tableFilterFn"
+      :fixed-header="configStore.myDataTableControl.fixedHeader"
       :filter-keys="['site'] /* 对每个item值只检索一次 */"
       :headers="fittedHeaders"
       :items="tableData"

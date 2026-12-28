@@ -407,6 +407,7 @@
         "todayNotUpdated": "Not updated today",
         "unreadMessage": "Unread messages"
       },
+      "fixedHeader": "Fixed Header",
       "flushCancel": "Refresh canceled",
       "flushSelectSite": "Refresh selected",
       "joinTimeFormat": "Display join time",
@@ -546,6 +547,7 @@
       "billableSize": "Billable size",
       "billableSizeHint": "Actual billable size of the selected torrents (weighted by download volume factor; unknown factors count as 1)",
       "filterLabel": "Filter search results",
+      "fixedHeader": "Fixed Header",
       "highlightSameSizeTorrent": "Mark same-size torrents when sorted by size",
       "selectedTorrents": "Selected {0} torrents",
       "showSiteName": "Show Site Name",

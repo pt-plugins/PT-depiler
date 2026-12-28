@@ -31,6 +31,39 @@ a:not(:hover) {
   }
 }
 
+/* 固定表头的数据表格卡片（与 v-data-table 的 fixed-header 一起开启）：
+ * 卡片高度不超过可视区，让表格在卡片内滚动，表头才能固定。打印、手机或过矮的窗口仍随页面滚动。 */
+@media screen and (min-width: 600px) and (min-height: 600px) {
+  .table-fixed-header-card {
+    display: flex;
+    flex-direction: column;
+    /* 32px 为 #ptd-main > .v-container 的上下留白 */
+    max-height: calc(100dvh - var(--v-layout-top) - var(--v-layout-bottom) - 32px);
+
+    /* 表格也可以放在 v-card-text 内，其上方的提示条（v-alert）保持自身高度 */
+    > .v-card-text {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    > .v-card-title,
+    > .v-card-text > .v-alert {
+      flex: none;
+    }
+
+    > .v-data-table,
+    > .v-card-text > .v-data-table {
+      min-height: 0;
+    }
+  }
+}
+
+/* fixed-header 会让所有表头带上 left: 0，横向滚动时与列错位；固定列的 left 是行内样式，不受影响 */
+.table-fixed-header-card .v-data-table__th--sticky {
+  left: auto;
+}
+
 /* 禁止 action 列出现滚动条，内容不换行 */
 .table-action {
   overflow: visible !important;
