@@ -155,6 +155,17 @@ const middleTitleParts = computed(() => {
   return { head: text.slice(0, splitAt), tail: text.slice(splitAt) };
 });
 
+/**
+ * 尾部文本用 LRE/PDF（U+202A/U+202C）固定为一段 LTR 文本：
+ * 外层容器是 direction: rtl（为了让溢出时从左侧省略、保住末尾的小组后缀），
+ * 但直接放进 <bdi> 时部分浏览器会把省略号放到右侧、反而裁掉后缀；
+ * 用行内 bidi 控制符保持与原文一致的字符顺序，同时保留容器的 RTL 省略方向。
+ */
+const middleTailText = computed(() => {
+  const tail = middleTitleParts.value.tail;
+  return tail ? `\u202A${tail}\u202C` : "";
+});
+
 /** 滚动模式的时长：标题越长滚得越久，但一次完整滚动控制在 2–5 秒内 */
 const scrollDuration = computed(() => `${Math.min(5, Math.max(2, Math.round(titleText.value.length / 20)))}s`);
 </script>
@@ -193,9 +204,7 @@ const scrollDuration = computed(() => `${Math.min(5, Math.max(2, Math.round(titl
           <!-- 中间省略：开头可收缩并在末尾显示省略号，结尾（小组后缀）固定保留 -->
           <template v-if="titleDisplayMode === 'middle' && middleTitleParts.tail">
             <span class="t_title_middle_head">{{ middleTitleParts.head }}</span>
-            <span class="t_title_middle_tail"
-              ><bdi>{{ middleTitleParts.tail }}</bdi></span
-            >
+            <span class="t_title_middle_tail">{{ middleTailText }}</span>
           </template>
           <!-- 滚动：默认隐藏超出部分，悬停时才往返滚动；标题放得下时由 min-width: 100% 让位移归零 -->
           <span
@@ -375,12 +384,8 @@ const scrollDuration = computed(() => `${Math.min(5, Math.max(2, Math.round(titl
   text-overflow: ellipsis;
   white-space: nowrap;
   // 尾部超宽时从左端截断（省略号出现在左侧），保证最末尾的小组后缀始终可见；
-  // 真正的文本用 bdi 重新声明 ltr，避免 rtl 基线把标点搬到错误的一端
+  // 文本顺序由模板里的 LRE/PDF 控制符维持 LTR（见 middleTailText）
   direction: rtl;
-}
-
-.t_title_middle_tail > bdi {
-  direction: ltr;
 }
 
 // 滚动：默认隐藏超出部分；悬停时按标题长度往返滚动，移开即回到开头（min-width: 100% 让放得下的标题不产生位移）
