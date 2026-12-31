@@ -726,10 +726,6 @@ export const SchemaMetadata: TSchemaMetadata<TMetadataKeys> = {
           "td.rowhead:contains('等级') + td > img",
           "td.rowhead:contains('等級')  + td > img",
           "td.rowhead:contains('Class')  + td > img",
-          // 部分站点改版为等级徽章：<span class="rank-badge" title="User"><span class="rank-label User_Name">USER</span><img class="rank-animation" /></span>
-          "td.rowhead:contains('等级') + td .rank-badge[title]",
-          "td.rowhead:contains('等級') + td .rank-badge[title]",
-          "td.rowhead:contains('Class') + td .rank-badge[title]",
         ],
         attr: "title",
       },
