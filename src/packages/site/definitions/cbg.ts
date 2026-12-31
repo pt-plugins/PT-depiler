@@ -247,8 +247,10 @@ export default class CangBaoGe extends PrivateSite {
     try {
       const apiUrl = new URL(this.normalizedSiteUrl);
       const hostParts = apiUrl.hostname.split(".");
-      if (hostParts.length > 0) {
+      if (hostParts.length > 2) {
         hostParts[0] = "api";
+      } else {
+        hostParts.unshift("api");
       }
       apiUrl.hostname = hostParts.join(".");
       return apiUrl.toString();
