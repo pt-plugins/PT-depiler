@@ -1,11 +1,16 @@
 /**
  * @Issue https://github.com/pt-plugins/PT-depiler/issues/1807
+ * @Issue https://github.com/pt-plugins/PT-depiler/issues/1912
  *
  * 开着玩PT（NexusPHP / xiaomlove 分支）。2026-12-11 用 issue 提供的测试账号实测（id 10175，站内等级实际是
  * 「维护开发员 / Sysop」，不是 issue 里写的 user；等级名到 levelId 的映射因此按默认表 + nameAka 命中 204）：
  * - `pt.hellohk.me` 与 `pt.ibukifuko.tech` 两个域名解析到同一站点（favicon 字节完全一致）；
  *   站内 `#info_block`、详情页「种子链接」等绝对地址用 hellohk.me，页脚、求助区 shoutbox 与 FAQ 里的联系方式
  *   仍写死 ibukifuko.tech。故以 hellohk.me 作为默认地址，ibukifuko.tech 作为备用地址（两个都能登录）。
+ * - 2027-01-01 issue #1912：因域名到期，主域名更换为 `pt.599780.xyz`，要求将 `.me` / `.tech` 下线。
+ *   实测 `https://pt.599780.xyz/` 返回 200 并跳转 `/login.php`，页面标题「开着玩PT :: 登录 - Powered by NexusPHP」，
+ *   `<meta name="generator" content="NexusPHP" />`，确为同一站点；旧域 `pt.hellohk.me` / `pt.ibukifuko.tech`
+ *   仍 302 到各自 `/login.php`，按要求移入 legacyUrls。
  * - 首页 / torrents.php / details.php / userdetails.php / mybonus.php 均为标准 NPHP 结构
  *   （`table.torrents` + `table.torrentname` + `td.rowhead` 资料表），SchemaMetadata 的默认选择器可直接命中，
  *   因此这里只声明站点差异项，不覆写 search / detail / userInfo 选择器。
@@ -47,7 +52,8 @@ export const siteMetadata: ISiteMetadata = {
   type: "private",
   schema: "NexusPHP",
 
-  urls: ["https://pt.hellohk.me/", "https://pt.ibukifuko.tech/"],
+  urls: ["https://pt.599780.xyz/"],
+  legacyUrls: ["https://pt.hellohk.me/", "https://pt.ibukifuko.tech/"],
 
   category: [
     {
