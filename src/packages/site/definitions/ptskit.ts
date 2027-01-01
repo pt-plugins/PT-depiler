@@ -4,25 +4,31 @@
  * 站点于 2026-12 迁移为 StageAbove（戏台之上），由 NexusPHP 页面改为前后端分离的
  * Vue SPA + REST API（issue #1841）。旧定义 id 保持不变，旧域名移入 legacyUrls。
  *
- * 新站 API 约定（来自前端 bundle 与 issue #1841 中的响应样本）：
- *  - 站点设置中填写的个人 API Token 优先直连；未填写时由浏览器登录态 Cookie
- *    向 GET /session/token 换取临时 Token；
- *  - 业务 API 前缀为 /bff/web（issue #1894，旧 /api 前缀已 404），请求需带
- *    `Authorization: Bearer <token>`，响应为 `{ code, data, message }`；
- *  - 搜索 GET /bff/web/torrents（params: page/per_page/area/search/sort/order/promotion/category/tags）；
- *  - 用户信息 GET /bff/web/auth/me -> GET /bff/web/users/{id}。
+ * 新站 API 约定（来自站点「API 调用规则」与 issue #1841 中的响应样本）：
+ *  - 外部客户端统一走 https://www.stageabove.top/api/v1（issue #1906，旧 /api 与
+ *    仅限浏览器会话的 /bff/web 已不再用于插件）；
+ *  - 站点设置中填写的个人 API Token（sta_ 开头）直连，请求头带
+ *    `Authorization: Bearer <token>`，不再依赖浏览器登录态 Cookie；响应为
+ *    `{ code, data, message }`；
+ *  - 搜索 GET /api/v1/torrents（params: page/per_page/area/search/sort/order/promotion/category/tags）；
+ *  - 用户信息 GET /api/v1/auth/me -> GET /api/v1/users/{id} -> GET /api/v1/messages/unread；
+ *  - 下载 GET /api/v1/torrents/{id}/download（需同样携带 Bearer Token）。
  */
 import { type AxiosRequestConfig, type AxiosResponse } from "axios";
 
-import { type ISearchInput, type ISiteMetadata, type ITorrent, NeedLoginError } from "../types";
+import { type ISearchInput, type ISiteMetadata, type ITorrent, NeedLoginError, NoUserInputError } from "../types";
 import { restoreSecureLink } from "../utils";
 import PrivateSite, { SchemaMetadata } from "../schemas/AbstractPrivateSite.ts";
 
 // tags 含成人标记，站点地址必须 rot13 保存；需要明文 origin 时从同一份 rot13 字面量派生。
 const SITE_ORIGIN = restoreSecureLink("uggcf://jjj.fgntrnobir.gbc/").replace(/\/+$/, "");
 
-const API_BASE = "/bff/web";
+const API_BASE = "/api/v1";
 const API_PREFIX = `${API_BASE}/`;
+
+// 接口响应中的 download_url 可能仍带旧 /api/ 前缀，统一改写为 /api/v1/。
+const normalizeApiPath = (path: string): string =>
+  path.startsWith("/api/") && !path.startsWith(API_PREFIX) ? path.replace(/^\/api\//, API_PREFIX) : path;
 
 interface IStageAboveResponse<T> {
   code: number;
@@ -145,8 +151,8 @@ export const siteMetadata: ISiteMetadata = {
     {
       name: "apiToken",
       label: "API Token",
-      hint: "可选；在站点「安全设定 → API Token」中生成并填入（Token 只在创建时显示一次）。填写后优先使用该 Token 调用 API，留空则继续使用浏览器登录态。",
-      required: false,
+      hint: "必填。登录站点后在「个人资料 → API Token」创建并填入（Token 以 sta_ 开头，只在创建时显示一次）。外部 API 仅支持个人 API Token 鉴权，不再使用浏览器 Cookie。",
+      required: true,
     },
   ],
 
@@ -197,7 +203,6 @@ export const siteMetadata: ISiteMetadata = {
       method: "GET",
       url: `${API_BASE}/torrents`,
       responseType: "json",
-      withCredentials: true,
       params: {
         page: 1,
         per_page: 100,
@@ -219,8 +224,7 @@ export const siteMetadata: ISiteMetadata = {
         selector: ":self",
         filters: [
           (row: IStageAboveTorrent) => {
-            // 旧接口样本中的 download_url 仍可能是 /api/ 前缀，统一改写到当前 API 前缀。
-            const downloadUrl = row.download_url?.replace(/^\/api\//, API_PREFIX);
+            const downloadUrl = row.download_url ? normalizeApiPath(row.download_url) : undefined;
             return downloadUrl
               ? new URL(downloadUrl, `${SITE_ORIGIN}/`).toString()
               : `${SITE_ORIGIN}${API_PREFIX}torrents/${row.id}/download`;
@@ -476,78 +480,40 @@ export const siteMetadata: ISiteMetadata = {
 };
 
 export default class StageAbove extends PrivateSite {
-  private apiToken?: string;
-
   /**
-   * 优先使用站点设置中的个人 API Token；未填写时再由浏览器登录态 Cookie
-   * 通过 GET /session/token 换取临时 API Bearer Token。
-   * 调用 super.request 以避免再次进入本类对业务 API 的分支。
+   * 读取站点设置中必填的个人 API Token（sta_ 开头）。
+   * 新外部 API 仅接受个人 API Token，不再通过浏览器 Cookie 走 /session/token 兜底。
    */
-  private async getApiToken(force: boolean = false): Promise<string> {
-    const configuredToken = String(this.userConfig.inputSetting?.apiToken ?? "").trim();
-    if (configuredToken) {
-      return configuredToken;
+  private getApiToken(): string {
+    const apiToken = String(this.userConfig.inputSetting?.apiToken ?? "").trim();
+    if (!apiToken) {
+      throw new NoUserInputError("API Token");
     }
-
-    if (!force && this.apiToken) {
-      return this.apiToken;
-    }
-
-    const { data } = await super.request<IStageAboveResponse<{ token?: string }>>({
-      method: "GET",
-      url: "/session/token",
-      responseType: "json",
-      withCredentials: true,
-    });
-    const token = data?.data?.token?.trim();
-    if (!token) {
-      throw new NeedLoginError("StageAbove 登录令牌获取失败");
-    }
-    this.apiToken = token;
-    return token;
+    return apiToken;
   }
 
   private async requestApi<T>(axiosConfig: AxiosRequestConfig, checkLogin: boolean = true): Promise<AxiosResponse<T>> {
-    for (let attempt = 0; attempt < 2; attempt++) {
-      if (attempt > 0) {
-        this.apiToken = undefined;
-      }
-      const token = await this.getApiToken();
+    const config: AxiosRequestConfig = {
+      ...axiosConfig,
+      baseURL: axiosConfig.baseURL ?? this.url,
+      headers: {
+        ...axiosConfig.headers,
+        Authorization: `Bearer ${this.getApiToken()}`,
+      },
+    };
 
-      const config: AxiosRequestConfig = {
-        ...axiosConfig,
-        baseURL: axiosConfig.baseURL ?? this.url,
-        withCredentials: true,
-        headers: {
-          ...axiosConfig.headers,
-          Authorization: `Bearer ${token}`,
-        },
-      };
-
-      try {
-        const response = await super.request<T>(config, checkLogin);
-        const payload = response.data as IStageAboveResponse<unknown> | undefined;
-        if (payload && typeof payload === "object" && "code" in payload) {
-          if (payload.code === 0) {
-            return response;
-          }
-          if (payload.code === 401) {
-            throw new NeedLoginError(payload.message || "未登录");
-          }
-          throw new Error(payload.message || `StageAbove API 错误：${payload.code}`);
-        }
+    const response = await super.request<T>(config, checkLogin);
+    const payload = response.data as IStageAboveResponse<unknown> | undefined;
+    if (payload && typeof payload === "object" && "code" in payload) {
+      if (payload.code === 0) {
         return response;
-      } catch (e) {
-        // API Token 过期时换一枚 Token 重试一次；Cookie 会话失效则由 getApiToken 抛 NeedLoginError。
-        if (checkLogin && attempt === 0 && e instanceof NeedLoginError) {
-          this.apiToken = undefined;
-          continue;
-        }
-        throw e;
       }
+      if (payload.code === 401) {
+        throw new NeedLoginError(payload.message || "未登录");
+      }
+      throw new Error(payload.message || `StageAbove API 错误：${payload.code}`);
     }
-
-    throw new NeedLoginError();
+    return response;
   }
 
   public override async request<T>(
@@ -555,15 +521,14 @@ export default class StageAbove extends PrivateSite {
     checkLogin: boolean = true,
   ): Promise<AxiosResponse<T>> {
     let url = `${axiosConfig.url ?? ""}`;
-    if (url.startsWith("/api/")) {
-      url = `${API_BASE}/${url.slice(5)}`;
+    if (url.startsWith("/api/") && !url.startsWith(API_PREFIX)) {
+      url = normalizeApiPath(url);
       axiosConfig.url = url;
     }
     if (url.startsWith(API_PREFIX)) {
       return this.requestApi<T>(axiosConfig, checkLogin);
     }
 
-    axiosConfig.withCredentials ??= true;
     return super.request<T>(axiosConfig, checkLogin);
   }
 
@@ -602,13 +567,11 @@ export default class StageAbove extends PrivateSite {
 
   public override async getTorrentDownloadRequestConfig(torrent: ITorrent): Promise<AxiosRequestConfig> {
     const config = await super.getTorrentDownloadRequestConfig(torrent);
-    const token = await this.getApiToken();
     return {
       ...config,
-      withCredentials: true,
       headers: {
         ...config.headers,
-        Authorization: `Bearer ${token}`,
+        Authorization: `Bearer ${this.getApiToken()}`,
       },
     };
   }
