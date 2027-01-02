@@ -45,7 +45,7 @@
   },
   "dependencies": {
     "@noble/ciphers": "^2.4.0",
-    "@noble/hashes": "^2.4.0",
+    "@noble/hashes": "^2.5.1",
     "@vueuse/components": "^15.1.0",
     "@vueuse/core": "^15.1.0",
     "@vueuse/router": "^15.1.0",
