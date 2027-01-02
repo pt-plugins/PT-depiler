@@ -792,6 +792,33 @@ export default class MTeam extends PrivateSite {
   }
 
   /**
+   * 发种数。
+   *
+   * 与 `seederCount` 相同，`/api/tracker/myPeerStatistics` 的 `uploadCount` 对部分账号也恒为 0（refs: #1794），
+   * 此时回落到 `/api/member/getUserTorrentList` 中已发布种子的总数。
+   */
+  protected async parseUserInfoForUploads(userInfo: IUserInfo, dataDocument: any): Promise<IUserInfo> {
+    let uploads = definedFilters.parseNumber(get(dataDocument, "data.uploadCount"));
+    if (!uploads) {
+      try {
+        const { data } = await this.request<IMTeamRawResp<{ total?: string | number }>>({
+          url: "/api/member/getUserTorrentList",
+          data: { type: "UPLOADED", userid: userInfo.id, pageNumber: 1, pageSize: 1 },
+          headers: { "Content-Type": "application/json" },
+        });
+        if (data?.code === "0" && typeof data.data?.total !== "undefined") {
+          uploads = definedFilters.parseNumber(data.data.total);
+        }
+      } catch (error) {
+        console.warn("[MTeam] Failed to fetch getUserTorrentList:", error);
+      }
+    }
+
+    userInfo.uploads = uploads;
+    return userInfo;
+  }
+
+  /**
    * 批量查询种子的下载历史和状态
    * @param tids 种子ID数组
    * @returns 查询历史的响应数据
