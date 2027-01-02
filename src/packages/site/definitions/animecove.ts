@@ -263,8 +263,12 @@ export default class AnimeCove extends Unit3D {
   protected override parseTorrentRowForTags(
     torrent: Partial<ITorrent>,
     row: Element | Document | object,
-    _searchInput: ISearchInput,
+    searchInput: ISearchInput,
   ): Partial<ITorrent> {
+    if (row instanceof Element) {
+      return super.parseTorrentRowForTags(torrent, row, searchInput);
+    }
+
     const raw = row as IUnit3DRawTorrent;
     const tags: ITorrentTag[] = [];
 

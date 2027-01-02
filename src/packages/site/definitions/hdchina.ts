@@ -14,6 +14,7 @@ import NexusPHP, {
   CategoryIncldead,
   CategorySpstate,
   SchemaMetadata,
+  userDetailsListMetadata,
 } from "../schemas/NexusPHP.ts";
 
 /** 站点优惠图标 class → 前端展示用的标签（取自 ajax_promotion.php 返回的 sp_state 片段） */
@@ -409,6 +410,7 @@ export const siteMetadata: ISiteMetadata = {
     {
       urlPattern: ["/torrents.php"],
     },
+    userDetailsListMetadata,
   ],
 
   detail: {

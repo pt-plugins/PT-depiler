@@ -8,12 +8,20 @@ import { sendMessage } from "@/messages.ts";
 import { useConfigStore } from "@/options/stores/config.ts";
 import { useRuntimeStore } from "@/options/stores/runtime.ts";
 
-import { REMOTE_DOWNLOAD_DIALOG_DATA_KEY, usePtdData } from "./injectionKeys.ts";
-import type { IRemoteDownloadDialogData } from "./types.ts";
+import {
+  ADVANCE_LIST_DIALOG_DATA_KEY,
+  FAVORITE_DIALOG_DATA_KEY,
+  REMOTE_DOWNLOAD_DIALOG_DATA_KEY,
+  usePtdData,
+} from "./injectionKeys.ts";
+import type { IAdvanceListDialogData, IFavoriteDialogData, IRemoteDownloadDialogData } from "./types.ts";
 import { currentView, pageType, updatePageType } from "./page.ts";
+import { useExpandableListSections } from "./composables/useExpandableListSections.ts";
 
+import AdvanceListModuleDialog from "./components/AdvanceListModuleDialog.vue";
 import SpeedDialBtn from "./components/SpeedDialBtn.vue";
 import SentToDownloaderDialog from "@/options/components/SentToDownloaderDialog/Index.vue";
+import TorrentFavoriteDialog from "@/options/components/TorrentFavoriteDialog.vue";
 
 const configStore = useConfigStore();
 const runtimeStore = useRuntimeStore();
@@ -62,7 +70,7 @@ window.addEventListener("resize", () => {
 configStore.$onReady(() => {
   openSpeedDial.value = configStore.contentScript?.defaultOpenSpeedDial ?? false;
 
-  if (openSpeedDial.value) {
+  if (openSpeedDial.value || (ptdData.siteId && /\/userdetails\.php\b/i.test(location.href))) {
     updatePageType(ptdData).catch(() => {});
   }
 
@@ -81,6 +89,28 @@ const remoteDownloadDialogData = shallowReactive<IRemoteDownloadDialogData>({
   isDefaultSend: false,
 });
 provide(REMOTE_DOWNLOAD_DIALOG_DATA_KEY, remoteDownloadDialogData);
+
+const advanceListDialogData = shallowReactive<IAdvanceListDialogData>({
+  show: false,
+  torrents: [] as ITorrent[],
+  sections: [],
+});
+provide(ADVANCE_LIST_DIALOG_DATA_KEY, advanceListDialogData);
+
+const favoriteDialogData = shallowReactive<IFavoriteDialogData>({
+  show: false,
+  torrents: [] as ITorrent[],
+});
+provide(FAVORITE_DIALOG_DATA_KEY, favoriteDialogData);
+
+function handleFavoriteFromAdvanceList(torrents: ITorrent[]) {
+  if (torrents.length === 0) return;
+  advanceListDialogData.show = false;
+  favoriteDialogData.torrents = torrents;
+  favoriteDialogData.show = true;
+}
+
+useExpandableListSections(advanceListDialogData);
 
 const CUSTOM_DRAG_MIME = "text/json+ptd";
 
@@ -280,6 +310,15 @@ function openOptions() {
       :torrent-items="remoteDownloadDialogData.torrents"
       :is-default-send="remoteDownloadDialogData.isDefaultSend"
     />
+
+    <AdvanceListModuleDialog
+      v-model="advanceListDialogData.show"
+      :torrent-items="advanceListDialogData.torrents"
+      :sections="advanceListDialogData.sections"
+      @favorite="handleFavoriteFromAdvanceList"
+    />
+
+    <TorrentFavoriteDialog v-model="favoriteDialogData.show" :torrent-items="favoriteDialogData.torrents" />
   </v-theme-provider>
 </template>
 

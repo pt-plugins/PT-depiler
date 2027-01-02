@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, shallowRef } from "vue";
+import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { type ITorrent } from "@ptd/site";
 
@@ -7,12 +7,15 @@ import { sendMessage } from "@/messages.ts";
 import { useRuntimeStore } from "@/options/stores/runtime.ts";
 import { useMetadataStore } from "@/options/stores/metadata.ts";
 
-import { usePtdData, useRemoteDownloadDialogData } from "../injectionKeys.ts";
+import {
+  useAdvanceListDialogData,
+  useFavoriteDialogData,
+  usePtdData,
+  useRemoteDownloadDialogData,
+} from "../injectionKeys.ts";
 import { copyTextToClipboard, doKeywordSearch, siteInstance, wrapperConfirmFn } from "../utils.ts";
 
-import AdvanceListModuleDialog from "../components/AdvanceListModuleDialog.vue";
 import SpeedDialBtn from "../components/SpeedDialBtn.vue";
-import TorrentFavoriteDialog from "@/options/components/TorrentFavoriteDialog.vue";
 
 const metadataStore = useMetadataStore();
 const runtimeStore = useRuntimeStore();
@@ -29,7 +32,10 @@ async function parseListPage(showNoTorrentError = true) {
 
   let errorMessage = "";
   if ((parsedResult?.torrents ?? []).length === 0) {
-    errorMessage = t("contentScript.noTorrentParsed");
+    errorMessage =
+      Array.isArray(parsedResult?.sections) && parsedResult.sections.length === 0
+        ? t("contentScript.userDetailsNoExpandedList")
+        : t("contentScript.noTorrentParsed");
   }
 
   if (showNoTorrentError && errorMessage) {
@@ -86,6 +92,8 @@ function handleLinkCopyMulti() {
 }
 
 const remoteDownloadDialogData = useRemoteDownloadDialogData();
+const advanceListDialogData = useAdvanceListDialogData();
+const favoriteDialogData = useFavoriteDialogData();
 
 function handleRemoteDownloadMulti(isDefaultSend = false) {
   parseListPage()
@@ -99,15 +107,13 @@ function handleRemoteDownloadMulti(isDefaultSend = false) {
     .catch(() => {});
 }
 
-const parsedTorrents = shallowRef<ITorrent[]>([]);
-const showAdvanceListModuleDialog = ref<boolean>(false);
-
 function handleAdvanceListModule() {
   parseListPage()
-    .then(({ torrents }) => {
+    .then(({ torrents, sections = [] }) => {
       if (torrents.length > 0) {
-        parsedTorrents.value = torrents;
-        showAdvanceListModuleDialog.value = true;
+        advanceListDialogData.torrents = torrents;
+        advanceListDialogData.sections = sections;
+        advanceListDialogData.show = true;
       }
     })
     .catch(() => {});
@@ -119,27 +125,19 @@ async function handleSearch() {
   doKeywordSearch(keywords);
 }
 
-// 收藏（当前页面解析出的全部种子，或高级列表中勾选的种子）
-const favoriteTorrents = shallowRef<ITorrent[]>([]);
-const showFavoriteDialog = ref<boolean>(false);
-
+// 收藏（当前页面解析出的全部种子）
 function openFavoriteDialog(torrents: ITorrent[]) {
   if (torrents.length === 0) {
     return;
   }
-  favoriteTorrents.value = torrents;
-  showFavoriteDialog.value = true;
+  favoriteDialogData.torrents = torrents;
+  favoriteDialogData.show = true;
 }
 
 function handleFavoriteMulti() {
   parseListPage()
     .then(({ torrents }) => openFavoriteDialog(torrents))
     .catch(() => {});
-}
-
-function handleFavoriteSelected(torrents: ITorrent[]) {
-  showAdvanceListModuleDialog.value = false;
-  openFavoriteDialog(torrents);
 }
 </script>
 
@@ -200,14 +198,6 @@ function handleFavoriteSelected(torrents: ITorrent[]) {
     :title="t('contentScript.quickSearch')"
     @click="handleSearch"
   />
-
-  <AdvanceListModuleDialog
-    v-model="showAdvanceListModuleDialog"
-    :torrent-items="parsedTorrents"
-    @favorite="handleFavoriteSelected"
-  />
-
-  <TorrentFavoriteDialog v-model="showFavoriteDialog" :torrent-items="favoriteTorrents" />
 </template>
 
 <style scoped lang="scss"></style>

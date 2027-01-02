@@ -224,7 +224,7 @@ export interface userJsonResponse extends jsonResponse {
 }
 
 /** 本引擎一定会提供的键；列出来之后消费方读它们不必再写非空断言 */
-type TMetadataKeys = "version" | "search" | "userInfo";
+type TMetadataKeys = "version" | "search" | "list" | "userInfo";
 
 export const SchemaMetadata: TSchemaMetadata<TMetadataKeys> = {
   version: 0,
@@ -238,6 +238,16 @@ export const SchemaMetadata: TSchemaMetadata<TMetadataKeys> = {
       },
     },
   },
+  // 网页端列表（含 /torrents.php?type=seeding|leeching|snatched|uploaded&userid=...、合集、艺人、收藏、Top10）
+  // 复用标准 Gazelle 的 HTML 选择器；mergeSearchSelectors: false 避免混入 JSON 搜索配置
+  list: GazelleHtmlSchemaMetadata.list.map((item) => ({
+    ...item,
+    mergeSearchSelectors: false,
+    selectors: {
+      ...GazelleHtmlSchemaMetadata.search.selectors,
+      ...item.selectors,
+    },
+  })),
   userInfo: {
     selectors: {
       // "/ajax.php?action=index"
@@ -417,9 +427,14 @@ export default class GazelleJSONAPI extends GazelleBase {
   }
 
   public override async transformSearchPage(
-    doc: browseJsonResponse | any,
+    doc: browseJsonResponse | Document | any,
     searchConfig: ISearchInput,
   ): Promise<ITorrent[]> {
+    // 网页端 content-script（如 /torrents.php?type=seeding|leeching|snatched|uploaded）传入 Document，走 HTML 表格解析
+    if (doc instanceof Document) {
+      return await this.transformHtmlTorrentDocument(doc, searchConfig);
+    }
+
     const torrents: ITorrent[] = [];
 
     doc = this.fixJsonEnvelope(doc);

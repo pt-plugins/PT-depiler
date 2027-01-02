@@ -8,6 +8,7 @@ import {
   type TSchemaMetadata,
   ETorrentStatus,
   EResultParseStatus,
+  type ISiteMetadata,
   type IUserInfo,
   NeedLoginError,
   NoUserInputError,
@@ -16,7 +17,7 @@ import {
   type ITorrentTag,
   type ISearchCategories,
 } from "../types";
-import { parseTimeToLiveToDate, parseValidTimeString } from "../utils";
+import { parseTimeToLiveToDate, parseValidTimeString, sizePattern } from "../utils";
 
 type TUserInfoTransKey =
   "id" | "seedingSize" | "joinTime" | "averageSeedingTime" | "invites" | "ratio" | "trueRatio" | "lastAccessAt";
@@ -126,6 +127,270 @@ export const CategoryFree: ISearchCategories = {
       }
     });
     return { requestConfig: { params } };
+  },
+};
+
+const unit3dUserTorrentLinkSelectors = [
+  "a.user-active__name",
+  "a.user-torrents__name",
+  "a.user-uploads__name",
+  "a.view-torrent",
+  "a.torrent-search--list__name",
+  "a[href*='/torrents/']:not([href*='/download']):not([href*='/peers']):not([href*='/history'])",
+];
+
+/**
+ * UNIT3D 用户种子相关子页面配置：
+ * - /users/{username}/active   （新版：当前做种 / 当前下载，Livewire user-active）
+ * - /users/{username}/torrents （新版：种子历史 完成/未完成/H&R，Livewire user-torrents）
+ * - /users/{username}/history  （旧版/改版：种子历史）
+ * - /users/{username}/uploads  （发布种子，Livewire user-uploads）
+ * - /users/{username}/peers    （旧版/改版：当前做种/下载）
+ * - /users/{username}/bookmarks（收藏列表）
+ */
+export const unit3dUserPagesListMetadata: NonNullable<ISiteMetadata["list"]>[number] = {
+  urlPattern: ["/users/[^/]+/(?:active|history|torrents|uploads|peers|bookmarks)(?:/?$|\\?|#)"],
+  mergeSearchSelectors: false,
+  selectors: {
+    rows: {
+      selector: ["table.data-table > tbody > tr", "div.table-responsive table > tbody > tr", "table > tbody > tr"],
+      filter: (rows: HTMLElement[] | null): HTMLElement[] | null => {
+        if (!Array.isArray(rows)) return rows;
+
+        // 仅保留包含种子详情链接的行，并按 torrent_id 去重（多客户端同时做种同一资源时 active 页会出现重复行）
+        const seenIds = new Set<string>();
+        return rows.filter((row) => {
+          const link = Array.from(row.querySelectorAll<HTMLAnchorElement>("a[href*='/torrents/']")).find((a) => {
+            const href = a.getAttribute("href") || "";
+            return /\/torrents\/\d+/.test(href) && !/\/(?:download|download_check|peers|history)\b/.test(href);
+          });
+          const id = link?.getAttribute("href")?.match(/\/torrents\/(\d+)/)?.[1];
+          if (!id || seenIds.has(id)) {
+            return false;
+          }
+          seenIds.add(id);
+          return true;
+        });
+      },
+    },
+    id: {
+      selector: unit3dUserTorrentLinkSelectors,
+      attr: "href",
+      filters: [(query: string) => query.match(/\/torrents\/(\d+)/)?.[1] ?? ""],
+    },
+    title: {
+      selector: unit3dUserTorrentLinkSelectors,
+    },
+    subTitle: {
+      text: "",
+    },
+    url: {
+      selector: unit3dUserTorrentLinkSelectors,
+      attr: "href",
+    },
+    link: {
+      selector: ["a[href*='/download/']", "a[href*='/download_check/']", ...unit3dUserTorrentLinkSelectors],
+      attr: "href",
+      filters: [
+        (query: string) => {
+          if (query.includes("/download_check/")) {
+            return query.replace("/download_check/", "/download/");
+          }
+          if (query.includes("/download/")) {
+            return query;
+          }
+          const idMatch = query.match(/\/torrents\/(\d+)/);
+          return idMatch ? `/torrents/download/${idMatch[1]}` : query;
+        },
+      ],
+    },
+    size: {
+      selector: [
+        "td.user-active__size",
+        "td.user-torrents__size",
+        "td.user-uploads__size",
+        "td.torrent-search--list__size",
+        'td > span.text-blue:contains("B")',
+        ":self",
+      ],
+      switchFilters: {
+        ":self": [
+          (text: string) => {
+            const match = text.match(sizePattern);
+            return match ? match[0] : "";
+          },
+          { name: "parseSize" },
+        ],
+      },
+      filters: [{ name: "parseSize" }],
+    },
+    seeders: {
+      selector: [
+        "td.user-active__seeders",
+        "td.user-torrents__seeders",
+        "td.user-uploads__seeders",
+        "a.torrent__seeder-count",
+        'a[href*="/peers"] > span.text-green',
+        "td.torrent-search--list__seeders",
+      ],
+      filters: [{ name: "parseNumber" }],
+    },
+    leechers: {
+      selector: [
+        "td.user-active__leechers",
+        "td.user-torrents__leechers",
+        "td.user-uploads__leechers",
+        "a.torrent__leecher-count",
+        'a[href*="/peers"] > span.text-red',
+        "td.torrent-search--list__leechers",
+      ],
+      filters: [{ name: "parseNumber" }],
+    },
+    completed: {
+      selector: [
+        "td.user-active__times",
+        "td.user-torrents__times",
+        "td.user-uploads__times",
+        "a.torrent__times-completed-count",
+        'a[href*="/history"] > span.text-orange',
+        "td.torrent-search--list__completed",
+      ],
+      filters: [{ name: "parseNumber" }],
+    },
+    comments: {
+      selector: ["td.user-uploads__comments", 'a[href*="#comments"]', "i.torrent-icons__comments"],
+      filters: [{ name: "parseNumber" }],
+    },
+    uploaded: {
+      selector: [
+        "td.user-active__uploaded",
+        "td.user-torrents__upload > span.text-blue",
+        "td.user-torrents__upload > span:last-child",
+        "td.user-torrents__upload",
+      ],
+      filters: [{ name: "parseSize" }],
+    },
+    downloaded: {
+      selector: [
+        "td.user-active__downloaded",
+        "td.user-torrents__download > span.text-orange",
+        "td.user-torrents__download > span:last-child",
+        "td.user-torrents__download",
+      ],
+      filters: [{ name: "parseSize" }],
+    },
+    trueUploaded: {
+      selector: ["td.user-torrents__upload > span.text-green"],
+      filters: [{ name: "parseSize" }],
+    },
+    trueDownloaded: {
+      selector: ["td.user-torrents__download > span.text-red"],
+      filters: [{ name: "parseSize" }],
+    },
+    ratio: {
+      selector: ["td.user-torrents__ratio"],
+      text: "",
+      filters: [
+        (query: string) => {
+          const raw = String(query || "").trim();
+          if (!raw || raw === "---" || raw === "-" || /^n\/a$/i.test(raw)) return "";
+          if (/^(?:inf\.?|∞)$/i.test(raw)) return Infinity;
+          const num = parseFloat(raw.replace(/,/g, ""));
+          return Number.isFinite(num) ? num : raw;
+        },
+      ],
+    },
+    seedingTime: {
+      selector: ["td.user-torrents__seedtime"],
+      text: "",
+    },
+    leechingTime: {
+      selector: ["td.user-torrents__leechtime"],
+      text: "",
+    },
+    time: {
+      selector: [
+        "td.user-uploads__created-at time",
+        "td.user-torrents__created-at time",
+        "td.user-active__created-at time",
+        "time",
+      ],
+      text: "",
+      elementProcess: (element: HTMLElement) => {
+        const raw = (
+          element.getAttribute("title") ||
+          element.getAttribute("datetime") ||
+          element.textContent ||
+          ""
+        ).trim();
+        if (!raw || /^n\/a$/i.test(raw)) return "";
+        const parsed = parseValidTimeString(raw);
+        if (typeof parsed === "number" && Number.isFinite(parsed)) {
+          return parsed;
+        }
+        const ttl = parseTimeToLiveToDate(raw);
+        return typeof ttl === "number" && Number.isFinite(ttl) ? ttl : "";
+      },
+    },
+    status: {
+      selector: [
+        "td.torrent-activity-indicator--seeding",
+        "td.torrent-activity-indicator--leeching",
+        "td.torrent-activity-indicator--completed",
+        "span.torrent-icons > i.torrent-icons",
+      ],
+      text: ETorrentStatus.unknown,
+      case: {
+        "td.torrent-activity-indicator--seeding, i.fa-arrow-circle-up": ETorrentStatus.seeding,
+        "td.torrent-activity-indicator--leeching, i.fa-arrow-circle-down": ETorrentStatus.downloading,
+        "i.fa-do-not-enter": ETorrentStatus.inactive,
+        "td.torrent-activity-indicator--completed, i.fa-thumbs-down": ETorrentStatus.completed,
+      },
+    },
+    progress: {
+      selector: [
+        "td.user-active__progress",
+        "td.torrent-activity-indicator--seeding",
+        "td.torrent-activity-indicator--completed",
+        "span.torrent-icons > i.torrent-icons",
+      ],
+      text: 0,
+      elementProcess: (element: HTMLElement) => {
+        if (element.classList.contains("user-active__progress")) {
+          const text = element.getAttribute("title") || element.textContent || "";
+          const match = text.match(/([\d.]+)\s*%/);
+          return match ? Math.min(100, parseFloat(match[1])) : 0;
+        }
+        if (
+          element.classList.contains("torrent-activity-indicator--seeding") ||
+          element.classList.contains("torrent-activity-indicator--completed") ||
+          element.classList.contains("fa-arrow-circle-up") ||
+          element.classList.contains("fa-thumbs-down")
+        ) {
+          return 100;
+        }
+        return 0;
+      },
+    },
+    tags: [
+      {
+        name: "Free",
+        selector:
+          "i.fa-star.text-gold, i.fa-globe, i.torrent-icons__freeleech.fa-star, i.torrent-icons__freeleech.fa-calendar-star, i[title*='100%'], span[title*='100%'], i.torrent-icons__featured, i[title*='Featured'], span[title*='feature'], i[data-original-title*='Featured'], i[data-original-title*='Free']",
+        color: "blue",
+      },
+      {
+        name: "2xUp",
+        selector:
+          "i.fa-gem.text-green, i.fa-chevron-double-up, i.torrent-icons__double-upload, i.torrent-icons__featured, i[title*='Double Upload'], i[title*='Featured'], span[title*='feature'], i[data-original-title*='Double Upload'], i[data-original-title*='Featured']",
+        color: "lime",
+      },
+      { name: "25%", selector: "i[title*='75%'], span[title*='75%']", color: "purple" },
+      { name: "50%", selector: "i[title*='50%'], span[title*='50%']", color: "deep-orange-darken-1" },
+      { name: "75%", selector: "i[title*='25%'], span[title*='25%']", color: "lime-darken-3" },
+      { name: "Internal", selector: "i.torrent-icons__internal, i.fa-magic", color: "purple" },
+      { name: "个人发布", selector: "i.torrent-icons__personal-release", color: "purple" },
+    ],
   },
 };
 
@@ -376,6 +641,9 @@ export const SchemaMetadata: TSchemaMetadata<TMetadataKeys> = {
   },
 
   list: [
+    // 用户种子子页排在泛匹配的 /torrents 之前，transformListPage 按顺序首条命中即停；
+    // 不要把 /users/.../torrents 写进下方 excludeUrlPattern（page.ts 会把整个 list 的 excludeUrlPattern 拍平做全局排除）
+    unit3dUserPagesListMetadata,
     {
       urlPattern: ["/torrents(?:/?$|\\?[^/]*$)"],
       excludeUrlPattern: ["/torrents?view=card", "/torrents?view=grouped", "/torrents?view=poster"],

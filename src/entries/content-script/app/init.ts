@@ -14,7 +14,39 @@ import { piniaInstance as pinia } from "@/options/plugins/pinia.ts";
 import { i18nInstance as i18n } from "@/options/plugins/i18n.ts";
 import { vuetifyInstance as vuetify } from "@/options/plugins/vuetify.ts";
 
+const STANDARD_ROOT_FONT_SIZE = 16;
+const REM_UNIT_REGEX = /(?<![\w-])(\d*\.?\d+)rem\b/gi;
+
+let normalizedBuildCssCache: string | null = null;
+
+/**
+ * Shadow DOM 内的 `rem` 单位始终按宿主文档 `<html>` 的 font-size 计算。
+ * UNIT3D 等架构会将 `html { font-size: 10px }`（62.5%），导致 Vuetify 依赖 16px 基准的 `rem` 样式整体缩小为 62.5%。
+ * 当检测到宿主根字号偏离 16px 时，将样式表中的 `rem` 转换为以 16px 为基准的 `px`，在不改动宿主页面的前提下还原正常字号与间距。
+ */
+function normalizeRemToPx(css: string): string {
+  return css.replace(REM_UNIT_REGEX, (_, value: string) => {
+    const px = Number((parseFloat(value) * STANDARD_ROOT_FONT_SIZE).toFixed(4));
+    return `${px}px`;
+  });
+}
+
+function shouldNormalizeRem(document: Document): boolean {
+  try {
+    const rootFontSize = parseFloat(window.getComputedStyle(document.documentElement).fontSize);
+    return Number.isFinite(rootFontSize) && Math.abs(rootFontSize - STANDARD_ROOT_FONT_SIZE) > 0.5;
+  } catch {
+    return false;
+  }
+}
+
 export function mountApp(document: Document, data: IPtdData = {}) {
+  const needsRemNormalization = shouldNormalizeRem(document);
+  const processShadowCss = (css: string) => {
+    const hostScoped = css.replaceAll(":root", ":host");
+    return needsRemNormalization ? normalizeRemToPx(hostScoped) : hostScoped;
+  };
+
   // 检查站点原来有没有 vuetify 的样式，如果有，则缓存其内容以便于我们的Vuetify挂载后恢复其内容
   const siteVuetifyThemePer = document.querySelector("#vuetify-theme-stylesheet");
   const hasSiteVuetifyThemePre = siteVuetifyThemePer !== null && siteVuetifyThemePer instanceof HTMLLinkElement;
@@ -34,7 +66,7 @@ export function mountApp(document: Document, data: IPtdData = {}) {
   // （`:root` → `:host` 的重写对当前 app.css 是空操作，保留是为了以后 common.scss 里若出现 `:root` 时仍然正确。）
   const baseStyleElement = document.createElement("style");
   baseStyleElement.id = "ptd-content-script-style-base";
-  baseStyleElement.textContent = appCss.replaceAll(":root", ":host");
+  baseStyleElement.textContent = processShadowCss(appCss);
   shadowRoot.appendChild(baseStyleElement);
 
   // 使用 FontFace API方法 添加 mdi 的样式
@@ -61,11 +93,36 @@ export function mountApp(document: Document, data: IPtdData = {}) {
   // 将构造过程中产生的样式 pt-depiler.css 添加到 shadow DOM 中
   // （cssCodeSplit=false 后全量样式合并为该单一文件——动态 import 不会自动加载
   //   css 分片，页面上下文需按固定地址显式引入）
-  const buildStyleElement = document.createElement("link");
-  buildStyleElement.id = "ptd-content-script-style-build";
-  buildStyleElement.rel = "stylesheet";
-  buildStyleElement.href = chrome.runtime.getURL("pt-depiler.css");
-  shadowRoot.appendChild(buildStyleElement);
+  const buildCssUrl = chrome.runtime.getURL("pt-depiler.css");
+  if (needsRemNormalization) {
+    const buildStyleElement = document.createElement("style");
+    buildStyleElement.id = "ptd-content-script-style-build";
+    shadowRoot.appendChild(buildStyleElement);
+
+    if (normalizedBuildCssCache !== null) {
+      buildStyleElement.textContent = normalizedBuildCssCache;
+    } else {
+      fetch(buildCssUrl)
+        .then((res) => res.text())
+        .then((cssText) => {
+          normalizedBuildCssCache = normalizeRemToPx(cssText);
+          buildStyleElement.textContent = normalizedBuildCssCache;
+        })
+        .catch(() => {
+          const fallbackLink = document.createElement("link");
+          fallbackLink.id = "ptd-content-script-style-build";
+          fallbackLink.rel = "stylesheet";
+          fallbackLink.href = buildCssUrl;
+          buildStyleElement.replaceWith(fallbackLink);
+        });
+    }
+  } else {
+    const buildStyleElement = document.createElement("link");
+    buildStyleElement.id = "ptd-content-script-style-build";
+    buildStyleElement.rel = "stylesheet";
+    buildStyleElement.href = buildCssUrl;
+    shadowRoot.appendChild(buildStyleElement);
+  }
 
   // 在 shadow DOM 中创建一个 html 作为所有元素的容器
   const appMountElement = document.createElement("div");
@@ -86,7 +143,7 @@ export function mountApp(document: Document, data: IPtdData = {}) {
     const styleContent = vuetifyTheme.textContent || "";
     const vuetifyThemeStylesheet = document.createElement("style");
     vuetifyThemeStylesheet.id = "ptd-content-script-style-vuetify-theme-stylesheet"; // 设置 id 以便于后续查找
-    vuetifyThemeStylesheet.textContent = styleContent.replaceAll(":root", ":host");
+    vuetifyThemeStylesheet.textContent = processShadowCss(styleContent);
     shadowRoot.appendChild(vuetifyThemeStylesheet); // 克隆并添加 Vuetify 的主题样式到 shadow DOM 中
 
     if (hasSiteVuetifyThemePre) {

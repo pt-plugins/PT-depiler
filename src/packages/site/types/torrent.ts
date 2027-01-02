@@ -86,4 +86,14 @@ export interface ITorrent {
   // 对于PT种子才 获取以下部分
   progress?: number | null; // 进度（100表示完成）
   status?: ETorrentStatus; // 状态
+
+  // 用户个人种子列表（如 NexusPHP userdetails.php / UNIT3D active & history）中的传输统计字段
+  uploaded?: number; // 该种子已上传量 / 计算上传量（bytes）
+  downloaded?: number; // 该种子已下载量 / 计算下载量（bytes）
+  trueUploaded?: number; // 该种子实际/真实上传量（bytes）
+  trueDownloaded?: number; // 该种子实际/真实下载量（bytes）
+  ratio?: number | string; // 该种子分享率（数值 / Infinity / 文本）
+  seedingTime?: string; // 做种时间展示文本
+  leechingTime?: string; // 下载时间展示文本
+  completedAt?: number; // 完成时间戳（毫秒级）
 }

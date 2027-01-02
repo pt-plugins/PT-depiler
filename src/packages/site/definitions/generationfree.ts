@@ -164,6 +164,10 @@ export default class GenerationFree extends Unit3D {
     row: Element | Document | object,
     searchConfig: ISearchInput,
   ): Partial<ITorrent> {
+    if (row instanceof Element) {
+      return super.parseTorrentRowForTags(torrent, row, searchConfig);
+    }
+
     const raw = row as IUnit3DRawTorrent;
     const tags: ITorrentTag[] = [];
 

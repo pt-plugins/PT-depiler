@@ -13,6 +13,32 @@ import {
   type IUserInfo,
 } from "../types";
 
+const GAZELLE_ACTION_LINK_TEXT_PATTERN = /^(?:dl|fl|rp|pl|ed|rm|js|ml|w)$/i;
+const GAZELLE_NOISE_CONTAINER_SELECTOR =
+  ".group_image, .torrent_links_block, .torrent_action_buttons, .tags, .float_right, .vote_links";
+
+function findGazelleTorrentTitleLink(container: Element): HTMLAnchorElement | null {
+  const candidates = Array.from(
+    container.querySelectorAll<HTMLAnchorElement>("a[href*='torrents.php?id='], a[href*='torrents.php?torrentid=']"),
+  ).filter((a) => !a.closest(GAZELLE_NOISE_CONTAINER_SELECTOR));
+
+  const withTorrentId = candidates.find((a) => {
+    const href = a.getAttribute("href") || "";
+    const text = (a.textContent || "").trim();
+    return href.includes("torrentid=") && text.length > 0 && !GAZELLE_ACTION_LINK_TEXT_PATTERN.test(text);
+  });
+  if (withTorrentId) return withTorrentId;
+
+  return (
+    candidates.find((a) => {
+      const text = (a.textContent || "").trim();
+      return text.length > 0 && !GAZELLE_ACTION_LINK_TEXT_PATTERN.test(text);
+    }) ??
+    candidates[0] ??
+    container.querySelector<HTMLAnchorElement>("a[href*='torrents.php?id='], a[href*='torrents.php?torrentid=']")
+  );
+}
+
 /**
  * Gazelle 常用工具函数
  */
@@ -62,45 +88,73 @@ export const GazelleUtils = {
     extractTagsFunc?: (tags: string) => string;
   } = {}) {
     const extractTags = extractTagsFunc ?? GazelleUtils.extractTags;
+
     return (row: HTMLElement): string => {
-      // 匹配信息格
-      const cell = row.querySelector(tdSelector);
-      const clone = cell!.cloneNode(true) as HTMLElement;
+      // 匹配信息格；部分用户种子列表行（如 torrents.php?type=seeding/snatched）可能没有 .tags，回落到含详情链接的单元格或整行
+      const cell =
+        row.querySelector(tdSelector) ??
+        row.querySelector("td:has(a[href*='torrents.php?id='])") ??
+        row.querySelector("td:has(a[href*='torrents.php?torrentid='])") ??
+        row;
+      const clone = cell.cloneNode(true) as HTMLElement;
 
-      // 对于 Gazelle，一般第一个种子页链接对应的 <a> 会包含标题
-      const torrentLink = clone.querySelector("a[href*='torrents.php?id=']");
+      // 先剥离封面容器、操作按钮块（如 [DL | FL | RP | PL]，其中 PL 也是 torrents.php?id= 链接！）、标签块和投票块
+      clone.querySelectorAll(GAZELLE_NOISE_CONTAINER_SELECTOR).forEach((e) => e.remove());
+
+      // 从剩余内容中选出真正的标题链接（跳过仅含图片或短操作缩写如 PL/DL 的链接）
+      const torrentLink = findGazelleTorrentTitleLink(clone);
       if (!torrentLink) return "";
-      const title = torrentLink.textContent;
+      const title = (torrentLink.textContent || "").trim();
 
-      // 移除标题行及之前的元素，只保留后面的属性文本
-      let node = torrentLink.previousSibling;
-      while (node) {
-        const prev = node.previousSibling;
-        node.remove();
-        node = prev;
+      // 沿祖先链移除标题链接之前的兄弟节点（保留其后的年份/格式等属性文本）
+      let current: Node | null = torrentLink;
+      while (current && current !== clone) {
+        let prev = current.previousSibling;
+        while (prev) {
+          const toRemove = prev;
+          prev = prev.previousSibling;
+          toRemove.parentNode?.removeChild(toRemove);
+        }
+        current = current.parentNode;
       }
       torrentLink.remove();
       clone.querySelectorAll("span").forEach((e) => e.remove());
 
-      let prop = "";
-      // [WEB] [2026] [2026.01.01] [WEB / FLAC / Freeleech!]
-      const matches = Array.from(clone.textContent.trim().matchAll(/\[([^\]]+)\]/g));
+      const remainingText = (clone.textContent || "").replace(/\s+/g, " ").trim();
+      const propParts: string[] = [];
+
+      // 1. 提取方括号属性：[WEB] [2026] [2026.01.01] [WEB / FLAC / Freeleech!]
+      const matches = Array.from(remainingText.matchAll(/\[([^\]]+)\]/g));
       if (matches.length > 0) {
-        prop = matches
-          .map((m) => {
-            const tags = extractTags(m[1]);
-            return tags ? `[${tags}]` : "";
-          })
-          .filter(Boolean)
-          .join(" ");
+        matches.forEach((m) => {
+          const tags = extractTags(m[1]);
+          if (tags) propParts.push(`[${tags}]`);
+        });
       }
 
-      // 获取艺术家信息
-      const artistEls = Array.from(row.querySelectorAll("a[href*='artist.php']"));
-      const artists = artistEls
-        .map((el) => el.textContent.trim())
-        .filter(Boolean)
-        .join(" & ");
+      // 2. 兼容 user.php（如 snatched/seeding）中紧跟在标题/年份后的 "- EPUB / Retail" 等非括号格式信息
+      const trailingPlain = remainingText
+        .replace(/\[[^\]]*\]/g, " ")
+        .replace(/^[\s\-–—/|]+/, "")
+        .replace(/[\s\-–—/|]+$/, "")
+        .replace(/\s+/g, " ")
+        .trim();
+      if (trailingPlain) {
+        const cleanedPlain = extractTags(trailingPlain);
+        if (cleanedPlain) {
+          propParts.push(`[${cleanedPlain}]`);
+        }
+      }
+
+      const prop = propParts.join(" ");
+
+      // 获取艺术家/作者信息（排除 .tags 与 .group_image 内的链接并去重）
+      const artistEls = Array.from(row.querySelectorAll("a[href*='artist.php']")).filter(
+        (el) => !el.closest(".tags, .group_image"),
+      );
+      const artists = Array.from(new Set(artistEls.map((el) => (el.textContent || "").trim()).filter(Boolean))).join(
+        " & ",
+      );
 
       return [artists && `${artists} -`, title, prop].filter(Boolean).join(" ");
     };
@@ -136,7 +190,12 @@ const detailAttr = "isDetailPage";
 type TList = Required<ISiteMetadata>["list"][number];
 
 export const commonPagesList: TList = {
-  urlPattern: [/\/torrents\.php(?!.*(?:\bid=|torrentid=))/, "/collages\\.php\\?id=\\d+", "/artist\\.php\\?id=\\d+"],
+  urlPattern: [
+    /\/torrents\.php(?!.*(?:\bid=|torrentid=))/,
+    "/collages\\.php\\?id=\\d+",
+    "/artist\\.php\\?id=\\d+",
+    /\/bookmarks\.php(?!.*type=(?:artists|collages|requests)\b)/,
+  ],
 };
 
 export const detailPageList: TList = {
@@ -242,8 +301,8 @@ export const SchemaMetadata: TSchemaMetadata<TMetadataKeys> = {
         },
       },
       url: {
-        selector: ["a[href*='torrents.php?id=']", "a[href*='torrents.php?torrentid=']"],
-        attr: "href",
+        selector: ":self",
+        elementProcess: (row: HTMLElement) => findGazelleTorrentTitleLink(row)?.getAttribute("href") || "",
       },
       link: { selector: "a[href*='torrents.php?action=download']:first", attr: "href" },
       // TODO category: {}
@@ -374,6 +433,135 @@ export const SchemaMetadata: TSchemaMetadata<TMetadataKeys> = {
   },
 };
 
+export function getDefaultGazelleSearchFieldIndexConfig(): Record<string, string[]> {
+  return {
+    time: [
+      "a[href*='order_by=time']",
+      "a[href*='order=Time']",
+      "a[href*='order=time']",
+      "td:contains('Time')",
+      "th:contains('Time')",
+    ], // 发布时间（browse.php 用 order_by=time，user.php 用 order=Time）
+    size: [
+      "a[href*='order_by=size']",
+      "a[href*='order=Size']",
+      "a[href*='order=size']",
+      "td:contains('Size')",
+      "th:contains('Size')",
+    ], // 大小
+    seeders: [
+      "a[href*='order_by=seeders']",
+      "a[href*='order=Seeders']",
+      "a[href*='order=seeders']",
+      "td.sign.seeders",
+      "[alt='Seeders']",
+      "[title='Seeders']",
+      "img[src*='seeders']",
+    ], // 做种数
+    leechers: [
+      "a[href*='order_by=leechers']",
+      "a[href*='order=Leechers']",
+      "a[href*='order=leechers']",
+      "td.sign.leechers",
+      "[alt='Leechers']",
+      "[title='Leechers']",
+      "img[src*='leechers']",
+    ], // 下载数
+    completed: [
+      "a[href*='order_by=snatched']",
+      "a[href*='order=Snatched']",
+      "a[href*='order=snatched']",
+      "td.sign.snatches",
+      "[alt='Snatches']",
+      "[title='Snatches']",
+      "img[src*='snatched']",
+    ], // 完成数
+  } as Record<keyof ITorrent, string[]>;
+}
+
+function inferGazelleUserPageTorrentStatus(pageUrl?: string, row?: Element): Partial<ITorrent> {
+  if (pageUrl) {
+    const queryString = pageUrl.split("?")[1] ?? "";
+    const type = new URLSearchParams(queryString).get("type")?.toLowerCase();
+    if (type === "seeding") {
+      return { status: ETorrentStatus.seeding, progress: 100 };
+    }
+    if (type === "leeching") {
+      return { status: ETorrentStatus.downloading };
+    }
+    if (type === "snatched" || type === "completed" || type === "seeding-unseeded") {
+      return { status: ETorrentStatus.completed, progress: 100 };
+    }
+  }
+
+  if (row?.classList.contains("snatched_torrent")) {
+    return { status: ETorrentStatus.completed, progress: 100 };
+  }
+
+  return {};
+}
+
+function resolveGazelleTableSelector(doc: Document): string {
+  for (const selector of [
+    "table.torrent_table:last",
+    "table.TableTorrent:last",
+    "table:has(a[href*='torrents.php?action=download']):last",
+  ]) {
+    if (Sizzle(selector, doc).length > 0) {
+      return selector;
+    }
+  }
+  return "table.torrent_table:last";
+}
+
+function applyGazelleHeaderFieldSelectors(
+  doc: Document,
+  tableSelector: string,
+  searchEntry: ISearchInput["searchEntry"],
+  fieldIndexConfig: Record<string, string[]>,
+): void {
+  const theadCells = Sizzle(`${tableSelector} > thead > tr:first > th, ${tableSelector} > thead > tr:first > td`, doc);
+  const headAnother = (
+    theadCells.length > 0 ? theadCells : Sizzle(`${tableSelector} tr:first > td, ${tableSelector} tr:first > th`, doc)
+  ) as HTMLTableCellElement[];
+
+  let colSpan = 0;
+  headAnother.forEach((element, elementIndex) => {
+    let updateSelectorField: string | undefined;
+    colSpan += Math.max(0, element.colSpan - 1); // 处理 colspan 的情况 (Gazelle-fork)
+    for (const [dectField, dectSelector] of Object.entries(fieldIndexConfig)) {
+      for (const dectFieldElement of dectSelector) {
+        if (Sizzle(dectFieldElement, element).length > 0 || Sizzle.matchesSelector(element, dectFieldElement)) {
+          updateSelectorField = dectField;
+          break;
+        }
+      }
+      if (updateSelectorField) break;
+    }
+
+    if (updateSelectorField) {
+      // @ts-ignore
+      searchEntry.selectors[updateSelectorField] = toMerged(
+        {
+          selector: [`> td:eq(${elementIndex + colSpan})`],
+        },
+        // @ts-ignore
+        searchEntry.selectors[updateSelectorField] ?? {},
+      );
+    }
+  });
+}
+
+function dedupeGazelleTorrents(torrents: ITorrent[]): ITorrent[] {
+  const seen = new Set<string>();
+  return torrents.filter((torrent) => {
+    const idKey = String(torrent.id ?? "").trim();
+    if (!idKey || seen.has(idKey)) return false;
+    seen.add(idKey);
+    return true;
+  });
+}
+
 export class GazelleBase extends PrivateSite {
   // Gazelle 通用做种量获取方法，用于先前方法没获取到 seedingSize 的情况
   protected async getSeedingSize(userId: number, sizeIndex: number = 0): Promise<Partial<IUserInfo>> {
@@ -455,66 +643,169 @@ export class GazelleBase extends PrivateSite {
       return downloadURL.toString();
     };
   }
+
+  /**
+   * 解析标准 Gazelle HTML 种子表格页面（供 GazelleJSONAPI 在 content-script 网页列表中复用，
+   * 覆盖 /torrents.php、/torrents.php?type=seeding|leeching|snatched|uploaded&userid=...、/collages.php、/artist.php、/bookmarks.php、/top10.php）。
+   */
+  protected async transformHtmlTorrentDocument(doc: Document, searchConfig: ISearchInput): Promise<ITorrent[]> {
+    const { keywords, searchEntry, requestConfig } = searchConfig;
+    const legacyTableSelector = resolveGazelleTableSelector(doc);
+
+    if (!searchEntry!.selectors?.rows || searchEntry!.selectors.rows.selector === baseRowSelector.selector) {
+      searchEntry!.selectors!.rows = {
+        ...searchEntry!.selectors?.rows,
+        selector: `${legacyTableSelector} tr:gt(0)`,
+      };
+    }
+
+    applyGazelleHeaderFieldSelectors(doc, legacyTableSelector, searchEntry, getDefaultGazelleSearchFieldIndexConfig());
+
+    const rowsSelector = searchEntry!.selectors!.rows;
+    let trs = this.findElementsBySelectors(rowsSelector.selector, doc) as HTMLTableRowElement[];
+    if (rowsSelector.filter) {
+      trs = rowsSelector.filter(trs);
+    }
+
+    if (trs.length === 0) {
+      throw new NoTorrentsError();
+    }
+
+    const pageUrl = requestConfig?.url;
+    const defaultGroupClasses = ["group", "group_redline"];
+    const defaultUnGroupClasses = ["torrent", "torrent_redline", "torrent_row"];
+    const allRowClasses = [...defaultGroupClasses, ...defaultUnGroupClasses];
+
+    const parseGroupRows = async (group: HTMLElement, torrentEls: HTMLTableRowElement[]): Promise<ITorrent[]> => {
+      const partTorrent = this.getFieldsData(group, searchEntry!.selectors!, ["title", "category"]);
+      let rowSpan = 0;
+      if (group instanceof HTMLTableRowElement) {
+        rowSpan = Array.from(group.querySelectorAll<HTMLTableCellElement>("td[rowspan]")).reduce(
+          (acc, td) => acc + (td.rowSpan > 1 ? 1 : 0),
+          0,
+        );
+      }
+
+      const groupTorrents: ITorrent[] = [];
+      for (const groupTorrentEl of torrentEls) {
+        const link = this.getFieldData(groupTorrentEl, searchEntry!.selectors!.link!);
+        if (!link) continue;
+
+        let padding = rowSpan;
+        const colSpanTd = groupTorrentEl.querySelector<HTMLTableCellElement>("td[colspan]");
+        if (colSpanTd) {
+          padding += Math.max(0, colSpanTd.colSpan - 1);
+        }
+        for (let j = 0; j < padding; j++) {
+          groupTorrentEl.insertCell(0);
+        }
+
+        try {
+          const initialStatus = inferGazelleUserPageTorrentStatus(pageUrl, groupTorrentEl);
+          const torrent = (await this.parseWholeTorrentFromRow(
+            { ...partTorrent, ...initialStatus, link },
+            groupTorrentEl,
+            { keywords, searchEntry, requestConfig },
+          )) as ITorrent;
+          groupTorrents.push(torrent);
+        } catch (e) {
+          console.debug(`[PTD] site '${this.name}' parseWholeTorrentFromRow Error:`, e, groupTorrentEl);
+        }
+      }
+      return groupTorrents;
+    };
+
+    const parseSingleRow = async (torrentEl: HTMLTableRowElement): Promise<ITorrent | null> => {
+      const link = this.getFieldData(torrentEl, searchEntry!.selectors!.link!);
+      if (!link) return null;
+
+      const colSpanTd = torrentEl.querySelector<HTMLTableCellElement>("td[colspan]");
+      if (colSpanTd) {
+        for (let j = 0; j < colSpanTd.colSpan - 1; j++) {
+          torrentEl.insertCell(0);
+        }
+      }
+
+      try {
+        const initialStatus = inferGazelleUserPageTorrentStatus(pageUrl, torrentEl);
+        return (await this.parseWholeTorrentFromRow({ ...initialStatus, link }, torrentEl, {
+          keywords,
+          searchEntry,
+          requestConfig,
+        })) as ITorrent;
+      } catch (e) {
+        console.debug(`[PTD] site '${this.name}' parseWholeTorrentFromRow Error:`, e, torrentEl);
+      }
+      return null;
+    };
+
+    if (trs[0].dataset[detailAttr] === "1") {
+      return dedupeGazelleTorrents(await parseGroupRows(doc.documentElement, trs));
+    }
+
+    const torrents: ITorrent[] = [];
+    for (let i = 0; i < trs.length; i++) {
+      const tr = trs[i];
+      const nextTr = trs[i + 1];
+
+      if (
+        defaultGroupClasses.some((className) => tr.classList.contains(className)) &&
+        !(nextTr && allRowClasses.some((className) => nextTr.classList.contains(className)))
+      ) {
+        const groupTorrentEls = getElUntilClass(trs, i, allRowClasses);
+        i += groupTorrentEls.length - 1;
+        torrents.push(...(await parseGroupRows(tr, groupTorrentEls)));
+        continue;
+      }
+
+      if (defaultUnGroupClasses.some((className) => tr.classList.contains(className))) {
+        const torrent = await parseSingleRow(tr);
+        if (torrent) torrents.push(torrent);
+      }
+    }
+
+    // 兜底：部分 Gazelle 分支（如 GazellePW / 自定义主题）不使用 .group/.torrent 行类名，按下载链接直接解析行
+    if (torrents.length === 0) {
+      for (const tr of trs) {
+        const torrent = await parseSingleRow(tr);
+        if (torrent) torrents.push(torrent);
+      }
+    }
+
+    return dedupeGazelleTorrents(torrents);
+  }
 }
 
 export default class Gazelle extends GazelleBase {
   protected get torrentClasses(): Record<"group" | "unGroupTorrent", string[]> {
     return {
       group: ["group", "group_redline"], // 种子组行
-      unGroupTorrent: ["torrent", "torrent_redline"], // 单种行
+      unGroupTorrent: ["torrent", "torrent_redline", "torrent_row"], // 单种行（含 user.php 的 torrent_row）
     };
   }
 
   protected guessSearchFieldIndexConfig(): Record<string, string[]> {
-    return {
-      time: ["a[href*='order_by=time']"], // 发布时间
-      size: ["a[href*='order_by=size']", "td:contains('Size')"], // 大小
-      seeders: ["a[href*='order_by=seeders']", "[alt='Seeders']", "img[src*='seeders']"], // 做种数
-      leechers: ["a[href*='order_by=leechers']", "[alt='Leechers']", "img[src*='leechers']"], // 下载数
-      completed: ["a[href*='order_by=snatched']", "[alt='Snatches']", "img[src*='snatched']"], // 完成数
-    } as Record<keyof ITorrent, string[]>;
+    return getDefaultGazelleSearchFieldIndexConfig();
   }
 
   public override async transformSearchPage(doc: Document, searchConfig: ISearchInput): Promise<ITorrent[]> {
     const { keywords, searchEntry, requestConfig } = searchConfig;
     // 如果配置文件没有传入 search 的选择器，则我们自己生成
-    const legacyTableSelector = "table.torrent_table:last";
+    const legacyTableSelector = resolveGazelleTableSelector(doc);
 
-    // 生成 rows的
-    if (!searchEntry!.selectors?.rows) {
+    // 生成 rows 的选择器（未指定或使用默认 baseRowSelector 且页面无 table.torrent_table 时适配回落表）
+    if (
+      !searchEntry!.selectors?.rows ||
+      (searchEntry!.selectors.rows.selector === baseRowSelector.selector &&
+        legacyTableSelector !== "table.torrent_table:last")
+    ) {
       searchEntry!.selectors!.rows = {
+        ...searchEntry!.selectors?.rows,
         selector: `${legacyTableSelector} tr:gt(0)`,
       };
     }
 
-    // 对于 Gazelle ，一般来说，表的第一行应该是标题行，即 ` > tr:nth-child(1)`
-    const headSelector = `${legacyTableSelector} tr:first > td`;
-    const headAnother = Sizzle(headSelector, doc) as HTMLTableCellElement[];
-    let colSpan = 0;
-    headAnother.forEach((element, elementIndex) => {
-      // 比较好处理的一些元素，都是可以直接获取的
-      let updateSelectorField: string | undefined;
-      colSpan += Math.max(0, element.colSpan - 1); // 处理 colspan 的情况 (Gazelle-fork)
-      for (const [dectField, dectSelector] of Object.entries(this.guessSearchFieldIndexConfig())) {
-        for (const dectFieldElement of dectSelector) {
-          if (Sizzle(dectFieldElement, element).length > 0 || Sizzle.matchesSelector(element, dectFieldElement)) {
-            updateSelectorField = dectField;
-            break;
-          }
-        }
-      }
-
-      if (updateSelectorField) {
-        // @ts-ignore
-        searchEntry.selectors[updateSelectorField] = toMerged(
-          {
-            selector: [`> td:eq(${elementIndex + colSpan})`],
-          },
-          // @ts-ignore
-          searchEntry.selectors[updateSelectorField] ?? {},
-        );
-      }
-    });
+    applyGazelleHeaderFieldSelectors(doc, legacyTableSelector, searchEntry, this.guessSearchFieldIndexConfig());
 
     const rowsSelector = searchEntry!.selectors!.rows;
     let trs = this.findElementsBySelectors(rowsSelector.selector, doc) as HTMLTableRowElement[];
@@ -530,11 +821,13 @@ export default class Gazelle extends GazelleBase {
     // 如果是详情页，直接返回当前种子组的种子
     // 这个属性由 detailPageList.rows.filter 负责添加
     if (trs[0].dataset[detailAttr] === "1") {
-      return this.transformGroupTorrents(doc.documentElement, trs, {
-        keywords,
-        searchEntry,
-        requestConfig,
-      });
+      return dedupeGazelleTorrents(
+        await this.transformGroupTorrents(doc.documentElement, trs, {
+          keywords,
+          searchEntry,
+          requestConfig,
+        }),
+      );
     }
 
     // 遍历数据行
@@ -578,7 +871,15 @@ export default class Gazelle extends GazelleBase {
       // 对于第二种情况，需要将对应 class 添加到 torrentClasses 中，或者在站点定义中覆盖相关方法
     }
 
-    return torrents;
+    // 兜底：若按标准 class 未匹配到任何种子行，但存在含下载链接的行，直接按单种行尝试解析
+    if (torrents.length === 0) {
+      for (const tr of trs) {
+        const torrent = await this.transformUnGroupTorrent(tr, { keywords, searchEntry, requestConfig });
+        if (torrent) torrents.push(torrent);
+      }
+    }
+
+    return dedupeGazelleTorrents(torrents);
   }
 
   /**
@@ -640,8 +941,9 @@ export default class Gazelle extends GazelleBase {
       }
 
       try {
+        const initialStatus = inferGazelleUserPageTorrentStatus(searchConfig.requestConfig?.url, groupTorrentEl);
         const torrent = (await this.parseWholeTorrentFromRow(
-          { ...partTorrent, link },
+          { ...partTorrent, ...initialStatus, link },
           groupTorrentEl,
           searchConfig,
         )) as ITorrent;
@@ -672,7 +974,12 @@ export default class Gazelle extends GazelleBase {
     }
 
     try {
-      const torrent = (await this.parseWholeTorrentFromRow({ link }, torrentEl, searchConfig)) as ITorrent;
+      const initialStatus = inferGazelleUserPageTorrentStatus(searchConfig.requestConfig?.url, torrentEl);
+      const torrent = (await this.parseWholeTorrentFromRow(
+        { ...initialStatus, link },
+        torrentEl,
+        searchConfig,
+      )) as ITorrent;
       return torrent;
     } catch (e) {
       console.debug(`[PTD] site '${this.name}' parseWholeTorrentFromRow Error:`, e, torrentEl);

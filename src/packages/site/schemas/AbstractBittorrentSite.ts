@@ -24,6 +24,7 @@ import {
   TSiteUrl,
   ISearchEntryRequestConfig,
   IParsedTorrentListPage,
+  IExpandableTorrentListSection,
   TSchemaMetadataListSelectors,
   ETorrentStatus,
 } from "../types";
@@ -706,7 +707,8 @@ export default class BittorrentSite {
   public async transformListPage(doc: Document): Promise<IParsedTorrentListPage> {
     const retData = { keywords: "", torrents: [] } as IParsedTorrentListPage;
 
-    const parsedListPageUrl = doc.URL || location.href; // 获取当前页面的 URL
+    const rawDocUrl = doc.URL && doc.URL !== "about:blank" ? doc.URL : "";
+    const parsedListPageUrl = rawDocUrl || (typeof location !== "undefined" ? location.href : this.url); // 获取当前页面的 URL
 
     const searchEntry: { selectors: TSchemaMetadataListSelectors } = { selectors: {}, ...this.metadata.search };
 
@@ -758,10 +760,31 @@ export default class BittorrentSite {
         requestConfig: { url: parsedListPageUrl },
       });
     } catch (e) {
-      console.error(`[PTD] site '${this.name}' transformListPage Error:`, e);
+      // 空列表页抛出 NoTorrentsError 属于正常情况，避免向浏览器扩展错误面板输出误报
+      if (!(e instanceof NoTorrentsError)) {
+        console.error(`[PTD] site '${this.name}' transformListPage Error:`, e);
+      }
     }
 
     return retData;
+  }
+
+  /**
+   * 发现当前页面中处于展开状态、且已加载出种子表格的局部列表区块（默认返回空数组）。
+   * 子类（如 NexusPHP userdetails.php）覆写后，content-script 会为每个展开区块提供「高级列表」快捷入口。
+   */
+  public getExpandableListSections(_doc: Document): IExpandableTorrentListSection[] {
+    return [];
+  }
+
+  /**
+   * 解析单个局部列表区块为种子列表（供区块内的「高级列表」快捷入口调用）。
+   */
+  public async transformListSection(
+    _section: Pick<IExpandableTorrentListSection, "key" | "label" | "container">,
+    _pageUrl?: string,
+  ): Promise<ITorrent[]> {
+    return [];
   }
 
   /**

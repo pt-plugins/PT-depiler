@@ -1378,6 +1378,9 @@
   },
   "contentScript": {
     "AdvanceListModuleDialog": {
+      "allSections": "All",
+      "completedAt": "Completed At",
+      "leechingTime": "Leeching Time",
       "selectNotSeeding": "Select not downloaded",
       "selectSeeders": "Select seeding rows",
       "selectedInfo": "Selected: {0} torrents, Total size: {1}",
@@ -1405,7 +1408,8 @@
     "parseResultEmpty": "Failed to parse results",
     "pushTo": "Push to...",
     "pushToDefault": "Push to Default Downloader",
-    "quickSearch": "Quick Search"
+    "quickSearch": "Quick Search",
+    "userDetailsNoExpandedList": "No torrents parsed, please expand a torrent list section first"
   },
   "downloaderLabel": {
     "localDownload": "Local Download"

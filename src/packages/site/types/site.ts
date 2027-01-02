@@ -487,9 +487,28 @@ export interface ISiteUserConfig {
   [key: string]: any;
 }
 
+export interface IParsedTorrentListSection {
+  key: string;
+  label: string;
+  torrents: ITorrent[];
+}
+
 export interface IParsedTorrentListPage {
   keywords: string;
   torrents: ITorrent[];
+  sections?: IParsedTorrentListSection[];
+}
+
+/**
+ * 页面中处于展开状态的局部种子列表区块描述符（如 NexusPHP userdetails.php 中的发布/做种/下载/完成/未完成列表）。
+ * 供 content-script 在区块展开时挂载「高级列表」快捷入口，无需静态引入具体 schema 类。
+ */
+export interface IExpandableTorrentListSection {
+  key: string;
+  label: string;
+  container: HTMLElement;
+  table: HTMLTableElement;
+  count: number;
 }
 
 export type TSchemaMetadataListSelectors = Required<Required<Required<ISiteMetadata>["list"]>[number]>["selectors"];
