@@ -186,10 +186,10 @@ importers:
         version: 3.0.1
       '@webext-core/messaging':
         specifier: ^4.0.1
-        version: 4.0.1(@types/chrome@0.3.7)
+        version: 4.0.1(@types/chrome@0.3.10)
       '@webext-core/storage':
         specifier: ^2.0.1
-        version: 2.0.1(@types/chrome@0.3.7)
+        version: 2.0.1(@types/chrome@0.3.10)
       axios:
         specifier: ^1.22.0
         version: 1.22.0(debug@4.4.3)
@@ -267,8 +267,8 @@ importers:
         specifier: ^11.2.9
         version: 11.2.9(rollup@4.66.0)(vite@8.3.8(@types/node@26.6.12)(esbuild@0.28.2)(sass@1.108.2)(tsx@4.23.16)(yaml@2.9.1))(vue-i18n@11.5.2(vue@3.5.48(typescript@6.0.3)))(vue@3.5.48(typescript@6.0.3))
       '@types/chrome':
-        specifier: ^0.3.7
-        version: 0.3.7
+        specifier: ^0.3.10
+        version: 0.3.10
       '@types/node':
         specifier: ^26.6.12
         version: 26.6.12
@@ -1271,8 +1271,8 @@ packages:
   '@tybys/wasm-util@0.10.4':
     resolution: {integrity: sha512-W3c4gRigFS0T/Ma4qIYF3GDAc5AQdHb1yL5znJT1Zv1YaD9Kitx656wBjvr19qbiosmZT8lWDM5BEMynUqX65A==}
 
-  '@types/chrome@0.3.7':
-    resolution: {integrity: sha512-jWZgbHqWbTL1a5+PoyN0OJutNyejWgyZ5MdcvKo6iJE1TNRtXR3FxsC4WzNl52yZWPidfWC8NV/VUNZf+OFKcA==}
+  '@types/chrome@0.3.10':
+    resolution: {integrity: sha512-hDbSZEGS5M89m2NiUliZNYjaLE9f2cKuJnjlk3gVMwtvTNvPA3xm3K8t0Pa6V5X9xsrvqJz3A5lGqUdaccoslw==}
 
   '@types/estree@1.0.10':
     resolution: {integrity: sha512-lTyOMnOcmRBzdCv6/4zUZCrEhV0xrqQiUZBZtVcbmLHBXKLnN8q89v/wKRF/Q0HbwVsqbIG3o5HDoFl9sduM+g==}
@@ -3924,7 +3924,7 @@ snapshots:
       tslib: 2.9.1
     optional: true
 
-  '@types/chrome@0.3.7':
+  '@types/chrome@0.3.10':
     dependencies:
       '@types/har-format': 1.2.16
 
@@ -4187,15 +4187,15 @@ snapshots:
 
   '@webext-core/job-scheduler@3.0.1': {}
 
-  '@webext-core/messaging@4.0.1(@types/chrome@0.3.7)':
+  '@webext-core/messaging@4.0.1(@types/chrome@0.3.10)':
     dependencies:
       '@aklinker1/zero-serialize-error': 1.0.2
     optionalDependencies:
-      '@types/chrome': 0.3.7
+      '@types/chrome': 0.3.10
 
-  '@webext-core/storage@2.0.1(@types/chrome@0.3.7)':
+  '@webext-core/storage@2.0.1(@types/chrome@0.3.10)':
     optionalDependencies:
-      '@types/chrome': 0.3.7
+      '@types/chrome': 0.3.10
 
   abort-controller@3.0.0:
     dependencies:
