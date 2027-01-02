@@ -18,24 +18,43 @@ export const siteMetadata: ISiteMetadata = {
   timezoneOffset: "+0800",
 
   search: {
-    keywordPath: "params.searchstr",
+    // 2027-01-01 Jackett 632fcc98 起搜索改走站点 JSON API
+    keywordPath: "params.q",
     requestConfig: {
-      url: "/Home/Search",
-      responseType: "document",
-      params: { searchstr: "" },
-    },
-    selectors: {
-      rows: { selector: "table.table-striped > tbody > tr" },
-      id: {
-        selector: 'a[href^="/Home/Episode/"]',
-        attr: "href",
-        filters: [(q: string) => q.match(/\/Home\/Episode\/([0-9a-f]+)/)?.[1]],
+      url: "/api/v1/search",
+      responseType: "json",
+      params: {
+        page: 1,
+        pageSize: 100,
       },
-      title: { selector: 'a[href^="/Home/Episode/"]' },
-      url: { selector: 'a[href^="/Home/Episode/"]', attr: "href" },
-      link: { selector: "a[data-clipboard-text]", attr: "data-clipboard-text" },
-      time: { selector: "td:nth-child(4)", filters: [{ name: "parseTime", args: ["yyyy/MM/dd HH:mm"] }] },
-      size: { selector: "td:nth-child(3)", filters: [{ name: "parseSize" }] },
+    },
+    requestConfigTransformer: ({ requestConfig }) => {
+      if (!requestConfig!.params?.q) {
+        requestConfig!.params = { ...requestConfig!.params, q: String(new Date().getFullYear()) };
+      }
+      return requestConfig!;
+    },
+    advanceKeywordParams: { imdb: false },
+    selectors: {
+      rows: { selector: "items" },
+      id: { selector: "hash" },
+      infoHash: { selector: "hash" },
+      title: { selector: "title" },
+      url: { selector: "episodeUrl" },
+      link: { selector: "torrentUrl" },
+      time: {
+        selector: "publishedAt",
+        filters: [
+          (q: string) => {
+            const text = String(q ?? "").trim();
+            if (!text) return 0;
+            // Jackett: publishedAt 为 GMT 墙上时间（如 2026-12-21T12:09:00）
+            const parsed = Date.parse(/(?:[zZ]|[+-]\d{2}:?\d{2})$/.test(text) ? text : `${text}Z`);
+            return Number.isNaN(parsed) ? 0 : parsed;
+          },
+        ],
+      },
+      size: { selector: "size", filters: [{ name: "parseSize" }] },
     },
   },
 

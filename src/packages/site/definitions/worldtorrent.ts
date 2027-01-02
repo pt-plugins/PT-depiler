@@ -14,20 +14,17 @@ export const siteMetadata: ISiteMetadata = {
   tags: ["影视", "综合"],
 
   type: "public",
-  // 2026-12-26 实测（GET 各域 /derniers，均返回 200、60 条 /detail/ 行）：
-  // darkfox.rocks / vidlox.rocks / wikibox.rocks / sharkibox.mom / worldivx.mom /
-  // workino.mom / oxtorrent.rocks / torrent911.mom
-  // 注：Jackett 当前写 www.wikibox.mom，但该域 /derniers 会 301 到首页 wikibox.rocks；
-  // 这里直接使用实际可用的 canonical 域名。
+  // 2027-01-02 按 Jackett 最新 links 更新；2026-12-29 实测 8 个 .rocks 域 /derniers 均返回
+  // 200、60 条 /detail/ 行；2027-01-02 直连与代理返回 403（反爬），待再复核。
   urls: [
     "https://darkfox.rocks/",
     "https://vidlox.rocks/",
     "https://wikibox.rocks/",
-    "https://www.sharkibox.mom/",
-    "https://www.worldivx.mom/",
-    "https://www.workino.mom/",
+    "https://sharkibox.rocks/",
+    "https://worldivx.rocks/",
+    "https://workino.rocks/",
     "https://oxtorrent.rocks/",
-    "https://www.torrent911.mom/",
+    "https://torrent911.rocks/",
   ],
 
   // 上一轮 urls 中已不在当前 urls 的域名予以保留，便于识别旧配置；更早历史批次不保留
@@ -37,6 +34,10 @@ export const siteMetadata: ISiteMetadata = {
     "https://www.vidlox.mom/",
     "https://www.oxtorrent8.cc/",
     "https://www.sharkibox.ws/",
+    "https://www.sharkibox.mom/",
+    "https://www.worldivx.mom/",
+    "https://www.workino.mom/",
+    "https://www.torrent911.mom/",
   ],
 
   search: {
