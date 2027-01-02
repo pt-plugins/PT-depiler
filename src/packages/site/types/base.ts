@@ -1,8 +1,31 @@
 // Error classes
-export class CFBlockedError extends Error {}
-export class NeedLoginError extends Error {}
-export class NoTorrentsError extends Error {}
-export class NoUserInputError extends Error {} // 必填的用户输入设置（如 Token/key）未填写
+export class CFBlockedError extends Error {
+  constructor(message?: string) {
+    super(message?.trim() || "站点被 Cloudflare 拦截，请稍后重试或完成验证");
+    this.name = "CFBlockedError";
+  }
+}
+
+export class NeedLoginError extends Error {
+  constructor(message?: string) {
+    super(message?.trim() || "需要重新登录，或更新站点的 Cookie / Token 后重试");
+    this.name = "NeedLoginError";
+  }
+}
+
+export class NoTorrentsError extends Error {
+  constructor(message?: string) {
+    super(message?.trim() || "未找到可用的种子");
+    this.name = "NoTorrentsError";
+  }
+}
+
+export class NoUserInputError extends Error {
+  constructor(message?: string) {
+    super(message?.trim() || "缺少必要的站点配置（如 Cookie、Token 或 API Key）");
+    this.name = "NoUserInputError";
+  }
+}
 
 export type TSiteID = string; // should match regexp /[0-9a-z]+/
 export type TSiteHost = string;

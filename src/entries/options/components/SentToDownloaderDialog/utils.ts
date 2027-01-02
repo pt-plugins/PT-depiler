@@ -1,4 +1,5 @@
 import type { ITorrent } from "@ptd/site";
+import type { IDownloadTorrentResult } from "@/shared/types.ts";
 import type { TDownloaderKey } from "@/shared/types/storages/metadata.ts";
 import type { CAddTorrentOptions } from "@ptd/downloader";
 import { datePathTemplateVars, expandPathTemplate } from "@ptd/downloader/utils/pathTemplate.ts";
@@ -43,7 +44,7 @@ export async function sendTorrentToDownloader(
     baseReplaceMap["search:plan"] = metadataStore.getSearchSolutionName(runtimeStore.search.searchPlanKey);
   }
 
-  const promises = [];
+  const tasks: Array<{ title: string; promise: Promise<IDownloadTorrentResult> }> = [];
 
   for (const torrent of torrentItems) {
     const realAddTorrentOptions: Partial<CAddTorrentOptions> = { ...addTorrentOptions };
@@ -70,35 +71,79 @@ export async function sendTorrentToDownloader(
       }
     }
 
-    promises.push(
-      sendMessage("downloadTorrent", {
+    tasks.push({
+      title: torrent.title ?? "",
+      promise: sendMessage("downloadTorrent", {
         torrent,
         downloaderId: downloaderId,
         addTorrentOptions: realAddTorrentOptions as CAddTorrentOptions,
-      }).catch((x) => {
-        runtimeStore.showSnackbar(`[${torrent.title}] 发送到下载器失败！错误信息： ${x}`, { color: "error" });
       }),
-    );
+    });
   }
 
-  await Promise.all(promises)
-    .then((status) => {
-      if (status.length > 0) {
-        const pendingCount = status.filter((x) => x?.downloadStatus === "pending").length;
-        const failedCount = status.filter((x) => x?.downloadStatus === "failed").length;
-        const color = failedCount > 0 ? "warning" : "success";
+  if (tasks.length === 0) {
+    runtimeStore.showSnackbar("似乎并没有任务发送到下载器", { color: "warning" });
+    return;
+  }
 
-        runtimeStore.showSnackbar(
-          `成功发送 ${status.length - failedCount} 个任务到下载器` +
-            (pendingCount > 0 ? `（${pendingCount}在下载队列中）` : "") +
-            (failedCount > 0 ? `，有 ${failedCount} 个任务发送失败` : ""),
-          { color },
-        );
-      } else {
-        runtimeStore.showSnackbar("似乎并没有任务发送到下载器", { color: "warning" });
-      }
-    })
-    .catch((_x) => {
-      runtimeStore.showSnackbar("有任务发送到下载器失败，请在下载历史页面重试", { color: "error" });
-    });
+  const settled = await Promise.allSettled(tasks.map((task) => task.promise));
+  const failureMessages: string[] = [];
+  const fulfilledResults: Array<{ title: string; result: IDownloadTorrentResult }> = [];
+
+  settled.forEach((item, index) => {
+    const title = tasks[index].title;
+    if (item.status === "rejected") {
+      const message = formatDownloadError(item.reason);
+      failureMessages.push(message);
+      runtimeStore.showSnackbar(`[${title}] 发送到下载器失败！错误信息： ${message}`, { color: "error" });
+      return;
+    }
+
+    const result = item.value;
+    if (!result || typeof result.downloadStatus !== "string") {
+      const message = "下载器未返回有效的任务状态";
+      failureMessages.push(message);
+      runtimeStore.showSnackbar(`[${title}] 发送到下载器失败！错误信息： ${message}`, { color: "error" });
+      return;
+    }
+
+    if (result.downloadStatus === "failed") {
+      const message = result.errorMessage?.trim() || "下载器未返回具体错误原因";
+      failureMessages.push(message);
+      runtimeStore.showSnackbar(`[${title}] 发送到下载器失败！错误信息： ${message}`, { color: "error" });
+    }
+    fulfilledResults.push({ title, result });
+  });
+
+  const failedCount =
+    fulfilledResults.filter(({ result }) => result.downloadStatus === "failed").length +
+    (settled.length - fulfilledResults.length);
+  const successCount =
+    fulfilledResults.length - fulfilledResults.filter(({ result }) => result.downloadStatus === "failed").length;
+  const pendingCount = fulfilledResults.filter(({ result }) => result.downloadStatus === "pending").length;
+  const color = failedCount > 0 ? (successCount > 0 ? "warning" : "error") : "success";
+  const firstFailureMessage = failureMessages[0];
+
+  runtimeStore.showSnackbar(
+    `成功发送 ${successCount} 个任务到下载器` +
+      (pendingCount > 0 ? `（${pendingCount} 在下载队列中）` : "") +
+      (failedCount > 0 ? `，有 ${failedCount} 个任务发送失败` : "") +
+      (firstFailureMessage ? `：${firstFailureMessage}` : ""),
+    { color },
+  );
+}
+
+function formatDownloadError(error: unknown): string {
+  if (error instanceof Error) {
+    return error.message.trim() || (error.name && error.name !== "Error" ? error.name : "未知错误");
+  }
+  if (typeof error === "string") {
+    return error.trim() || "未知错误";
+  }
+  try {
+    const text = JSON.stringify(error);
+    return text && text !== "{}" ? text : "未知错误";
+  } catch {
+    return String(error) || "未知错误";
+  }
 }
