@@ -241,6 +241,10 @@ export default class RetroMoviesClub extends Unit3D {
     row: Element | Document | object,
     searchInput: ISearchInput,
   ): Partial<ITorrent> {
+    if (row instanceof Element) {
+      return super.parseTorrentRowForTags(torrent, row, searchInput);
+    }
+
     const raw = row as IUnit3DRawTorrent;
     const tags: ITorrentTag[] = [];
 

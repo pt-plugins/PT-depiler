@@ -1375,6 +1375,9 @@
   },
   "contentScript": {
     "AdvanceListModuleDialog": {
+      "allSections": "全部",
+      "completedAt": "完成时间",
+      "leechingTime": "下载时间",
       "selectNotSeeding": "勾选未下载过",
       "selectSeeders": "勾选上传行",
       "selectedInfo": "已选中：{0} 个种子，总大小：{1}",
@@ -1402,7 +1405,8 @@
     "parseResultEmpty": "未能解析出结果",
     "pushTo": "推送到...",
     "pushToDefault": "推送到默认下载器",
-    "quickSearch": "快捷搜索"
+    "quickSearch": "快捷搜索",
+    "userDetailsNoExpandedList": "未解析到种子，请先展开需要操作的种子列表"
   },
   "downloaderLabel": {
     "localDownload": "本地下载"

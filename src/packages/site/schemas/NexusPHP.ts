@@ -8,12 +8,16 @@ import {
   EResultParseStatus,
   ETorrentStatus,
   type IElementQuery,
+  type IExpandableTorrentListSection,
   type ILevelRequirement,
+  type IParsedTorrentListPage,
+  type IParsedTorrentListSection,
   type ISearchCategories,
   type ISearchInput,
   type ITorrent,
   type ITorrentTag,
   type IUserInfo,
+  type TSchemaMetadataListSelectors,
 } from "../types";
 import {
   createDocument,
@@ -21,6 +25,7 @@ import {
   extractContent,
   parseSizeString,
   parseTimeToLiveToDate,
+  parseTimeWithZone,
   parseValidTimeString,
   sizePattern,
 } from "../utils";
@@ -431,6 +436,59 @@ export const defaultUserLevelRequirements: ILevelRequirement[] = xiaomloveDefaul
 /** 本引擎一定会提供的键；列出来之后消费方读它们不必再写非空断言 */
 type TMetadataKeys = "version" | "schema" | "type" | "timezoneOffset" | "search" | "list" | "detail" | "userInfo";
 
+export type TNexusUserTorrentSectionType = "uploaded" | "seeding" | "leeching" | "completed" | "incomplete";
+
+export const userDetailsListMetadata = {
+  urlPattern: ["/userdetails\\.php"],
+};
+
+const NEXUS_USER_TORRENT_SECTION_DEFAULTS: ReadonlyArray<{
+  type: TNexusUserTorrentSectionType;
+  containerId: string;
+  fallbackLabel: string;
+}> = [
+  { type: "uploaded", containerId: "ka", fallbackLabel: "发布种子" },
+  { type: "seeding", containerId: "ka1", fallbackLabel: "当前做种" },
+  { type: "leeching", containerId: "ka2", fallbackLabel: "当前下载" },
+  { type: "completed", containerId: "ka3", fallbackLabel: "完成种子" },
+  { type: "incomplete", containerId: "ka4", fallbackLabel: "未完成种子" },
+];
+
+const NEXUS_USER_TORRENT_SECTION_TYPE_SET = new Set<string>(
+  NEXUS_USER_TORRENT_SECTION_DEFAULTS.map((item) => item.type),
+);
+
+const NEXUS_USER_TORRENT_SECTION_ORDER: Record<TNexusUserTorrentSectionType, number> = {
+  uploaded: 0,
+  seeding: 1,
+  leeching: 2,
+  completed: 3,
+  incomplete: 4,
+};
+
+const TORRENT_STATUS_PRIORITY: Record<ETorrentStatus, number> = {
+  [ETorrentStatus.seeding]: 4,
+  [ETorrentStatus.downloading]: 3,
+  [ETorrentStatus.completed]: 2,
+  [ETorrentStatus.inactive]: 1,
+  [ETorrentStatus.unknown]: 0,
+};
+
+const USER_TORRENT_AJAX_CALL_REGEX =
+  /getusertorrentlistajax\s*\(\s*['"]?\d+['"]?\s*,\s*['"](uploaded|seeding|leeching|completed|incomplete)['"]\s*,\s*['"]([^'"]+)['"]/i;
+
+const isHiddenElement = (element: HTMLElement | null): boolean => {
+  if (!element) return true;
+  if (element.hidden) return true;
+  if (element.style?.display?.trim().toLowerCase() === "none") return true;
+  const styleAttr = element.getAttribute("style") || "";
+  if (/(?:^|;)\s*display\s*:\s*none\b/i.test(styleAttr)) return true;
+  if (element.isConnected && typeof window !== "undefined" && typeof window.getComputedStyle === "function") {
+    if (window.getComputedStyle(element).display === "none") return true;
+  }
+  return false;
+};
+
 export const SchemaMetadata: TSchemaMetadata<TMetadataKeys> = {
   version: 0,
   schema: "NexusPHP",
@@ -584,6 +642,7 @@ export const SchemaMetadata: TSchemaMetadata<TMetadataKeys> = {
     {
       urlPattern: ["/torrents.php", "/special.php"],
     },
+    userDetailsListMetadata,
   ],
 
   detail: {
@@ -940,6 +999,573 @@ export default class NexusPHP extends PrivateSite {
     return await super.transformSearchPage(doc, { keywords, searchEntry, requestConfig });
   }
 
+  protected isUserDetailsPageUrl(url: string): boolean {
+    return /\/userdetails\.php\b/i.test(url);
+  }
+
+  /**
+   * 在 NexusPHP userdetails.php 中定位 5 类可展开的用户种子列表容器（发布/做种/下载/完成/未完成）。
+   * 同时兼容新版（带 `data-type`）与旧版（仅 `id="ka".."ka4"` 或 `getusertorrentlistajax(...)` 调用）。
+   */
+  protected discoverUserTorrentSectionContainers(
+    doc: Document,
+  ): Array<{ type: TNexusUserTorrentSectionType; container: HTMLElement; label: string }> {
+    const foundByElement = new Map<HTMLElement, TNexusUserTorrentSectionType>();
+
+    // 1. 优先从页面上的 getusertorrentlistajax(userid, type, blockid) 调用反推精确容器
+    const ajaxLinks = doc.querySelectorAll("a[href*='getusertorrentlistajax'], a[onclick*='getusertorrentlistajax']");
+    ajaxLinks.forEach((link) => {
+      const source = `${link.getAttribute("href") || ""} ${link.getAttribute("onclick") || ""}`;
+      const match = source.match(USER_TORRENT_AJAX_CALL_REGEX);
+      if (!match) return;
+      const type = match[1].toLowerCase() as TNexusUserTorrentSectionType;
+      const blockId = match[2];
+      const container = doc.getElementById(blockId);
+      if (container && !foundByElement.has(container)) {
+        foundByElement.set(container, type);
+      }
+    });
+
+    // 2. 检查带 data-type 属性的容器（NexusPHP php8+）
+    doc.querySelectorAll<HTMLElement>("div[data-type]").forEach((el) => {
+      const dataType = (el.dataset.type || "").toLowerCase();
+      if (NEXUS_USER_TORRENT_SECTION_TYPE_SET.has(dataType) && !foundByElement.has(el)) {
+        foundByElement.set(el, dataType as TNexusUserTorrentSectionType);
+      }
+    });
+
+    // 3. 回落到经典 NexusPHP 固定容器 id（ka / ka1 / ka2 / ka3 / ka4）
+    for (const def of NEXUS_USER_TORRENT_SECTION_DEFAULTS) {
+      const container = doc.getElementById(def.containerId);
+      if (container && !foundByElement.has(container)) {
+        foundByElement.set(container, def.type);
+      }
+    }
+
+    const fallbackLabelMap = new Map(NEXUS_USER_TORRENT_SECTION_DEFAULTS.map((d) => [d.type, d.fallbackLabel]));
+
+    return Array.from(foundByElement.entries())
+      .map(([container, type]) => {
+        // 读取同行的 <td class="rowhead"> 文本作为区块名称，天然适配站点的中/繁/英文界面
+        let label = "";
+        const row = container.closest("tr");
+        if (row) {
+          const firstCell = row.querySelector<HTMLElement>(":scope > td.rowhead, :scope > th.rowhead, :scope > td");
+          if (firstCell && !firstCell.contains(container)) {
+            label = (firstCell.textContent || "").replace(/\s+/g, " ").trim();
+          }
+        }
+        return {
+          type,
+          container,
+          label: label || fallbackLabelMap.get(type) || type,
+        };
+      })
+      .sort((a, b) => NEXUS_USER_TORRENT_SECTION_ORDER[a.type] - NEXUS_USER_TORRENT_SECTION_ORDER[b.type]);
+  }
+
+  protected isUserTorrentSectionExpanded(container: HTMLElement): boolean {
+    if (isHiddenElement(container)) return false;
+    const parentRow = container.closest("tr");
+    if (parentRow && isHiddenElement(parentRow as HTMLElement)) return false;
+    return true;
+  }
+
+  protected findUserTorrentTableAndRows(container: HTMLElement): {
+    table: HTMLTableElement;
+    headerCells: HTMLElement[];
+    dataRows: HTMLElement[];
+    uniqueCount: number;
+  } | null {
+    const tables = Array.from(container.querySelectorAll("table"));
+    for (const table of tables) {
+      if (table.classList.contains("torrentname")) continue;
+
+      const theadRows = Sizzle("> thead > tr", table) as HTMLElement[];
+      const tbodyRows = Sizzle("> tbody > tr", table) as HTMLElement[];
+      const directRows = tbodyRows.length > 0 ? tbodyRows : (Sizzle("> tr", table) as HTMLElement[]);
+
+      if (directRows.length === 0) continue;
+
+      let headerCells: HTMLElement[] = [];
+      let candidateRows: HTMLElement[] = directRows;
+
+      if (theadRows.length > 0) {
+        headerCells = Sizzle("> th, > td", theadRows[theadRows.length - 1]) as HTMLElement[];
+      } else if (
+        directRows[0].querySelector("td.colhead, th") ||
+        !directRows[0].querySelector("a[href*='details.php?id=']")
+      ) {
+        headerCells = Sizzle("> th, > td", directRows[0]) as HTMLElement[];
+        candidateRows = directRows.slice(1);
+      }
+
+      const dataRows = candidateRows.filter((tr) => !!tr.querySelector("a[href*='details.php?id=']"));
+      if (dataRows.length === 0) continue;
+
+      // 统计去重后的种子数量（同一用户在多客户端做种同一资源时，peers 表可能返回重复行）
+      const uniqueIds = new Set<string>();
+      for (const row of dataRows) {
+        const href = row.querySelector("a[href*='details.php?id=']")?.getAttribute("href") || "";
+        const idMatch = href.match(/[?&]id=(\d+)/);
+        if (idMatch?.[1]) {
+          uniqueIds.add(idMatch[1]);
+        }
+      }
+
+      return {
+        table: table as HTMLTableElement,
+        headerCells,
+        dataRows,
+        uniqueCount: uniqueIds.size || dataRows.length,
+      };
+    }
+
+    return null;
+  }
+
+  protected async parseUserTorrentSectionContainer(
+    container: HTMLElement,
+    sectionType: TNexusUserTorrentSectionType,
+    pageUrl: string,
+  ): Promise<ITorrent[]> {
+    const found = this.findUserTorrentTableAndRows(container);
+    if (!found) return [];
+
+    const { headerCells, dataRows } = found;
+
+    // 按表头动态推导各列索引，同时兼容 NexusPHP 1.5（无发布时间列）与 1.8+/php8（含发布时间/客户端/IP/操作列）
+    let categoryIdx = -1;
+    let titleIdx = -1;
+    let timeIdx = -1;
+    let sizeIdx = -1;
+    let seedersIdx = -1;
+    let leechersIdx = -1;
+    let completedIdx = -1;
+    let uploadedIdx = -1;
+    let downloadedIdx = -1;
+    let trueUploadedIdx = -1;
+    let trueDownloadedIdx = -1;
+    let ratioIdx = -1;
+    let seedingTimeIdx = -1;
+    let leechingTimeIdx = -1;
+    let completedAtIdx = -1;
+
+    headerCells.forEach((cell, idx) => {
+      const text = (cell.textContent || "").replace(/\s+/g, " ").trim();
+
+      if (sizeIdx === -1 && Sizzle("img.size", cell).length > 0) {
+        sizeIdx = idx;
+      } else if (seedersIdx === -1 && Sizzle("img.seeders", cell).length > 0) {
+        seedersIdx = idx;
+      } else if (leechersIdx === -1 && Sizzle("img.leechers", cell).length > 0) {
+        leechersIdx = idx;
+      } else if (completedIdx === -1 && Sizzle("img.snatched", cell).length > 0) {
+        completedIdx = idx;
+      } else if (timeIdx === -1 && Sizzle("img.time", cell).length > 0) {
+        timeIdx = idx;
+      } else if (categoryIdx === -1 && /(cat|type|类型|類型|分类|分類|类别|類別|Тип)/i.test(text)) {
+        categoryIdx = idx;
+      } else if (titleIdx === -1 && /(name|title|标题|標題|种子|種子|名称|名稱)/i.test(text)) {
+        titleIdx = idx;
+      } else if (
+        timeIdx === -1 &&
+        /(^added$|发布时间|發佈時間|添加时间|添加時間|存活时间|存活時間|上传时间|上傳時間)/i.test(text)
+      ) {
+        timeIdx = idx;
+      } else if (sizeIdx === -1 && /^(size|大小|体积|體積)$/i.test(text)) {
+        sizeIdx = idx;
+      } else if (seedersIdx === -1 && /^(seeders?|做种数|做種數|种子数|種子數|做种|做種)$/i.test(text)) {
+        seedersIdx = idx;
+      } else if (leechersIdx === -1 && /^(leechers?|下载数|下載數|吸血)$/i.test(text)) {
+        leechersIdx = idx;
+      } else if (completedIdx === -1 && /^(snatched|完成数|完成數)$/i.test(text)) {
+        completedIdx = idx;
+      } else if (
+        trueUploadedIdx === -1 &&
+        /^(?:实际|實際|真实|真實|real|actual)\s*(?:上传|上傳|upload(?:ed)?)(?:量)?$/i.test(text)
+      ) {
+        trueUploadedIdx = idx;
+      } else if (
+        trueDownloadedIdx === -1 &&
+        /^(?:实际|實際|真实|真實|real|actual)\s*(?:下载|下載|download(?:ed)?)(?:量)?$/i.test(text)
+      ) {
+        trueDownloadedIdx = idx;
+      } else if (
+        uploadedIdx === -1 &&
+        /^(?:(?:计算|計算|有效|账面|賬面|计入|計入|已|credited)\s*)?(?:上传|上傳|upload(?:ed)?)(?:量)?$/i.test(text)
+      ) {
+        uploadedIdx = idx;
+      } else if (
+        downloadedIdx === -1 &&
+        /^(?:(?:计算|計算|有效|账面|賬面|计入|計入|已|credited)\s*)?(?:下载|下載|download(?:ed)?)(?:量)?$/i.test(text)
+      ) {
+        downloadedIdx = idx;
+      } else if (
+        ratioIdx === -1 &&
+        /^(?:(?:实际|實際|真实|真實|计算|計算|real|actual|credited)\s*)?(?:ratio|分享率|比率)$/i.test(text)
+      ) {
+        ratioIdx = idx;
+      } else if (seedingTimeIdx === -1 && /^(se\.?\s*time|seeding\s*time|做种时间|做種時間)$/i.test(text)) {
+        seedingTimeIdx = idx;
+      } else if (leechingTimeIdx === -1 && /^(le\.?\s*time|leeching\s*time|下载时间|下載時間)$/i.test(text)) {
+        leechingTimeIdx = idx;
+      } else if (completedAtIdx === -1 && /^(time\s*completed|completed\s*at|完成时间|完成時間)$/i.test(text)) {
+        completedAtIdx = idx;
+      }
+    });
+
+    // 若表头缺少标准标记，回落按首行数据列内容探测体积列
+    if (sizeIdx === -1 && dataRows.length > 0) {
+      const firstRowCells = Sizzle("> td", dataRows[0]) as HTMLElement[];
+      for (let i = 0; i < firstRowCells.length; i++) {
+        if (i === categoryIdx || i === titleIdx) continue;
+        const cellText = (firstRowCells[i].textContent || "").replace(/\s+/g, " ").trim();
+        if (sizePattern.test(cellText)) {
+          sizeIdx = i;
+          break;
+        }
+      }
+    }
+
+    if (categoryIdx === -1 && titleIdx !== 0) {
+      categoryIdx = 0;
+    }
+
+    const titleLinkSelectors = [
+      ...(titleIdx >= 0
+        ? [
+            `> td:eq(${titleIdx}) a[href*='details.php?id='][title]`,
+            `> td:eq(${titleIdx}) a[href*='details.php?id=']:has(b)`,
+            `> td:eq(${titleIdx}) a[href*='details.php?id=']`,
+          ]
+        : []),
+      "a[href*='details.php?id='][title]",
+      "a[href*='details.php?id=']:has(b)",
+      "a[href*='details.php?id=']",
+    ];
+
+    const isHtmlSearch =
+      !this.metadata.search?.requestConfig?.responseType ||
+      this.metadata.search.requestConfig.responseType === "document";
+    const tagSelectors =
+      isHtmlSearch && this.metadata.search?.selectors?.tags?.length
+        ? this.metadata.search.selectors.tags
+        : SchemaMetadata.search.selectors!.tags!;
+
+    const selectors: TSchemaMetadataListSelectors = {
+      id: {
+        selector: titleLinkSelectors,
+        attr: "href",
+        filters: [{ name: "querystring", args: ["id"] }],
+      },
+      url: {
+        selector: titleLinkSelectors,
+        attr: "href",
+        filters: [
+          { name: "querystring", args: ["id"] },
+          { name: "prepend", args: ["/details.php?id="] },
+        ],
+      },
+      link: {
+        selector: ['a[href*="download.php?id="]'],
+        attr: "href",
+        text: "",
+      },
+      title: {
+        selector: titleLinkSelectors,
+        text: "",
+        elementProcess: (element: HTMLElement) => (element.getAttribute("title") || element.textContent || "").trim(),
+      },
+      subTitle: {
+        selector: titleLinkSelectors,
+        text: "",
+        elementProcess: subTitleRemoveExtraElement(["a, span, img"], true),
+      },
+      tags: tagSelectors,
+    };
+
+    if (categoryIdx >= 0) {
+      selectors.category = {
+        text: "Other",
+        selector: [`> td:eq(${categoryIdx}) a:first`, `> td:eq(${categoryIdx})`],
+        elementProcess: SchemaMetadata.search.selectors!.category!.elementProcess,
+      };
+    }
+
+    if (timeIdx >= 0) {
+      selectors.time = {
+        selector: [`> td:eq(${timeIdx})`],
+        text: "",
+        elementProcess: (element: HTMLElement) => {
+          let time: number | string = "";
+          try {
+            const accurateTime = element.querySelector("span[title], time[title]");
+            if (accurateTime) {
+              time = accurateTime.getAttribute("title") || "";
+            } else {
+              time = extractContent(element.innerHTML.replace(/<br\s*\/?>/gi, " "));
+            }
+            if (time.match(/\d+[分时天月年]/g)) {
+              time = parseTimeToLiveToDate(time);
+            } else if (time) {
+              time = parseValidTimeString(time);
+            }
+          } catch {}
+          return time;
+        },
+      };
+    }
+
+    if (sizeIdx >= 0) {
+      selectors.size = {
+        selector: [`> td:eq(${sizeIdx})`],
+        filters: [{ name: "parseSize" }],
+      };
+    }
+
+    if (seedersIdx >= 0) {
+      selectors.seeders = { selector: [`> td:eq(${seedersIdx})`] };
+    }
+
+    if (leechersIdx >= 0) {
+      selectors.leechers = { selector: [`> td:eq(${leechersIdx})`] };
+    }
+
+    if (completedIdx >= 0) {
+      selectors.completed = { selector: [`> td:eq(${completedIdx})`] };
+    }
+
+    if (uploadedIdx >= 0) {
+      selectors.uploaded = {
+        selector: [`> td:eq(${uploadedIdx})`],
+        filters: [{ name: "parseSize" }],
+      };
+    }
+
+    if (downloadedIdx >= 0) {
+      selectors.downloaded = {
+        selector: [`> td:eq(${downloadedIdx})`],
+        filters: [{ name: "parseSize" }],
+      };
+    }
+
+    if (trueUploadedIdx >= 0) {
+      selectors.trueUploaded = {
+        selector: [`> td:eq(${trueUploadedIdx})`],
+        filters: [{ name: "parseSize" }],
+      };
+    }
+
+    if (trueDownloadedIdx >= 0) {
+      selectors.trueDownloaded = {
+        selector: [`> td:eq(${trueDownloadedIdx})`],
+        filters: [{ name: "parseSize" }],
+      };
+    }
+
+    if (ratioIdx >= 0) {
+      selectors.ratio = {
+        selector: [`> td:eq(${ratioIdx})`],
+        text: "",
+        filters: [
+          (query: string) => {
+            const raw = String(query || "").trim();
+            if (!raw || raw === "---" || raw === "-") return "";
+            if (/^(?:inf\.?|∞|无限|無限)$/i.test(raw)) return Infinity;
+            const num = parseFloat(raw.replace(/,/g, ""));
+            return Number.isFinite(num) ? num : raw;
+          },
+        ],
+      };
+    }
+
+    if (seedingTimeIdx >= 0) {
+      selectors.seedingTime = {
+        selector: [`> td:eq(${seedingTimeIdx})`],
+        text: "",
+        elementProcess: (element: HTMLElement) => extractContent(element.innerHTML.replace(/<br\s*\/?>/gi, " ")).trim(),
+      };
+    }
+
+    if (leechingTimeIdx >= 0) {
+      selectors.leechingTime = {
+        selector: [`> td:eq(${leechingTimeIdx})`],
+        text: "",
+        elementProcess: (element: HTMLElement) => extractContent(element.innerHTML.replace(/<br\s*\/?>/gi, " ")).trim(),
+      };
+    }
+
+    if (completedAtIdx >= 0) {
+      selectors.completedAt = {
+        selector: [`> td:eq(${completedAtIdx})`],
+        text: "",
+        elementProcess: (element: HTMLElement) => {
+          let raw: number | string = "";
+          try {
+            const accurateTime = element.querySelector("span[title], time[title]");
+            if (accurateTime) {
+              raw = accurateTime.getAttribute("title") || "";
+            } else {
+              raw = extractContent(element.innerHTML.replace(/<br\s*\/?>/gi, " "));
+            }
+            if (!raw || /^-+$/.test(raw.trim())) return "";
+            const parsed = raw.match(/\d+[分时天月年]/g) ? parseTimeToLiveToDate(raw) : parseValidTimeString(raw);
+            if (typeof parsed === "number" && Number.isFinite(parsed)) {
+              return this.metadata.timezoneOffset ? parseTimeWithZone(parsed, this.metadata.timezoneOffset) : parsed;
+            }
+          } catch {}
+          return "";
+        },
+      };
+    }
+
+    const getInitialTorrentBySection = (): Partial<ITorrent> => {
+      switch (sectionType) {
+        case "seeding":
+          return { status: ETorrentStatus.seeding, progress: 100 };
+        case "leeching":
+          return { status: ETorrentStatus.downloading };
+        case "completed":
+          return { status: ETorrentStatus.completed, progress: 100 };
+        case "incomplete":
+          return { status: ETorrentStatus.inactive };
+        case "uploaded":
+        default:
+          return { status: ETorrentStatus.unknown };
+      }
+    };
+
+    const searchConfig: ISearchInput = {
+      searchEntry: { selectors },
+      requestConfig: { url: pageUrl },
+    };
+
+    const torrents: ITorrent[] = [];
+    const seenIds = new Set<string>();
+
+    for (const row of dataRows) {
+      try {
+        const torrent = (await this.parseWholeTorrentFromRow(
+          getInitialTorrentBySection(),
+          row,
+          searchConfig,
+        )) as ITorrent;
+
+        // 无显式下载链接时删除空串，交由 getTorrentDownloadLink 按站点规则补全
+        if (!torrent.link) {
+          delete torrent.link;
+        }
+        if ((torrent.completedAt as unknown as string) === "") {
+          delete torrent.completedAt;
+        }
+        if (torrent.ratio === "") {
+          delete torrent.ratio;
+        }
+
+        const idKey = String(torrent.id ?? "").trim();
+        if (!idKey || !torrent.title || seenIds.has(idKey)) continue;
+
+        seenIds.add(idKey);
+        torrents.push(torrent);
+      } catch (e) {
+        console.error(`[PTD] site '${this.name}' parseUserTorrentSectionContainer row error:`, e, row);
+      }
+    }
+
+    return torrents;
+  }
+
+  protected resolveDocumentUrl(doc: Document): string {
+    const docUrl = doc.URL && doc.URL !== "about:blank" ? doc.URL : "";
+    return docUrl || (typeof location !== "undefined" ? location.href : this.url);
+  }
+
+  public override getExpandableListSections(doc: Document): IExpandableTorrentListSection[] {
+    const pageUrl = this.resolveDocumentUrl(doc);
+    if (!this.isUserDetailsPageUrl(pageUrl)) {
+      return [];
+    }
+
+    const sections: IExpandableTorrentListSection[] = [];
+    for (const { type, container, label } of this.discoverUserTorrentSectionContainers(doc)) {
+      if (!this.isUserTorrentSectionExpanded(container)) continue;
+
+      const found = this.findUserTorrentTableAndRows(container);
+      if (!found || found.uniqueCount === 0) continue;
+
+      sections.push({
+        key: type,
+        label,
+        container,
+        table: found.table,
+        count: found.uniqueCount,
+      });
+    }
+
+    return sections;
+  }
+
+  public override async transformListSection(
+    section: Pick<IExpandableTorrentListSection, "key" | "label" | "container">,
+    pageUrl: string = typeof location !== "undefined" ? location.href : this.url,
+  ): Promise<ITorrent[]> {
+    const sectionType = NEXUS_USER_TORRENT_SECTION_TYPE_SET.has(section.key)
+      ? (section.key as TNexusUserTorrentSectionType)
+      : "seeding";
+    return await this.parseUserTorrentSectionContainer(section.container, sectionType, pageUrl);
+  }
+
+  public override async transformListPage(doc: Document): Promise<IParsedTorrentListPage> {
+    const parsedListPageUrl = this.resolveDocumentUrl(doc);
+    if (!this.isUserDetailsPageUrl(parsedListPageUrl)) {
+      return await super.transformListPage(doc);
+    }
+
+    const sections: IParsedTorrentListSection[] = [];
+    const mergedById = new Map<string, ITorrent>();
+
+    for (const { type, container, label } of this.discoverUserTorrentSectionContainers(doc)) {
+      if (!this.isUserTorrentSectionExpanded(container)) continue;
+
+      const sectionTorrents = await this.parseUserTorrentSectionContainer(container, type, parsedListPageUrl);
+      if (sectionTorrents.length === 0) continue;
+
+      sections.push({
+        key: type,
+        label,
+        torrents: sectionTorrents,
+      });
+
+      for (const torrent of sectionTorrents) {
+        const idKey = String(torrent.id);
+        const existing = mergedById.get(idKey);
+        if (!existing) {
+          mergedById.set(idKey, torrent);
+        } else {
+          // 多个区块同时展开出现重复种子时，保留状态语义更强的条目（做种 > 下载 > 完成 > 未完成 > 未知）
+          const existingPrio = TORRENT_STATUS_PRIORITY[existing.status ?? ETorrentStatus.unknown] ?? 0;
+          const nextPrio = TORRENT_STATUS_PRIORITY[torrent.status ?? ETorrentStatus.unknown] ?? 0;
+          if (nextPrio > existingPrio) {
+            mergedById.set(idKey, {
+              ...existing,
+              ...torrent,
+              seeders: torrent.seeders ?? existing.seeders,
+              leechers: torrent.leechers ?? existing.leechers,
+              completed: torrent.completed ?? existing.completed,
+            });
+          }
+        }
+      }
+    }
+
+    return {
+      keywords: "",
+      torrents: Array.from(mergedById.values()),
+      sections,
+    };
+  }
+
   public override async getUserInfoResult(lastUserInfo: Partial<IUserInfo> = {}): Promise<IUserInfo> {
     let flushUserInfo = await super.getUserInfoResult(lastUserInfo);
 
@@ -1069,10 +1695,13 @@ export default class NexusPHP extends PrivateSite {
   ): Partial<ITorrent> {
     super.parseTorrentRowForTags(torrent, row, searchConfig);
 
-    // 新版 NPHP 支持自定义的tag
-    const customTags = row.querySelectorAll(
+    // 新版 NPHP 支持自定义的tag（userdetails.php 中没有 table.torrentname，无匹配时在当前行内回落查找）
+    let customTags = row.querySelectorAll(
       `${this.customTagsLocaterSelector} span[style*='background-color'][style*='color'][title]`,
     );
+    if (customTags.length === 0 && !row.querySelector(this.customTagsLocaterSelector)) {
+      customTags = row.querySelectorAll("span[style*='background-color'][style*='color'][title]");
+    }
     if (customTags.length > 0) {
       const tags: ITorrentTag[] = torrent.tags || [];
       customTags.forEach((element) => {

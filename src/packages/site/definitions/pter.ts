@@ -17,6 +17,7 @@ import NexusPHP, {
   CategoryIncldead,
   CategorySpstate,
   SchemaMetadata,
+  userDetailsListMetadata,
 } from "../schemas/NexusPHP.ts";
 import { parseSizeString } from "../utils";
 
@@ -234,6 +235,7 @@ export const siteMetadata: ISiteMetadata = {
     {
       urlPattern: ["/torrents.php", "/music.php", "/officialgroup.php", "/reseed.php"],
     },
+    userDetailsListMetadata,
     {
       urlPattern: ["/detailsgame.php"],
       mergeSearchSelectors: false,

@@ -68,7 +68,7 @@ import type {
   IUserInfo,
 } from "../types";
 import { NoUserInputError } from "../types";
-import NexusPHP, { SchemaMetadata } from "../schemas/NexusPHP.ts";
+import NexusPHP, { SchemaMetadata, userDetailsListMetadata } from "../schemas/NexusPHP.ts";
 import { parseTorznabApiError, parseTorznabSize, torznabCategoryName } from "../schemas/Torznab.ts";
 import { parseTimeWithZone } from "../utils/datetime";
 
@@ -416,6 +416,7 @@ export const siteMetadata: ISiteMetadata = {
       mergeSearchSelectors: false,
       selectors: listSelectors,
     },
+    userDetailsListMetadata,
   ],
 
   detail: {
