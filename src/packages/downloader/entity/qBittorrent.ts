@@ -22,10 +22,12 @@ import {
   CTrackerState,
   TorrentFilePriority,
 } from "../types";
-import { AxiosRequestConfig, AxiosResponse } from "axios";
+import { isAxiosError, AxiosError, AxiosRequestConfig, AxiosResponse } from "axios";
+import parseTorrent from "parse-torrent";
 import urlJoin from "url-join";
 import { axios, getRemoteTorrentFile } from "../utils";
 import { merge } from "es-toolkit";
+import { DownloadError } from "../errors";
 
 /**
  * 定义一个 前缀，用于标识 qBittorrent 的分类
@@ -303,6 +305,10 @@ export default class QBittorrent extends AbstractBittorrentClient<TorrentClientC
   readonly version = "v0.1.0";
 
   isLogin: boolean | null = null;
+  private loginPromise: Promise<void> | null = null;
+  private loginGeneration = 0;
+  private lastLoginError: DownloadError | null = null;
+  private pendingAdds = new Map<string, Promise<CAddTorrentResult>>();
   private syncData: rawSyncMaindata = { rid: 0 };
   private lastSyncTimestamp: number = 0;
   private webApiVersion: string | null = null;
@@ -323,16 +329,15 @@ export default class QBittorrent extends AbstractBittorrentClient<TorrentClientC
   async ping(): Promise<boolean> {
     try {
       if (this.isApiKeyAuth) {
-        const version = await this.getClientVersion();
+        const { data: version } = await this.request<string>("/app/version");
         this.isLogin = !!version;
       } else {
-        const pong = await this.login();
-        // qbittorrent 5.2.0+ returns 204 No Content with empty body, older versions return 200 OK with "Ok." body
-        this.isLogin = pong.data === "Ok." || pong.status === 204;
+        await this.authenticate();
       }
 
-      return this.isLogin;
+      return this.isLogin === true;
     } catch {
+      this.isLogin = false;
       return false;
     }
   }
@@ -378,7 +383,7 @@ export default class QBittorrent extends AbstractBittorrentClient<TorrentClientC
     return syncData.server_state?.["free_space_on_disk"] as number;
   }
 
-  // qbt 默认Session时长 3600s，一次登录应该足够进行所有操作
+  // Cookie 会话会过期；authenticate 合并并发登录，request 负责有限重试。
   async login(): Promise<AxiosResponse> {
     const form = new FormData();
     form.append("username", this.config.username);
@@ -391,9 +396,40 @@ export default class QBittorrent extends AbstractBittorrentClient<TorrentClientC
     });
   }
 
+  private async authenticate(): Promise<void> {
+    if (!this.loginPromise) {
+      // Count attempts, including failed refreshes, so late errors join the same attempt.
+      this.loginGeneration++;
+      this.lastLoginError = null;
+      this.loginPromise = (async () => {
+        this.isLogin = false;
+        try {
+          const pong = await this.login();
+          // qBittorrent 5.2+ uses 204; older versions return "Ok.".
+          if (pong.data !== "Ok." && pong.status !== 204) {
+            throw new DownloadError("downloader_auth", undefined, pong.config, "auth_rejected");
+          }
+          this.isLogin = true;
+        } catch (error) {
+          this.lastLoginError =
+            error instanceof DownloadError
+              ? error
+              : new DownloadError("downloader_auth", error, {
+                  url: urlJoin(this.config.address, "/api/v2/auth/login"),
+                  method: "POST",
+                });
+          throw this.lastLoginError;
+        }
+      })().finally(() => {
+        this.loginPromise = null;
+      });
+    }
+    await this.loginPromise;
+  }
+
   private async request<T>(path: string, config: AxiosRequestConfig = {}): Promise<AxiosResponse<T>> {
-    if (this.isLogin === null && !this.isApiKeyAuth) {
-      await this.ping();
+    if (!this.isApiKeyAuth && (!this.isLogin || this.loginPromise)) {
+      await this.authenticate();
     }
 
     if (config.method?.toLowerCase() === "post") {
@@ -417,12 +453,39 @@ export default class QBittorrent extends AbstractBittorrentClient<TorrentClientC
       };
     }
 
-    return await axios.request<T>({
+    const requestConfig: AxiosRequestConfig = {
       baseURL: this.config.address,
       url: urlJoin("/api/v2", path),
       timeout: this.config.timeout,
+      withCredentials: true,
       ...config,
-    });
+    };
+    const generation = this.loginGeneration;
+    const isAuthError = (error: unknown) => isAxiosError(error) && [401, 403].includes(error.response?.status ?? 0);
+    try {
+      return await axios.request<T>(requestConfig);
+    } catch (error) {
+      if (this.isApiKeyAuth || !isAuthError(error)) {
+        throw new DownloadError("downloader_request", error, requestConfig);
+      }
+      // An older request may fail after another request has already refreshed the session.
+      if (generation === this.loginGeneration) {
+        this.isLogin = false;
+        await this.authenticate();
+      } else if (this.loginPromise) {
+        await this.loginPromise;
+      } else if (!this.isLogin) {
+        // A refresh already failed for this wave. A new operation may try again.
+        throw this.lastLoginError ?? new DownloadError("downloader_auth", undefined, requestConfig, "auth_rejected");
+      }
+      const retryGeneration = this.loginGeneration;
+      try {
+        return await axios.request<T>(requestConfig);
+      } catch (retryError) {
+        if (isAuthError(retryError) && retryGeneration === this.loginGeneration) this.isLogin = false;
+        throw new DownloadError("downloader_request", retryError, requestConfig);
+      }
+    }
   }
 
   private async getSyncData(fullSync: boolean = false) {
@@ -461,17 +524,21 @@ export default class QBittorrent extends AbstractBittorrentClient<TorrentClientC
   }
 
   async addTorrent(url: string, options: Partial<CAddTorrentOptions> = {}): Promise<CAddTorrentResult> {
-    const addResult = { success: false } as CAddTorrentResult;
+    let infoHash: string | undefined;
 
     const formData = new FormData();
-    const advanceAddTorrentOptions = (options.advanceAddTorrentOptions ?? {}) as Record<
-      TQBittorrentAdvanceAddTorrentOptionsKey,
-      any
-    >;
 
     // 处理链接
     if (url.startsWith("magnet:") || !options.localDownload) {
       formData.append("urls", url);
+      if (url.startsWith("magnet:")) {
+        // parse-torrent normalizes both hexadecimal and base32 v1 magnets.
+        try {
+          infoHash = (await parseTorrent(url)).infoHash;
+        } catch {
+          /* Let the client validate unsupported magnets. */
+        }
+      }
     } else {
       const torrent = await getRemoteTorrentFile({
         url,
@@ -479,7 +546,75 @@ export default class QBittorrent extends AbstractBittorrentClient<TorrentClientC
       });
 
       formData.append("torrents", torrent.metadata.blob(), torrent.name);
+      infoHash = torrent.info.infoHash;
     }
+
+    if (!infoHash) return this.submitTorrent(formData, options);
+    const hash = infoHash.toLowerCase();
+    while (this.pendingAdds.has(hash)) {
+      const previous = await this.pendingAdds.get(hash)!.catch(() => undefined);
+      if (previous?.success) return { ...previous, id: previous.id ?? hash, alreadyExists: true };
+      // Failed submissions do not prevent another caller from trying its own options.
+    }
+    const pending = this.submitTorrent(formData, options, hash);
+    this.pendingAdds.set(hash, pending);
+    try {
+      return await pending;
+    } finally {
+      if (this.pendingAdds.get(hash) === pending) this.pendingAdds.delete(hash);
+    }
+  }
+
+  private async submitTorrent(
+    formData: FormData,
+    options: Partial<CAddTorrentOptions>,
+    infoHash?: string,
+  ): Promise<CAddTorrentResult> {
+    const addResult = { success: false } as CAddTorrentResult;
+    const advanceAddTorrentOptions = { ...options.advanceAddTorrentOptions } as Record<
+      TQBittorrentAdvanceAddTorrentOptionsKey,
+      any
+    >;
+    const invalidResponse = (stage: "downloader_request" | "downloader_add", response: AxiosResponse) =>
+      new DownloadError(
+        stage,
+        new AxiosError("Invalid response", "ERR_BAD_RESPONSE", response.config, undefined, response),
+        response.config,
+        "invalid_response",
+      );
+    const isInfoHash = (value: unknown): value is string =>
+      typeof value === "string" && /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/i.test(value);
+
+    const findExisting = async (): Promise<CAddTorrentResult | undefined> => {
+      if (!infoHash) return;
+      const hash = infoHash.toLowerCase();
+      // Use a fresh hash-filtered query; the sync cache can be stale after another add.
+      const response = await this.request<Array<{ hash: string; infohash_v1?: string; infohash_v2?: string }>>(
+        "/torrents/info",
+        { params: { hashes: hash } },
+      );
+      const { data } = response;
+      if (
+        !Array.isArray(data) ||
+        !data.every(
+          (torrent) =>
+            torrent &&
+            isInfoHash(torrent.hash) &&
+            [torrent.infohash_v1, torrent.infohash_v2].every(
+              (value) => value === undefined || value === "" || isInfoHash(value),
+            ),
+        )
+      ) {
+        throw invalidResponse("downloader_request", response);
+      }
+      const existing = data.find((torrent) =>
+        [torrent.hash, torrent.infohash_v1, torrent.infohash_v2].some((value) => value?.toLowerCase() === hash),
+      );
+      if (existing) return { success: true, id: existing.hash, alreadyExists: true };
+      return undefined;
+    };
+    const existing = await findExisting();
+    if (existing) return existing;
 
     // 将通用字段转成qbt字段
     if (options.savePath) {
@@ -532,6 +667,13 @@ export default class QBittorrent extends AbstractBittorrentClient<TorrentClientC
     if (typeof res.data === "object" && res.data !== null) {
       // qBittorrent >= v5.2.0 JSON response
       const jsonData = res.data as QBittorrentAddTorrentResponse;
+      const validCounts = [jsonData.success_count, jsonData.failure_count, jsonData.pending_count].every(
+        (value) => value === undefined || (Number.isSafeInteger(value) && value >= 0),
+      );
+      const validIds =
+        jsonData.added_torrent_ids === undefined ||
+        (Array.isArray(jsonData.added_torrent_ids) && jsonData.added_torrent_ids.every(isInfoHash));
+      if (Array.isArray(jsonData) || !validCounts || !validIds) throw invalidResponse("downloader_add", res);
       addResult.success = (jsonData.success_count ?? 0) > 0 && (jsonData.failure_count ?? 0) === 0;
       if (addResult.success && jsonData.added_torrent_ids?.length) {
         addResult.id = jsonData.added_torrent_ids[0];
@@ -543,17 +685,30 @@ export default class QBittorrent extends AbstractBittorrentClient<TorrentClientC
           pending_count: jsonData.pending_count ?? 0,
           added_torrent_ids: jsonData.added_torrent_ids ?? [],
         } as CAddTorrentResult["message"];
-        return addResult;
       }
     } else {
       // qBittorrent < v5.2.0 plain text response
       addResult.success = res.data === "Ok.";
       if (!addResult.success) {
         addResult.message = res.data;
-        return addResult;
       }
     }
 
+    if (!addResult.success) {
+      // Another caller may have added the same torrent between our query and POST.
+      // If this diagnostic query fails, preserve the original add rejection.
+      const duplicate = await findExisting().catch(() => undefined);
+      if (duplicate) return duplicate;
+      const error = new DownloadError(
+        "downloader_add",
+        undefined,
+        { baseURL: this.config.address, url: "/api/v2/torrents/add", method: "POST" },
+        "add_rejected",
+      );
+      addResult.error = error.detail;
+      // Keep the structured counts from newer APIs; do not retain arbitrary response text.
+      if (typeof addResult.message !== "object" || addResult.message === null) addResult.message = error.message;
+    }
     return addResult;
   }
 

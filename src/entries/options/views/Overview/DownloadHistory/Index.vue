@@ -193,7 +193,11 @@ const { tableRef: fitTableRef, fittedHeaders, tableClass: fitTableClass } = useT
             :color="downloadStatusMap[item.downloadStatus].color"
             @click="() => viewDownloadDetail(item)"
           >
-            {{ downloadStatusMap[item.downloadStatus].title }}
+            {{
+              item.downloadStatus === "completed" && item.addTorrentResult?.alreadyExists
+                ? t("DownloadHistory.alreadyExists")
+                : downloadStatusMap[item.downloadStatus].title
+            }}
           </v-chip>
         </template>
 
@@ -238,11 +242,36 @@ const { tableRef: fitTableRef, fittedHeaders, tableClass: fitTableClass } = useT
   <v-dialog v-model="showDownloadDetailDialog" width="800">
     <v-card>
       <v-card-text>
-        <v-alert v-if="downloadDetail.errorMessage" class="mb-3" color="error" icon="mdi-alert" variant="tonal">
+        <v-alert
+          v-if="downloadDetail.downloadStatus === 'completed' && downloadDetail.addTorrentResult?.alreadyExists"
+          class="mb-3"
+          type="info"
+          variant="tonal"
+        >
+          {{ t("DownloadHistory.detail.alreadyExists") }}
+        </v-alert>
+        <v-alert
+          v-if="downloadDetail.errorMessage || downloadDetail.errorDetail"
+          class="mb-3"
+          color="error"
+          icon="mdi-alert"
+          variant="tonal"
+        >
           <div class="text-label-large font-weight-bold mb-1">
             {{ t("DownloadHistory.detail.errorMessage") }}
           </div>
-          <code class="text-body-medium">{{ downloadDetail.errorMessage }}</code>
+          <template v-if="downloadDetail.errorDetail">
+            <div>
+              {{ t(`DownloadHistory.stage.${downloadDetail.errorDetail.stage}`) }}：{{
+                t(`DownloadHistory.reason.${downloadDetail.errorDetail.reason}`)
+              }}
+            </div>
+            <div v-if="downloadDetail.errorDetail.status">HTTP {{ downloadDetail.errorDetail.status }}</div>
+            <code v-if="downloadDetail.errorDetail.endpoint" class="text-body-medium"
+              >{{ downloadDetail.errorDetail.method }} {{ downloadDetail.errorDetail.endpoint }}</code
+            >
+          </template>
+          <code v-else class="text-body-medium">{{ downloadDetail.errorMessage }}</code>
         </v-alert>
         <pre> {{ JSON.stringify(downloadDetail, null, 2) }}</pre>
       </v-card-text>

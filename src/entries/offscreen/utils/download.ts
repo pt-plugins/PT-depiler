@@ -3,6 +3,7 @@ import { toMerged } from "es-toolkit";
 import { isEmpty } from "es-toolkit/compat";
 
 import { stringifyQuery } from "@ptd/utils/url.ts";
+import { DownloadError, type DownloadErrorDetail } from "@ptd/downloader/errors.ts";
 
 import {
   getDownloader,
@@ -49,16 +50,19 @@ export async function getDownloaderConfig(downloaderId: string) {
 
 type DownloaderInstance = Awaited<ReturnType<typeof getDownloader>>;
 
-const downloaderInstanceCache = new Map<string, { configKey: string; instance: DownloaderInstance }>();
+const downloaderInstanceCache = new Map<string, { configKey: string; instance: Promise<DownloaderInstance> }>();
 
 function getDownloaderConfigKey(config: IDownloaderMetadata): string {
-  const { id, type, address, username, password, timeout } = config;
-  return JSON.stringify({ id, type, address, username, password, timeout });
+  // Feature flags and client-specific options also affect the constructed instance.
+  return JSON.stringify(config);
 }
 
 export async function getDownloaderInstance(downloaderId: string): Promise<DownloaderInstance | null> {
   const downloaderConfig = await getDownloaderConfig(downloaderId);
-  if (!downloaderConfig.id) return null;
+  if (!downloaderConfig.id) {
+    downloaderInstanceCache.delete(downloaderId);
+    return null;
+  }
 
   const configKey = getDownloaderConfigKey(downloaderConfig);
   const cached = downloaderInstanceCache.get(downloaderId);
@@ -66,7 +70,11 @@ export async function getDownloaderInstance(downloaderId: string): Promise<Downl
     return cached.instance;
   }
 
-  const instance = await getDownloader(downloaderConfig);
+  // Cache before awaiting construction, so concurrent requests share authentication state.
+  const instance = getDownloader(downloaderConfig).catch((error) => {
+    if (downloaderInstanceCache.get(downloaderId)?.instance === instance) downloaderInstanceCache.delete(downloaderId);
+    throw error;
+  });
   downloaderInstanceCache.set(downloaderId, { configKey, instance });
   return instance;
 }
@@ -333,48 +341,56 @@ async function downloadTorrent(downloadOption: IDownloadTorrentOption) {
   logger({ msg: `generate download torrent task #${downloadOption.downloadId}`, data: downloadOption });
   let downloadStatus = await setDownloadStatus(downloadId!, "pending");
   let errorMessage: string | undefined;
+  let errorDetail: DownloadErrorDetail | undefined;
+  await patchDownloadHistory(downloadId, {
+    errorMessage: undefined,
+    errorDetail: undefined,
+    addTorrentResult: undefined,
+  }).catch(() => {});
 
   // 2. 构建下载链接的请求配置
   let downloadRequestConfig: AxiosRequestConfig = { url: torrent.link, method: "GET", timeout: 30e3 };
   let siteInstance: Awaited<ReturnType<typeof getSiteInstance<"public">>> | null = null;
 
-  if (torrent.site) {
-    // 生成站点，并检查站点下载间隔，如果触及到站点下载间隔，则将下载任务放入到 alarms 中等待
-    siteInstance = await getSiteInstance<"public">(torrent.site);
+  try {
+    if (torrent.site) {
+      // 生成站点，并检查站点下载间隔，如果触及到站点下载间隔，则将下载任务放入到 alarms 中等待
+      siteInstance = await getSiteInstance<"public">(torrent.site);
 
-    if (
-      siteInstance.downloadInterval > 0 &&
-      // 允许本地下载时忽略站点设置中的下载间隔
-      !(isDownloadToLocalFile && configStoreRaw?.download?.ignoreSiteDownloadIntervalWhenLocalDownload)
-    ) {
-      const leftInterval =
-        siteInstance.downloadInterval * 1000 - (new Date().getTime() - (lastSiteDownloadAt.get(torrent.site) ?? 0));
+      if (
+        siteInstance.downloadInterval > 0 &&
+        // 允许本地下载时忽略站点设置中的下载间隔
+        !(isDownloadToLocalFile && configStoreRaw?.download?.ignoreSiteDownloadIntervalWhenLocalDownload)
+      ) {
+        const leftInterval =
+          siteInstance.downloadInterval * 1000 - (new Date().getTime() - (lastSiteDownloadAt.get(torrent.site) ?? 0));
 
-      if (leftInterval > 0) {
-        logger({ msg: `Site ${torrent.site} download interval not reached, waiting...` });
-        sendMessage("reDownloadTorrent", { ...downloadOption, downloadId, leftInterval }).catch(() => {});
-        return {
-          downloadId,
-          downloadStatus: await setDownloadStatus(downloadId, "pending"),
-        } as IDownloadTorrentResult;
+        if (leftInterval > 0) {
+          logger({ msg: `Site ${torrent.site} download interval not reached, waiting...` });
+          sendMessage("reDownloadTorrent", { ...downloadOption, downloadId, leftInterval }).catch(() => {});
+          return {
+            downloadId,
+            downloadStatus: await setDownloadStatus(downloadId, "pending"),
+          } as IDownloadTorrentResult;
+        }
+
+        lastSiteDownloadAt.set(torrent.site, new Date().getTime());
       }
 
-      lastSiteDownloadAt.set(torrent.site, new Date().getTime());
+      // 添加站点配置的上传速度限制
+      if (!isDownloadToLocalFile && (siteInstance.userConfig?.uploadSpeedLimit ?? 0) > 0) {
+        addTorrentOptions.uploadSpeedLimit = siteInstance.userConfig.uploadSpeedLimit;
+      }
+
+      downloadRequestConfig = toMerged(
+        downloadRequestConfig,
+        await siteInstance.getTorrentDownloadRequestConfig(torrent as ITorrent).catch((error) => {
+          throw new DownloadError("download_link", error, downloadRequestConfig);
+        }),
+      );
     }
+    await patchDownloadHistory(downloadId!, { downloadRequestConfig }).catch(() => {}); // 存储下载请求配置，方便后续调试
 
-    // 添加站点配置的上传速度限制
-    if (!isDownloadToLocalFile && (siteInstance.userConfig?.uploadSpeedLimit ?? 0) > 0) {
-      addTorrentOptions.uploadSpeedLimit = siteInstance.userConfig.uploadSpeedLimit;
-    }
-
-    downloadRequestConfig = toMerged(
-      downloadRequestConfig,
-      await siteInstance.getTorrentDownloadRequestConfig(torrent as ITorrent),
-    );
-  }
-  await patchDownloadHistory(downloadId!, { downloadRequestConfig }).catch(() => {}); // 存储下载请求配置，方便后续调试
-
-  try {
     downloadStatus = await setDownloadStatus(downloadId, "downloading");
     if (isDownloadToLocalFile) {
       // 本地下载
@@ -385,6 +401,7 @@ async function downloadTorrent(downloadOption: IDownloadTorrentOption) {
       );
       downloadStatus = localResult.downloadStatus;
       errorMessage = localResult.errorMessage;
+      errorDetail = localResult.errorDetail;
     } else {
       // 远程推送
       addTorrentOptions.localDownload ??= true; // 默认开启本地中转选项（如果传递进来的没有 localDownload 值的话）
@@ -398,20 +415,18 @@ async function downloadTorrent(downloadOption: IDownloadTorrentOption) {
       );
       downloadStatus = remoteResult.downloadStatus;
       errorMessage = remoteResult.errorMessage;
+      errorDetail = remoteResult.errorDetail;
     }
   } catch (e) {
     downloadStatus = "failed";
     errorMessage = getErrorMessage(e);
+    if (e instanceof DownloadError) errorDetail = e.detail;
   }
 
-  await setDownloadStatus(downloadId, downloadStatus);
-  if (errorMessage) {
-    // 将失败原因写入下载历史，方便在下载历史页面定位问题（见 issue #1430）
-    await patchDownloadHistory(downloadId, { errorMessage }).catch(() => {
-      logger({ msg: `Failed to persist errorMessage for download task #${downloadId}` });
-    });
-  }
-  return { downloadId, downloadStatus, errorMessage } as IDownloadTorrentResult;
+  await patchDownloadHistory(downloadId, { downloadStatus, errorMessage, errorDetail }).catch(() => {
+    logger({ msg: `Failed to persist result for download task #${downloadId}` });
+  });
+  return { downloadId, downloadStatus, errorMessage, errorDetail } as IDownloadTorrentResult;
 }
 
 onMessage("downloadTorrent", async ({ data: downloadOption }) => await downloadTorrent(downloadOption));
@@ -419,10 +434,11 @@ onMessage("downloadTorrent", async ({ data: downloadOption }) => await downloadT
 async function downloadTorrentToLocalFile(
   downloadOption: TLocalDownloadOption,
   downloadRequestConfig: AxiosRequestConfig,
-): Promise<Pick<IDownloadTorrentResult, "downloadStatus" | "errorMessage">> {
+): Promise<Pick<IDownloadTorrentResult, "downloadStatus" | "errorMessage" | "errorDetail">> {
   let { torrent, localDownloadMethod = "web", downloadId } = downloadOption;
   let downloadStatus: TTorrentDownloadStatus = "downloading";
   let errorMessage: string | undefined;
+  let errorDetail: DownloadErrorDetail | undefined;
 
   const downloadUri = axios.getUri(downloadRequestConfig); // 组装 baseURL, url, params
   const {
@@ -489,19 +505,21 @@ async function downloadTorrentToLocalFile(
     } catch (e) {
       downloadStatus = await setDownloadStatus(downloadId, "failed");
       errorMessage = getErrorMessage(e);
+      if (e instanceof DownloadError) errorDetail = e.detail;
     }
   }
 
-  return { downloadStatus, errorMessage };
+  return { downloadStatus, errorMessage, errorDetail };
 }
 
 async function downloadTorrentToRemote(
   downloadOption: TRemoteDownloadOption,
   downloadRequestConfig: AxiosRequestConfig,
-): Promise<Pick<IDownloadTorrentResult, "downloadStatus" | "errorMessage">> {
+): Promise<Pick<IDownloadTorrentResult, "downloadStatus" | "errorMessage" | "errorDetail">> {
   const { torrent, downloaderId, addTorrentOptions, downloadId } = downloadOption;
   let downloadStatus: TTorrentDownloadStatus = "failed"; // 远程推送默认失败状态
   let errorMessage: string | undefined;
+  let errorDetail: DownloadErrorDetail | undefined;
 
   const downloaderConfig = await getDownloaderConfig(downloaderId);
   if (downloaderConfig.id && downloaderConfig.enabled) {
@@ -524,17 +542,19 @@ async function downloadTorrentToRemote(
       } else {
         logger({ msg: "Failed to add torrent to downloader", data: loggerData });
         errorMessage = getErrorMessage(addTorrentResult?.message || "Downloader rejected the torrent");
+        errorDetail = addTorrentResult?.error;
       }
-      patchDownloadHistory(downloadId, { addTorrentResult }).catch(() => {}); // 存储添加种子结果，方便后续调试
+      await patchDownloadHistory(downloadId, { addTorrentResult }).catch(() => {}); // 等待写入，避免后续状态覆盖结果
     } catch (e) {
       logger({ msg: "Error adding torrent to downloader", data: loggerData });
       errorMessage = getErrorMessage(e);
+      if (e instanceof DownloadError) errorDetail = e.detail;
     }
   } else {
     errorMessage = `Downloader is missing or disabled: ${downloaderId}`;
   }
 
-  return { downloadStatus, errorMessage };
+  return { downloadStatus, errorMessage, errorDetail };
 }
 
 function getErrorMessage(error: unknown): string {

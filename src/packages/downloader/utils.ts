@@ -2,6 +2,7 @@ import axios, { AxiosRequestConfig } from "axios";
 import parseTorrent, { Instance as TorrentInstance } from "parse-torrent";
 import isValidFilename from "valid-filename";
 import { decodePercent } from "@ptd/utils/url.ts";
+import { DownloadError } from "./errors";
 
 export * from "./utils/adapter";
 
@@ -32,10 +33,14 @@ export function extractMagnetHash(magnetUri: string): string | null {
 }
 
 export async function getRemoteTorrentFile(options: AxiosRequestConfig = {}): Promise<ParsedTorrent> {
-  const req = await axios.request({
-    ...options,
-    responseType: "arraybuffer", // 统一以 ArrayBuffer 形式获取，方便后面转化
-  });
+  const req = await axios
+    .request({
+      ...options,
+      responseType: "arraybuffer", // 统一以 ArrayBuffer 形式获取，方便后面转化
+    })
+    .catch((error) => {
+      throw new DownloadError("torrent_fetch", error, options);
+    });
 
   /**
    * 如果服务器设置了 content-type 响应头，
@@ -43,7 +48,7 @@ export async function getRemoteTorrentFile(options: AxiosRequestConfig = {}): Pr
    * 则我们认为非正常的种子：
    */
   if (req.headers["content-type"] && !/octet-stream|x-bittorrent/gi.test(<string>req.headers["content-type"])) {
-    throw new Error("Invalid Torrent From Server");
+    throw new DownloadError("torrent_parse", undefined, options, "invalid_torrent");
   }
 
   // parse-torrent 的入参是 ArrayBufferView（内部按 `ArrayBuffer.isView(torrentId)` 判定），
@@ -51,7 +56,9 @@ export async function getRemoteTorrentFile(options: AxiosRequestConfig = {}): Pr
   // 原来用 `Buffer.from(req.data, "binary")` 只是为了拿到一个视图，改用 Uint8Array 后
   // 整个仓库不再依赖 buffer 垫片。
   const metaDataBytes = new Uint8Array(req.data);
-  const parsedInfo = (await parseTorrent(metaDataBytes)) as TorrentInstance;
+  const parsedInfo = (await parseTorrent(metaDataBytes).catch((error) => {
+    throw new DownloadError("torrent_parse", error, options, "invalid_torrent");
+  })) as TorrentInstance;
 
   /**
    * 设置种子名字
