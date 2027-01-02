@@ -1,8 +1,16 @@
 /**
- * @JackettDefinitions https://github.com/Jackett/Jackett/blob/master/src/Jackett.Common/Definitions/zrpt.yml
+ * @JackettIssue https://github.com/Jackett/Jackett/issues/16592
+ * @JackettRemoval https://github.com/Jackett/Jackett/commit/303d41f1846ff5276010477484a30d0341aea508
  * @PDSDefinitions https://github.com/mantou568/pre-dessert-sites/blob/main/site_config/sites/zrpt.json
+ *
+ * ZRPT —— 中文私有纪录片 PT 站（NexusPHP）。
+ *
+ * 站点已关闭：Jackett 于 2026-12-29 移除 zrpt.yml（commit 303d41f1，resolves issue #16592）；
+ * savept.icu 2027-01-02 标注病危；2027-01-02 经用户确认按 isDead 处理。
+ * 按约定保留身份字段与 levelRequirements，其余原配置改为注释保留。
  */
 import type { ISiteMetadata } from "../types";
+/*
 import {
   CategoryInclbookmarked,
   CategoryIncldead,
@@ -10,9 +18,10 @@ import {
   SchemaMetadata,
   userDetailsListMetadata,
 } from "../schemas/NexusPHP";
+*/
 
 export const siteMetadata: ISiteMetadata = {
-  ...SchemaMetadata,
+  // ...SchemaMetadata,
 
   version: 1,
   lang: "zh-CN",
@@ -31,6 +40,10 @@ export const siteMetadata: ISiteMetadata = {
   urls: ["https://naturept.top/"],
   legacyUrls: ["https://zrpt.cc/"],
 
+  // 2027-01-02 用户确认按停运处理；其余原有配置按约定改为注释保留
+  isDead: true,
+
+  /*
   category: [
     {
       name: "分类",
@@ -75,6 +88,8 @@ export const siteMetadata: ISiteMetadata = {
     CategorySpstate,
     CategoryInclbookmarked,
   ],
+
+  */
 
   levelRequirements: [
     {
@@ -159,6 +174,7 @@ export const siteMetadata: ISiteMetadata = {
     },
   ],
 
+  /*
   search: {
     ...SchemaMetadata.search,
     selectors: {
@@ -263,4 +279,5 @@ export const siteMetadata: ISiteMetadata = {
       },
     },
   },
+  */
 };

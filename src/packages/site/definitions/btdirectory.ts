@@ -41,6 +41,8 @@ export const siteMetadata: ISiteMetadata = {
     "https://www.btmulu.one/",
     "https://btmulu.work/",
     "https://www.btmulu.quest/",
+    // 2027-01-02 实测 btmulu.cyou -> btmulu8.com；Jackett b5aa3d9c 列表的 btmulu.mom 暂不可达
+    "https://www.btmulu8.com/",
   ],
 
   search: {

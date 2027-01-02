@@ -23,11 +23,17 @@ export const siteMetadata: ISiteMetadata = {
   tags: ["综合"],
 
   type: "public",
-  // 2026-12-26 按 Jackett 050c9487 更新（两个新域实测 200）
-  urls: ["https://ofp2vaxq.529075.xyz/", "https://f2cwrflq.529076.xyz/"],
+  // 2027-01-02 按 Jackett 5d40d9a5 更新（两个新域实测 200）
+  urls: ["https://n9fv9xl8.529075.xyz/", "https://2m80grq1.529076.xyz/"],
 
   // 上一轮 urls 与地址发布页；更早历史批次不保留
-  legacyUrls: ["https://www.52btbt.icu/", "https://1czr17js.529075.xyz/", "https://5dnq5vkq.529076.xyz/"],
+  legacyUrls: [
+    "https://www.52btbt.icu/",
+    "https://1czr17js.529075.xyz/",
+    "https://5dnq5vkq.529076.xyz/",
+    "https://ofp2vaxq.529075.xyz/",
+    "https://f2cwrflq.529076.xyz/",
+  ],
 
   category: [
     {

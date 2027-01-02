@@ -39,6 +39,10 @@ export const siteMetadata: ISiteMetadata = {
     requestConfig: {
       url: "/index.php",
       responseType: "document",
+      // 2026-12-29 Jackett 563097f3：搜索需要带站点 Referer
+      headers: {
+        Referer: "https://byrutgame.org/",
+      },
       params: {
         do: "search",
         subaction: "search",

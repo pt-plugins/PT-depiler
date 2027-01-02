@@ -24,6 +24,9 @@ export const siteMetadata: ISiteMetadata = {
 
   urls: ["https://orpheus.network/"],
 
+  // 2026-12-30 Jackett 9a877bfa：站点限流，webclient.requestDelay = 10s
+  requestDelay: 10000,
+
   category: [
     {
       name: "类别",
